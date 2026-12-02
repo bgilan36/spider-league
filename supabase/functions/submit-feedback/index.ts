@@ -7,24 +7,8 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
-
-const b64 = (s: string) =>
-  btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
-const header = (v: string) => (/^[\x00-\x7F]*$/.test(v) ? v : `=?UTF-8?B?${b64(v)}?=`);
-
-function createRawEmail(to: string, subject: string, body: string, replyTo?: string | null): string {
-  const lines = [
-    `To: ${to}`,
-    ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
-    `Subject: ${header(subject)}`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "",
-    body,
-  ];
-  return b64(lines.join("\r\n")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+const GATEWAY_URL = "https://connector-gateway.lovable.dev/resend";
+const OWNER_SENDER = "Spider League <onboarding@resend.dev>";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -33,7 +17,7 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const gatewayKey = Deno.env.get("LOVABLE_API_KEY");
-    const gmailKey = Deno.env.get("GOOGLE_MAIL_API_KEY");
+    const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!url || !serviceKey) return json({ error: "Feedback is temporarily unavailable." }, 503);
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in to send feedback." }, 401);
@@ -50,21 +34,22 @@ Deno.serve(async (req) => {
     if (readError || !row) throw readError ?? new Error("Feedback unavailable");
     if (row.user_id !== auth.user.id || row.message !== input.message) return json({ error: "Please start a new feedback message." }, 409);
     if (row.sent_at) return json({ ok: true, id: input.id });
-    if (!gatewayKey || !gmailKey) return json({ error: "Your feedback is saved, but email is unavailable. Please retry later.", saved: true }, 503);
-    const raw = createRawEmail(
-      FEEDBACK_TO,
-      "Spider League player feedback",
-      `Feedback from ${auth.user.email ?? auth.user.id}\n\n${row.message}\n\nSubmission: ${input.id}`,
-      auth.user.email,
-    );
-    const response = await fetch(`${GATEWAY_URL}/users/me/messages/send`, {
+    if (!gatewayKey || !resendKey) return json({ error: "Your feedback is saved, but email is unavailable. Please retry later.", saved: true }, 503);
+    const response = await fetch(`${GATEWAY_URL}/emails`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${gatewayKey}`,
-        "X-Connection-Api-Key": gmailKey,
+        "X-Connection-Api-Key": resendKey,
+        "Idempotency-Key": `feedback-${input.id}`,
       },
-      body: JSON.stringify({ raw }),
+      body: JSON.stringify({
+        from: OWNER_SENDER,
+        to: [FEEDBACK_TO],
+        reply_to: auth.user.email ?? FEEDBACK_TO,
+        subject: "Spider League player feedback",
+        text: `Feedback from ${auth.user.email ?? auth.user.id}\n\n${row.message}\n\nSubmission: ${input.id}`,
+      }),
     });
     if (!response.ok) {
       const details = await response.text();
