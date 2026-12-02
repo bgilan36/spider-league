@@ -49,6 +49,7 @@ import WeeklyMatchupCard from "@/components/WeeklyMatchupCard";
 import GlobalChat from "@/components/GlobalChat";
 import ActivePodsLeaderboard from "@/components/ActivePodsLeaderboard";
 import SpiderUploadHeatmap from "@/components/SpiderUploadHeatmap";
+import FeedbackForm from "@/components/FeedbackForm";
 interface Spider {
   id: string;
   nickname: string;
@@ -953,19 +954,6 @@ const Index = () => {
 
         {/* Secondary: Explore — discovery, spotlights, map */}
         <div id="explore" className="mt-10 pt-6 border-t scroll-mt-20">
-          <div className="mb-5">
-            <h2 className="text-xl sm:text-2xl font-bold">Explore</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">The global field, community chat and the spider map.</p>
-          </div>
-
-
-
-
-
-        <section className="mb-6 sm:mb-8">
-          <GlobalChat />
-        </section>
-
         {/* Leaderboard Section */}
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -1127,36 +1115,22 @@ const Index = () => {
               </div>}
         </div>
 
+        {user && <NewSpiderSpotlight />}
+
+        <section className="mb-6 sm:mb-8">
+          <GlobalChat />
+        </section>
+
         <section className="mb-6 sm:mb-8">
           <SpiderUploadHeatmap />
         </section>
         </div>
       </main>
       
-      {/* New Spider Spotlight Section (part of Explore) */}
-      {user && <NewSpiderSpotlight />}
-      
-      {/* Feedback Card */}
-      {user && <div className="container mx-auto px-3 sm:px-6 mt-8 sm:mt-12 mb-6 sm:mb-8">
-          <a href="https://forms.gle/66uF4PESgaQb9U5r5" target="_blank" rel="noopener noreferrer" className="block">
-            <Card className="cursor-pointer hover:scale-[1.02] transition-transform duration-300 bg-gradient-to-br from-primary/10 via-background to-secondary/10 border-primary/20">
-              <CardContent className="p-6 sm:p-8 text-center">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                  Help Shape Spider League
-                </h3>
-                <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4">We need your beta user feedback to help us make Spider League better.</p>
-                <div className="inline-flex items-center gap-2 text-primary font-semibold text-sm sm:text-base">
-                  <span>Submit Feedback</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
-                </div>
-              </CardContent>
-            </Card>
-          </a>
-        </div>}
-      
+      {user && <div className="container mx-auto px-3 sm:px-6 mt-8 mb-8">
+        <FeedbackForm />
+      </div>}
+
       <SpiderDetailsModal spider={selectedSpider} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       
       <BattleDetailsModal isOpen={isBattleDetailsOpen} onClose={() => setIsBattleDetailsOpen(false)} battle={selectedBattle} />

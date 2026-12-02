@@ -538,6 +538,34 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback_submissions: {
+        Row: {
+          created_at: string
+          email_id: string | null
+          id: string
+          message: string
+          sent_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_id?: string | null
+          id: string
+          message: string
+          sent_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_id?: string | null
+          id?: string
+          message?: string
+          sent_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_weeks: {
         Row: {
           champion_spider_id: string | null

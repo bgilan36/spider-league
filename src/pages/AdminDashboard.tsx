@@ -1,4 +1,5 @@
 import WeeklyCupAdmin from "@/components/admin/WeeklyCupAdmin";
+import FeedbackInbox from "@/components/admin/FeedbackInbox";
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, Link } from 'react-router-dom';
@@ -544,6 +545,7 @@ const AdminDashboard = () => {
 
             <TabsContent value="weekly-cup" className="space-y-6">
               <WeeklyCupAdmin />
+              <FeedbackInbox />
             </TabsContent>
           </Tabs>
         </div>

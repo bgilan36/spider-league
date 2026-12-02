@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.weekly-tournament]
 verify_jwt = false
+
+[functions.submit-feedback]
+verify_jwt = false
