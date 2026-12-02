@@ -13,6 +13,7 @@
 - Focused gameplay on the weekly Global Cup: quieted the Home banner, kept one contender upload entry point on Home, paused pods and direct battles across UI, server functions, and database permissions
 
 ## Open
+- [ ] Reorder Home discovery sections and replace the Google form with repeatable feedback delivered to Brian
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)
 - [ ] Verify signed-in mobile Home, navigation and populated pod results (blocked: external sign-in unavailable to automated checks)
 - [ ] Verify populated pod standings and champion links while signed in (blocked: external sign-in is unavailable to automated checks)
