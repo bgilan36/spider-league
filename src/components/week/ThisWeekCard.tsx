@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useThisWeek, useCountdown, type MySpider } from "@/hooks/useThisWeek";
-import { TOURNAMENT, logEvent, weekLabel } from "@/lib/tournament";
+import { TOURNAMENT, logEvent } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 
@@ -16,15 +16,15 @@ function Countdown({ locksAt }: { locksAt: string }) {
   const c = useCountdown(locksAt);
   if (!c) return null;
   const p = (n: number) => String(n).padStart(2, "0");
-  const text = c.d > 0 ? `${c.d}d ${p(c.h)}h ${p(c.m)}m ${p(c.s)}s` : `${p(c.h)}h ${p(c.m)}m ${p(c.s)}s`;
+  const text = `${c.d}d ${p(c.h)}h ${p(c.m)}m ${p(c.s)}s`;
   return (
-    <div
-      className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-4 py-3"
-      aria-label={`Entries close in ${text}`}
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-foreground"
+      aria-label={`${c.d} days, ${c.h} hours, ${c.m} minutes, ${c.s} seconds left to submit`}
     >
-      <Clock className="h-4 w-4 shrink-0 text-primary" />
-      <span className="text-lg sm:text-xl font-black tabular-nums leading-none">{text}</span>
-    </div>
+      <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="font-medium tabular-nums">{text}</span>
+    </span>
   );
 }
 
@@ -86,7 +86,7 @@ export default function ThisWeekCard() {
       <Card className="overflow-hidden border-border">
         <div className="border-b border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <Trophy className="h-4 w-4 text-primary" /> Every Sunday · {TOURNAMENT.LOCK_LABEL}
+            <Trophy className="h-4 w-4 text-primary" /> Weekly tournament
           </div>
           <h2 className="mt-2 text-xl sm:text-2xl font-bold">The Global Cup</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -94,23 +94,19 @@ export default function ThisWeekCard() {
           </p>
         </div>
         <CardContent className="p-4 sm:p-6 space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-widest text-primary">Entries close in</div>
-              <h3 className="text-lg sm:text-xl font-black">{weekLabel(tw.week)}</h3>
-            </div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground pt-1">
-              <Clock className="h-3.5 w-3.5" /> Locks {TOURNAMENT.LOCK_LABEL}
-            </div>
+          <div className="space-y-3">
+            <Button asChild size="lg" className="h-11 w-fit max-w-full rounded-lg px-5 text-base font-semibold">
+              <Link to="/upload"><Camera className="mr-2 h-4 w-4" /> Catch a Contender</Link>
+            </Button>
+            {tw.week ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span>Locks {TOURNAMENT.LOCK_LABEL.replace(/(\d)(am|pm)/, "$1 $2").replace("PT", "Pacific Time")}</span>
+                <Countdown locksAt={tw.week.locks_at} />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">This week's bracket is being played out. The next week opens shortly.</p>
+            )}
           </div>
-
-          {tw.week ? <Countdown locksAt={tw.week.locks_at} /> : (
-            <p className="text-sm text-muted-foreground">This week's bracket is being played out. The next week opens shortly.</p>
-          )}
-
-          <Button asChild size="lg" className="hidden md:flex w-full h-12 text-base font-semibold">
-            <Link to="/upload"><Camera className="mr-2 h-5 w-5" /> Catch a contender</Link>
-          </Button>
 
           {tw.week && <LiveBracketPreview weekId={tw.week.id} revision={tw.entryIds.join(",")} showCatchCta={false} />}
 
