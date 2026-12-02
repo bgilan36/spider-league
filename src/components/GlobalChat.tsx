@@ -307,12 +307,12 @@ const GlobalChat = () => {
   };
 
   return (
-    <Card className="border-primary/20">
+    <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
           <Globe className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
           Global Chat
-          <span className="ml-auto text-xs font-normal text-muted-foreground">Live · everyone online</span>
+          <span className="ml-auto text-xs font-normal text-muted-foreground">League-wide</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">

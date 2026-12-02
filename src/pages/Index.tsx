@@ -50,6 +50,7 @@ import GlobalChat from "@/components/GlobalChat";
 import ActivePodsLeaderboard from "@/components/ActivePodsLeaderboard";
 import SpiderUploadHeatmap from "@/components/SpiderUploadHeatmap";
 import FeedbackForm from "@/components/FeedbackForm";
+import RarityBadge from "@/components/visual/RarityBadge";
 interface Spider {
   id: string;
   nickname: string;
@@ -136,14 +137,6 @@ const Index = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMobile = useIsMobile();
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const rarityColors = {
-    COMMON: "bg-rarity-common",
-    UNCOMMON: "bg-rarity-uncommon",
-    RARE: "bg-rarity-rare",
-    EPIC: "bg-rarity-epic",
-    LEGENDARY: "bg-rarity-legendary",
-  };
-
   const normalizedTipAmount = useMemo(() => {
     const parsed = Number.parseFloat(selectedTipAmount);
     if (!Number.isFinite(parsed) || parsed <= 0) return null;
@@ -940,7 +933,7 @@ const Index = () => {
         </DialogContent>
       </Dialog>
 
-      <main className="container mx-auto px-3 sm:px-6 py-3 sm:py-6">
+      <main className="container mx-auto px-3 py-4 sm:px-6 sm:py-8">
         {user && (
           <section className="mb-6">
             <ThisWeekCard />
@@ -952,8 +945,8 @@ const Index = () => {
 
 
 
-        {/* Secondary: Explore — discovery, spotlights, map */}
-        <div id="explore" className="mt-10 pt-6 border-t scroll-mt-20">
+        {/* Discovery, community and shared sightings */}
+        <div id="explore" className="mt-8 scroll-mt-20 sm:mt-12">
         {/* Leaderboard Section */}
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -1013,9 +1006,9 @@ const Index = () => {
                     <CardContent className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4">
                       <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                         <div className="w-7 sm:w-8 text-center flex items-center justify-center">
-                          {rank === 1 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500" />}
-                          {rank === 2 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-gray-400" />}
-                          {rank === 3 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600" />}
+                          {rank === 1 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-champion" />}
+                          {rank === 2 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />}
+                          {rank === 3 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-champion/70" />}
                           {rank > 3 && <span className="font-bold text-base sm:text-lg">#{rank}</span>}
                         </div>
                       </div>
@@ -1030,9 +1023,7 @@ const Index = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 mb-1">
                           <h4 className="font-semibold text-sm sm:text-base truncate">{spider.nickname}</h4>
-                          <Badge className={`text-[10px] sm:text-xs ${rarityColors[spider.rarity]} text-white w-fit`}>
-                            {spider.rarity}
-                          </Badge>
+                          <RarityBadge rarity={spider.rarity} className="w-fit text-[10px] sm:text-xs" />
                         </div>
                         <p className="text-xs text-muted-foreground truncate mb-0.5">{spider.species}</p>
                         {spider.created_at && <p className="text-[10px] sm:text-xs text-muted-foreground hidden sm:block">
@@ -1066,9 +1057,9 @@ const Index = () => {
                       <CardContent className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4">
                         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                           <div className="w-7 sm:w-8 text-center flex items-center justify-center">
-                            {rank === 1 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500" />}
-                            {rank === 2 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-gray-400" />}
-                            {rank === 3 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600" />}
+                            {rank === 1 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-champion" />}
+                            {rank === 2 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />}
+                            {rank === 3 && <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-champion/70" />}
                             {rank > 3 && <span className="font-bold text-base sm:text-lg">#{rank}</span>}
                           </div>
                         </div>

@@ -12,6 +12,7 @@
 - Researched iNaturalist and BioCLIP; deployed reference-grounded fast identification, conservative family matching and confidence safeguards; 7 identification tests and 5 existing app tests passed
 - Modern web/mobile design pass: consistent readable surfaces, restrained buttons, clearer form focus, desktop Home columns, navigation hierarchy and theme-aware Field Guide; Home, dialogs, crop and filters verified at 360/430/1280px
 - Focused gameplay on the weekly Global Cup: quieted the Home banner, kept one contender upload entry point on Home, paused pods and direct battles across UI, server functions, and database permissions
+- Refined Home, tournament history, spotlight, chat and heat map across desktop/tablet/mobile; verified all heat ranges, hotspot popups, resizing, real tiles and no horizontal overflow
 
 ## Open
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)

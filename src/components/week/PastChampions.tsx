@@ -46,34 +46,34 @@ export default function PastChampions() {
   if (!rows.length) return null;
 
   return (
-    <section className="mb-6 sm:mb-8">
-      <div className="mb-3 flex items-center gap-2">
+    <section className="mb-8 sm:mb-10">
+      <div className="mb-4 flex items-center gap-2">
         <Crown className="h-4 w-4 text-champion" />
-        <h2 className="text-base sm:text-lg font-semibold">Past Tournaments</h2>
+        <h2 className="text-base font-semibold sm:text-lg">Past Tournaments</h2>
       </div>
-      <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {rows.map(({ week, bracket }) => {
           const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
           if (!champ) return null;
           return (
             <article
               key={week.id}
-              className="w-44 shrink-0 overflow-hidden rounded-lg border border-border bg-card"
+              className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
             >
               {champ.image_url ? (
-                <img src={champ.image_url} alt={champ.name} className="aspect-square w-full object-cover" loading="lazy" />
+                <img src={champ.image_url} alt={champ.name} className="aspect-[4/3] w-full object-cover" loading="lazy" />
               ) : (
-                <div className="aspect-square w-full grid place-items-center bg-muted text-4xl">🕷️</div>
+                <div className="grid aspect-[4/3] w-full place-items-center bg-muted text-4xl">🕷️</div>
               )}
-              <div className="p-2.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-champion/80">{weekLabel(week)}</div>
+              <div className="p-3 sm:p-4">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-champion">{weekLabel(week)}</div>
                 <div className="mt-2 flex items-center gap-1 text-xs text-champion"><Crown className="h-3 w-3 shrink-0" /> Champion</div>
-                <div className="mt-1 break-words text-sm font-semibold">{champ.name}</div>
-                <div className="truncate text-xs text-muted-foreground">
+                <div className="mt-1 break-words text-sm font-semibold sm:text-base">{champ.name}</div>
+                <div className="mt-0.5 line-clamp-2 min-h-8 text-xs leading-4 text-muted-foreground">
                   {champ.species}
                   {champ.owner_name ? ` · ${champ.owner_name}` : ""}
                 </div>
-                <Button asChild variant="outline" size="sm" className="mt-3 h-11 w-full">
+                <Button asChild variant="outline" size="sm" className="mt-3 w-full">
                   <Link to={`/week/${week.id}`} aria-label={`Watch recap of ${weekLabel(week)}`}>
                     <Play className="mr-1.5 h-3.5 w-3.5" /> Watch recap
                   </Link>
