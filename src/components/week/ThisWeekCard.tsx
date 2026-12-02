@@ -15,17 +15,15 @@ import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 function Countdown({ locksAt }: { locksAt: string }) {
   const c = useCountdown(locksAt);
   if (!c) return null;
-  const cells = [
-    { v: c.d, l: "days" }, { v: c.h, l: "hrs" }, { v: c.m, l: "min" }, { v: c.s, l: "sec" },
-  ];
+  const p = (n: number) => String(n).padStart(2, "0");
+  const text = c.d > 0 ? `${c.d}d ${p(c.h)}h ${p(c.m)}m ${p(c.s)}s` : `${p(c.h)}h ${p(c.m)}m ${p(c.s)}s`;
   return (
-    <div className="grid grid-cols-4 gap-2" aria-label="Time until entries lock">
-      {cells.map((x) => (
-        <div key={x.l} className="rounded-lg bg-background/60 border border-border py-2 text-center">
-          <div className="text-2xl font-black tabular-nums leading-none">{String(x.v).padStart(2, "0")}</div>
-          <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">{x.l}</div>
-        </div>
-      ))}
+    <div
+      className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-4 py-3"
+      aria-label={`Entries close in ${text}`}
+    >
+      <Clock className="h-4 w-4 shrink-0 text-primary" />
+      <span className="text-lg sm:text-xl font-black tabular-nums leading-none">{text}</span>
     </div>
   );
 }
