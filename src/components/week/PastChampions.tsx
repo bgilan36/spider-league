@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Crown } from "lucide-react";
+import { Crown, Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { weekLabel, type Bracket, type GameWeek } from "@/lib/tournament";
 
@@ -34,8 +35,10 @@ export default function PastChampions() {
       const byWeek = new Map(((bs ?? []) as Bracket[]).map((b) => [b.week_id, b]));
       setRows(
         list
-          .map((w) => ({ week: w, bracket: byWeek.get(w.id)! }))
-          .filter((r) => r.bracket?.champion_participant_id),
+          .flatMap((week) => {
+            const bracket = byWeek.get(week.id);
+            return bracket?.champion_participant_id ? [{ week, bracket }] : [];
+          }),
       );
     })();
   }, []);
@@ -46,17 +49,16 @@ export default function PastChampions() {
     <section className="mb-6 sm:mb-8">
       <div className="mb-3 flex items-center gap-2">
         <Crown className="h-4 w-4 text-champion" />
-        <h2 className="text-base sm:text-lg font-semibold">Hall of Champions</h2>
+        <h2 className="text-base sm:text-lg font-semibold">Past Tournaments</h2>
       </div>
       <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-2">
         {rows.map(({ week, bracket }) => {
           const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
           if (!champ) return null;
           return (
-            <Link
+            <article
               key={week.id}
-              to={`/week/${week.id}`}
-              className="group w-36 shrink-0 overflow-hidden rounded-lg border border-champion/20 bg-card/60 transition-colors hover:border-champion/45"
+              className="w-44 shrink-0 overflow-hidden rounded-lg border border-border bg-card"
             >
               {champ.image_url ? (
                 <img src={champ.image_url} alt={champ.name} className="aspect-square w-full object-cover" loading="lazy" />
@@ -65,13 +67,19 @@ export default function PastChampions() {
               )}
               <div className="p-2.5">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-champion/80">{weekLabel(week)}</div>
-                <div className="truncate text-sm font-semibold">{champ.name}</div>
+                <div className="mt-2 flex items-center gap-1 text-xs text-champion"><Crown className="h-3 w-3 shrink-0" /> Champion</div>
+                <div className="mt-1 break-words text-sm font-semibold">{champ.name}</div>
                 <div className="truncate text-xs text-muted-foreground">
                   {champ.species}
                   {champ.owner_name ? ` · ${champ.owner_name}` : ""}
                 </div>
+                <Button asChild variant="outline" size="sm" className="mt-3 h-11 w-full">
+                  <Link to={`/week/${week.id}`} aria-label={`Watch recap of ${weekLabel(week)}`}>
+                    <Play className="mr-1.5 h-3.5 w-3.5" /> Watch recap
+                  </Link>
+                </Button>
               </div>
-            </Link>
+            </article>
           );
         })}
       </div>

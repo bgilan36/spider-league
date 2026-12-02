@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Camera, Clock, Trophy, Sparkles, ChevronRight } from "lucide-react";
+import { Camera, Clock, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useThisWeek, useCountdown, type MySpider } from "@/hooks/useThisWeek";
 import { TOURNAMENT, logEvent, weekLabel } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
-import ChampionReveal from "@/components/week/ChampionReveal";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 
 function Countdown({ locksAt }: { locksAt: string }) {
@@ -86,40 +85,6 @@ export default function ThisWeekCard() {
 
   return (
     <div className="space-y-4">
-      {tw.unwatched && (() => {
-        const champ = tw.unwatchedBracket?.participants.find((p) => p.id === tw.unwatchedBracket?.champion_participant_id) ?? null;
-        if (!champ) {
-          return (
-            <Link
-              to={`/week/${tw.unwatched.id}`}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card/60 p-3 transition-colors hover:border-primary/40"
-            >
-              <Trophy className="h-5 w-5 text-primary shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold">Your results are in</div>
-                <div className="truncate text-xs text-muted-foreground">{weekLabel(tw.unwatched)} · watch the Global Cup</div>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </Link>
-          );
-        }
-        return (
-          <div className="space-y-2">
-            <ChampionReveal
-              champion={champ}
-              title={`Global Cup Champion · ${weekLabel(tw.unwatched)}`}
-              recap={tw.unwatchedBracket?.final_recap ?? null}
-              variant="compact"
-            />
-            <Button asChild variant="secondary" size="sm" className="w-full h-11 text-sm font-semibold">
-              <Link to={`/week/${tw.unwatched.id}`}>
-                <Trophy className="mr-2 h-4 w-4" /> Watch the Global Cup
-              </Link>
-            </Button>
-          </div>
-        );
-      })()}
-
       <Card className="overflow-hidden border-border">
         <div className="border-b border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -178,12 +143,6 @@ export default function ThisWeekCard() {
             )}
           </div>
 
-          {tw.lastPublished && !tw.unwatched && (
-            <Link to={`/week/${tw.lastPublished.id}`} className="flex items-center justify-between text-sm text-muted-foreground hover:text-foreground">
-              <span className="flex items-center gap-2"><Sparkles className="h-4 w-4" /> Rewatch {weekLabel(tw.lastPublished)}</span>
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          )}
         </CardContent>
       </Card>
 
