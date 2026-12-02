@@ -391,7 +391,7 @@ export const UserProfileMenu = () => {
               </div>
 
               {([
-                ["weekly_results_email", "Weekly results", "Your brackets, pod standings and the Global Cup teaser every Sunday night."],
+                ["weekly_results_email", "Weekly results", "Your brackets, pod standings and the Spider Cup teaser every Sunday night."],
                 ["friday_reminder_email", "Friday reminder", "A heads-up on Friday if you haven't caught a spider this week."],
               ] as const).map(([key, label, desc]) => (
                 <div key={key} className="flex items-center justify-between space-x-2">

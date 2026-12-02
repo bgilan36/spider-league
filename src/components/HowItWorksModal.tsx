@@ -22,7 +22,7 @@ export const HowItWorksModal = () => {
         <DialogHeader>
           <DialogTitle className="text-2xl">Spider League Rules & Guide</DialogTitle>
           <DialogDescription>
-            How the weekly Global Cup tournament works.
+            How the weekly Spider Cup tournament works.
           </DialogDescription>
         </DialogHeader>
 
@@ -30,13 +30,13 @@ export const HowItWorksModal = () => {
           <section>
             <h3 className="text-lg font-semibold mb-3 flex items-center">
               <Upload className="mr-2 h-5 w-5 text-primary" />
-              Weekly Global Cup
+              Weekly Spider Cup
             </h3>
             <div className="space-y-2 text-sm">
               <p>1. <strong>Catch spiders all week:</strong> Photograph real spiders you find to identify their species and generate tournament stats.</p>
               <p>2. <strong>Enter up to {TOURNAMENT.MAX_ENTRIES_PER_USER} contenders:</strong> Your top {TOURNAMENT.MAX_ENTRIES_PER_USER} fresh catches from the week are entered automatically, or tap Swap on Home to pick your lineup.</p>
-              <p>3. <strong>Entries lock {TOURNAMENT.LOCK_LABEL}:</strong> Every real spider entered that week is seeded into the single-elimination Global Cup bracket.</p>
-              <p>4. <strong>Sunday night reveal:</strong> Watch the Global Cup play out round by round and climb the Global Leaderboard.</p>
+              <p>3. <strong>Entries lock {TOURNAMENT.LOCK_LABEL}:</strong> Every real spider entered that week is seeded into the single-elimination Spider Cup bracket.</p>
+              <p>4. <strong>Sunday night reveal:</strong> Watch the Spider Cup play out round by round and climb the Global Leaderboard.</p>
             </div>
           </section>
 

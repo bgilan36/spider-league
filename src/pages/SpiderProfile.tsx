@@ -86,7 +86,7 @@ export default function SpiderProfile() {
           podId: b.pod_id,
           type: b.type,
           label: weekLabel(b.game_weeks),
-          where: b.type === "global" ? "Global Cup" : b.private_leagues?.name ?? "Pod",
+          where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
           result: isChamp ? "Champion" : `Out in ${labels[maxRound - 1] ?? `Round ${maxRound}`}`,
           isChamp,
           wins,

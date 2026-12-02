@@ -77,7 +77,7 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
 
   const beats = [
     { icon: Camera, title: "Catch spiders all week", body: "Photograph real spiders you find. Each becomes a fighter with real stats." },
-    { icon: Clock, title: "Entries lock Sunday at 5pm PT", body: "Your top 3 catches of the week enter the Global Cup." },
+    { icon: Clock, title: "Entries lock Sunday at 5pm PT", body: "Your top 3 catches of the week enter the Spider Cup." },
     { icon: Sparkles, title: "Results are revealed Sunday night", body: "Watch your brackets play out round by round, then meet the champion." },
   ];
 
@@ -109,7 +109,7 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
             ))}
           </ol>
           {starterSpider && (
-            <p className="text-xs text-muted-foreground">We've added a starter spider, <b className="text-foreground">{starterSpider.nickname}</b>, to your collection. It is a sample for your collection; only real catches from this week enter the Global Cup.</p>
+            <p className="text-xs text-muted-foreground">We've added a starter spider, <b className="text-foreground">{starterSpider.nickname}</b>, to your collection. It is a sample for your collection; only real catches from this week enter the Spider Cup.</p>
           )}
           <Button size="lg" className="w-full h-14 text-lg font-bold" onClick={handleCatch}>
             <Camera className="mr-2 h-5 w-5" /> Catch your first spider

@@ -849,7 +849,7 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
         setWeeklyUploadCount(prev => prev + 1);
       }
 
-      toast({ title: "Spider uploaded!", description: "Your contender is saved for the weekly Global Cup." });
+      toast({ title: "Spider uploaded!", description: "Your contender is saved for the weekly Spider Cup." });
       
       // Check for new badges after successful upload
       await checkAndAwardBadges(authUser.id);

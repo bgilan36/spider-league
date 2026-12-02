@@ -674,11 +674,11 @@ const Index = () => {
   if (!user) {
     return <div className="min-h-screen bg-background py-8 sm:py-12">
         <Helmet>
-          <title>Spider League — Weekly Global Cup</title>
-          <meta name="description" content="Photograph real spiders and compete in the weekly Global Cup, revealed every Sunday." />
+          <title>Spider League — Weekly Spider Cup</title>
+          <meta name="description" content="Photograph real spiders and compete in the weekly Spider Cup, revealed every Sunday." />
           <link rel="canonical" href="https://www.spiderleague.app/" />
-          <meta property="og:title" content="Spider League — Weekly Global Cup" />
-          <meta property="og:description" content="Photograph real spiders and compete in the weekly Global Cup, revealed every Sunday." />
+          <meta property="og:title" content="Spider League — Weekly Spider Cup" />
+          <meta property="og:description" content="Photograph real spiders and compete in the weekly Spider Cup, revealed every Sunday." />
           <meta property="og:url" content="https://www.spiderleague.app/" />
           <script type="application/ld+json">{JSON.stringify({
             "@context": "https://schema.org",
@@ -792,7 +792,7 @@ const Index = () => {
               </li>
               <li className="flex items-start gap-2">
                 <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span><b className="text-foreground">Entries lock Sunday at 5pm PT.</b> Your top 3 fresh catches enter the Global Cup.</span>
+                <span><b className="text-foreground">Entries lock Sunday at 5pm PT.</b> Your top 3 fresh catches enter the Spider Cup.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
@@ -835,11 +835,11 @@ const Index = () => {
       />
       <Helmet>
         <title>Dashboard — Spider League</title>
-        <meta name="description" content="Choose your weekly contenders, preview the Global Cup bracket and watch Sunday results." />
+        <meta name="description" content="Choose your weekly contenders, preview the Spider Cup bracket and watch Sunday results." />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <link rel="canonical" href="https://www.spiderleague.app/" />
         <meta property="og:title" content="Spider League Dashboard" />
-        <meta property="og:description" content="Choose your contenders and follow the weekly Global Cup." />
+        <meta property="og:description" content="Choose your contenders and follow the weekly Spider Cup." />
         <meta property="og:url" content="https://www.spiderleague.app/" />
       </Helmet>
       <PublishErrorPanel />

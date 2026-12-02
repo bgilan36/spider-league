@@ -501,7 +501,7 @@ const SpiderCollection = () => {
           <EmptyState
             icon={Bug}
             title="No Spiders Yet"
-            description="Photograph a real spider, discover its species and enter this week's Global Cup."
+            description="Photograph a real spider, discover its species and enter this week's Spider Cup."
             primaryAction={{ label: "Upload Your First Spider", to: "/upload", icon: Camera }}
             secondaryAction={{ label: "Browse the SpiderDex", to: "/dex" }}
           />

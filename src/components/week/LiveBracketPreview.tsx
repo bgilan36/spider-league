@@ -49,7 +49,7 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
   const labels = roundLabels(data?.size ?? 0);
 
   return (
-    <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-label={title ?? "Live Global Cup bracket"}>
+    <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-label={title ?? "Live Spider Cup bracket"}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-black"><GitBranch className="h-5 w-5 shrink-0 text-primary" />{title ?? "Live bracket preview"}</h2>
         {!preset && <Button variant="ghost" size="icon" aria-label="Refresh bracket" title="Refresh bracket" disabled={isFetching} onClick={() => refetch()}>
@@ -71,7 +71,7 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
           {data.size === 0 ? (
             <div className="space-y-3 py-3">
               <p className="text-sm font-semibold">{data.participants.length === 1 ? "One contender is waiting for a rival." : "The field is open. Who will be first?"}</p>
-              <p className="text-xs text-muted-foreground">At least two real entered spiders are needed for a {isPod ? "pod tournament" : "Global Cup"}. No generated opponents.</p>
+              <p className="text-xs text-muted-foreground">At least two real entered spiders are needed for a {isPod ? "pod tournament" : "Spider Cup"}. Real spiders only!</p>
               {data.participants.map((s) => <Fighter key={s.id} spider={{ ...s, seed: 1 }} mine={myUserId} />)}
               {showCatchCta && <Button asChild variant="outline"><Link to="/upload"><Camera className="mr-2 h-4 w-4" />Catch a contender</Link></Button>}
             </div>

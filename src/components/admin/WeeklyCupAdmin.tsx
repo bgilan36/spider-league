@@ -167,7 +167,7 @@ export default function WeeklyCupAdmin() {
           {brackets.map((b) => (
             <div key={b.id} className="flex items-center gap-2 text-sm">
               <span className="font-mono text-xs w-32">{b.week_id}</span>
-              <span className="flex-1">{b.type === "global" ? "Global Cup" : `Pod ${b.pod_id?.slice(0, 8)}`} · {b.size}</span>
+              <span className="flex-1">{b.type === "global" ? "Spider Cup" : `Pod ${b.pod_id?.slice(0, 8)}`} · {b.size}</span>
               <Button size="sm" variant="ghost" onClick={() => inspect(b.id)}>Raw results</Button>
             </div>
           ))}

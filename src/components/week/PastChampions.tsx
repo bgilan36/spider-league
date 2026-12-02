@@ -12,7 +12,7 @@ interface ChampRow {
   bracket: Bracket;
 }
 
-/** Persistent gallery of past Global Cup champions. Hidden until a week has published. */
+/** Persistent gallery of past Spider Cup champions. Hidden until a week has published. */
 export default function PastChampions() {
   const [rows, setRows] = useState<ChampRow[]>([]);
 

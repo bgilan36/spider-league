@@ -60,9 +60,9 @@ export default function WeekResults() {
     const url = cupShareUrl(weekId);
     logEvent("share_clicked", { surface: "results" }, weekId);
     if (user && gChamp && week && !week.is_test) await ensureCupCard(weekId, { name: gChamp.name, species: gChamp.species, imageUrl: gChamp.image_url, weekLabel: weekLabel(week), owner: gChamp.owner_name });
-    const text = `The ${weekLabel(week)} Global Cup champion has been crowned 🕷️`;
+    const text = `The ${weekLabel(week)} Spider Cup champion has been crowned 🕷️`;
     try {
-      if (navigator.share) await navigator.share({ title: "Spider League Global Cup", text, url });
+      if (navigator.share) await navigator.share({ title: "Spider League Spider Cup", text, url });
       else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
     } catch { /* cancelled */ }
   };
@@ -78,7 +78,7 @@ export default function WeekResults() {
       <div className="container mx-auto max-w-3xl px-3 py-6 space-y-4">
         <Helmet><title>{label} bracket preview — Spider League</title></Helmet>
         <Button variant="ghost" asChild><Link to="/"><ArrowLeft className="mr-2 h-4 w-4" />Home</Link></Button>
-        <h1 className="text-2xl font-black">{label} · Global Cup</h1>
+        <h1 className="text-2xl font-black">{label} · Spider Cup</h1>
         <LiveBracketPreview weekId={weekId} myUserId={user?.id} />
       </div>
     );
@@ -110,9 +110,9 @@ export default function WeekResults() {
         {!global ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-center space-y-3">
             <Globe className="h-10 w-10 mx-auto text-muted-foreground" />
-            <h2 className="text-lg font-black">No Global Cup this week</h2>
+            <h2 className="text-lg font-black">No Spider Cup this week</h2>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              {week.no_cup_reason ?? "The Global Cup needs at least two real spiders entered — not enough were entered this week."}
+              {week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week."}
             </p>
             <Button asChild size="lg" className="w-full max-w-xs mx-auto font-bold">
               <Link to="/upload"><Camera className="mr-2 h-5 w-5" />Catch a contender for next week</Link>
@@ -122,7 +122,7 @@ export default function WeekResults() {
           <>
             <BracketView key={global.id} bracket={global} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
             {finished.global && gChamp && (
-              <ChampionReveal champion={gChamp} title={`Global Cup Champion · ${label}`} recap={global.final_recap} onShare={share} />
+              <ChampionReveal champion={gChamp} title={`Spider Cup Champion · ${label}`} recap={global.final_recap} onShare={share} />
             )}
           </>
         )}

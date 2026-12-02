@@ -35,7 +35,7 @@ export default function TrophyShelf({ userId }: { userId: string }) {
     logEvent("share_clicked", { surface: "trophy" }, weekId);
     const url = cupShareUrl(weekId);
     try {
-      if (navigator.share) await navigator.share({ title: "Spider League Global Cup", url });
+      if (navigator.share) await navigator.share({ title: "Spider League Spider Cup", url });
       else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
     } catch { /* cancelled */ }
   };
@@ -49,7 +49,7 @@ export default function TrophyShelf({ userId }: { userId: string }) {
             {t.spiders?.image_url ? <img src={t.spiders.image_url} alt="" className="h-12 w-12 rounded-md object-cover" /> : <div className="h-12 w-12 rounded-md bg-muted" />}
             <Link to={`/week/${t.week_id}`} className="min-w-0 flex-1">
               <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                {t.kind === "global_cup" ? "🏆 Global Cup" : `🥇 ${t.private_leagues?.name ?? "Pod"} champion`}
+                {t.kind === "global_cup" ? "🏆 Spider Cup" : `🥇 ${t.private_leagues?.name ?? "Pod"} champion`}
               </div>
               <div className="font-semibold truncate">{t.spiders?.nickname ?? "Spider"}</div>
               <div className="text-xs text-muted-foreground">{weekLabel(t.game_weeks)}</div>

@@ -14,7 +14,7 @@ import { TOURNAMENT, cupShareUrl, logEvent, weekLabel, type Bracket, type GameWe
 
 const db = supabase as any;
 
-/** Public, no-login Global Cup page. */
+/** Public, no-login Spider Cup page. */
 export default function PublicCup() {
   const { weekId = "" } = useParams();
   const { user } = useAuth();
@@ -43,31 +43,31 @@ export default function PublicCup() {
     if (user && champ && week && !week.is_test) await ensureCupCard(weekId, { name: champ.name, species: champ.species, imageUrl: champ.image_url, weekLabel: weekLabel(week), owner: champ.owner_name });
     const url = cupShareUrl(weekId);
     try {
-      if (navigator.share) await navigator.share({ title: `Global Cup Champion · ${label}`, url });
+      if (navigator.share) await navigator.share({ title: `Spider Cup Champion · ${label}`, url });
       else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
     } catch { /* cancelled */ }
   };
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
   if (!week || !bracket || !champ) {
-    // Published week with no Global Cup at all — explain why.
+    // Published week with no Spider Cup at all — explain why.
     if (week?.status === "published" && week.is_test === false && !bracket) {
-      const reason = week.no_cup_reason ?? "The Global Cup needs at least two real spiders entered — not enough were entered this week.";
+      const reason = week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week.";
       return (
         <div className="container mx-auto max-w-xl px-4 py-12 text-center space-y-3">
           <Helmet>
-            <title>{`Global Cup · ${label} — Spider League`}</title>
+            <title>{`Spider Cup · ${label} — Spider League`}</title>
             <meta name="description" content={reason} />
           </Helmet>
           <div className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Spider League</div>
-          <h1 className="text-3xl font-black">Global Cup · {label}</h1>
+          <h1 className="text-3xl font-black">Spider Cup · {label}</h1>
           <p className="text-muted-foreground max-w-md mx-auto">{reason}</p>
           <Button asChild size="lg" className="w-full max-w-xs mx-auto"><Link to="/auth"><Camera className="mr-2 h-5 w-5" />Catch your first spider</Link></Button>
         </div>
       );
     }
     return <div className="container mx-auto px-4 py-12 text-center space-y-3">
-      <h1 className="text-2xl font-bold">This Global Cup isn't public yet</h1>
+      <h1 className="text-2xl font-bold">This Spider Cup isn't public yet</h1>
       <Button asChild><Link to="/">Go to Spider League</Link></Button>
     </div>;
   }
@@ -75,14 +75,14 @@ export default function PublicCup() {
   return (
     <div className="container mx-auto max-w-3xl px-3 py-4 sm:py-6 space-y-5">
       <Helmet>
-        <title>{`Global Cup Champion · ${label} — Spider League`}</title>
-        <meta name="description" content={`${champ.name} won the Spider League Global Cup for the ${label}.`} />
+        <title>{`Spider Cup Champion · ${label} — Spider League`}</title>
+        <meta name="description" content={`${champ.name} won the Spider League Spider Cup for the ${label}.`} />
       </Helmet>
       <div className="text-center">
         <div className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Spider League</div>
-        <h1 className="text-3xl font-black">Global Cup · {label}</h1>
+        <h1 className="text-3xl font-black">Spider Cup · {label}</h1>
       </div>
-      <ChampionReveal champion={champ} title={`Global Cup Champion · ${label}`} recap={bracket.final_recap} onShare={share} />
+      <ChampionReveal champion={champ} title={`Spider Cup Champion · ${label}`} recap={bracket.final_recap} onShare={share} />
       {!user && (
         <div className="rounded-xl border-2 border-primary bg-primary/10 p-4 text-center space-y-2">
           <div className="text-lg font-black">Think you can find a better spider?</div>

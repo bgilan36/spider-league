@@ -25,7 +25,7 @@ export default function SpiderTournamentHistory({ spiderId }: { spiderId: string
         const champ = b.champion_participant_id === spiderId;
         return {
           key: b.id, weekId: b.week_id, label: weekLabel(b.game_weeks),
-          where: b.type === "global" ? "Global Cup" : b.private_leagues?.name ?? "Pod",
+          where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
           result: champ ? "🏆 Champion" : `Out in the ${labels[maxRound - 1] ?? "first round"}`,
         };
       }).sort((a, b) => b.weekId.localeCompare(a.weekId)));

@@ -88,7 +88,7 @@ export default function ThisWeekCard() {
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Trophy className="h-4 w-4 text-primary" /> Weekly tournament
           </div>
-          <h2 className="mt-2 text-xl sm:text-2xl font-bold">The Global Cup</h2>
+          <h2 className="mt-2 text-xl sm:text-2xl font-bold">The Spider Cup</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
             Catch your contenders during the week. On Sunday, the field locks and the bracket plays out until one champion remains.
           </p>
@@ -130,7 +130,7 @@ export default function ThisWeekCard() {
             ) : (
               <div className="rounded-lg border border-dashed border-border p-4 space-y-3">
                 <p className="text-sm">
-                  The <b>Global Cup</b> is for this week's catches only. Catch a spider before {TOURNAMENT.LOCK_LABEL} to enter.
+                  The <b>Spider Cup</b> is for this week's catches only. Catch a spider before {TOURNAMENT.LOCK_LABEL} to enter.
                 </p>
 
               </div>
@@ -144,7 +144,7 @@ export default function ThisWeekCard() {
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Choose your entries</DialogTitle>
-            <DialogDescription>Pick up to {max} of this week's catches — only spiders caught since this week opened are eligible. They enter the Global Cup.</DialogDescription>
+            <DialogDescription>Pick up to {max} of this week's catches — only spiders caught since this week opened are eligible. They enter the Spider Cup.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             {tw.fresh.map((s) => (
