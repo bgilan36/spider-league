@@ -28,7 +28,7 @@ function Fighter({ spider, mine }: { spider: Participant | null; mine?: string }
   );
 }
 
-export default function LiveBracketPreview({ weekId, myUserId, revision = "", preset, title }: { weekId?: string; myUserId?: string; revision?: string; preset?: Preview; title?: string }) {
+export default function LiveBracketPreview({ weekId, myUserId, revision = "", preset, title, showCatchCta = true }: { weekId?: string; myUserId?: string; revision?: string; preset?: Preview; title?: string; showCatchCta?: boolean }) {
   const q = useQuery({
     enabled: !preset,
     queryKey: ["live-global-bracket", weekId, revision],
@@ -73,7 +73,7 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
               <p className="text-sm font-semibold">{data.participants.length === 1 ? "One contender is waiting for a rival." : "The field is open. Who will be first?"}</p>
               <p className="text-xs text-muted-foreground">At least two real entered spiders are needed for a {isPod ? "pod tournament" : "Global Cup"}. No generated opponents.</p>
               {data.participants.map((s) => <Fighter key={s.id} spider={{ ...s, seed: 1 }} mine={myUserId} />)}
-              <Button asChild variant="outline"><Link to="/upload"><Camera className="mr-2 h-4 w-4" />Catch a contender</Link></Button>
+              {showCatchCta && <Button asChild variant="outline"><Link to="/upload"><Camera className="mr-2 h-4 w-4" />Catch a contender</Link></Button>}
             </div>
           ) : (
             <div className="max-h-[min(520px,65dvh)] w-full overflow-auto overscroll-x-contain pb-3" tabIndex={0} aria-label="Provisional tournament rounds">

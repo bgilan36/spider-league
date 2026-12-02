@@ -149,7 +149,7 @@ export default function ThisWeekCard() {
             <Link to="/upload"><Camera className="mr-2 h-5 w-5" /> Catch a contender</Link>
           </Button>
 
-          {tw.week && <LiveBracketPreview weekId={tw.week.id} revision={tw.entryIds.join(",")} />}
+          {tw.week && <LiveBracketPreview weekId={tw.week.id} revision={tw.entryIds.join(",")} showCatchCta={false} />}
 
           <div>
             <div className="flex items-center justify-between mb-2">

@@ -7,8 +7,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { HelpCircle, Upload, Sword, Trophy, Target, Shield, Zap, Sparkles, CircleHelp } from "lucide-react";
-import { ModeRulesList, RosterRulesList, RankingRulesList } from "@/components/RulesSummary";
+import { HelpCircle, Upload, Trophy, Target, Shield, Zap } from "lucide-react";
+import { TOURNAMENT } from "@/lib/tournament";
 
 export const HowItWorksModal = () => {
   return (
@@ -22,7 +22,7 @@ export const HowItWorksModal = () => {
         <DialogHeader>
           <DialogTitle className="text-2xl">Spider League Rules & Guide</DialogTitle>
           <DialogDescription>
-            Current gameplay rules for uploads, skirmishes, battles, and rewards.
+            How the weekly Global Cup tournament works.
           </DialogDescription>
         </DialogHeader>
 
@@ -30,30 +30,14 @@ export const HowItWorksModal = () => {
           <section>
             <h3 className="text-lg font-semibold mb-3 flex items-center">
               <Upload className="mr-2 h-5 w-5 text-primary" />
-              Core Loop
+              Weekly Global Cup
             </h3>
             <div className="space-y-2 text-sm">
-              <p>1. <strong>Start with a spider:</strong> New accounts receive a starter spider so you can play immediately.</p>
-              <p>2. <strong>Upload real spiders:</strong> Take photos of spiders you find and upload them to generate playable fighters.</p>
-              <p>3. <strong>Set your Starting 5:</strong> Your active roster battles in Training, Friendly Challenges and Capture Battles.</p>
-              <p>4. <strong>Compete and progress:</strong> Win battles and Wild Skirmishes to earn XP, level up and climb the rankings.</p>
+              <p>1. <strong>Catch spiders all week:</strong> Photograph real spiders you find to identify their species and generate tournament stats.</p>
+              <p>2. <strong>Enter up to {TOURNAMENT.MAX_ENTRIES_PER_USER} contenders:</strong> Your top {TOURNAMENT.MAX_ENTRIES_PER_USER} fresh catches from the week are entered automatically, or tap Swap on Home to pick your lineup.</p>
+              <p>3. <strong>Entries lock {TOURNAMENT.LOCK_LABEL}:</strong> Every real spider entered that week is seeded into the single-elimination Global Cup bracket.</p>
+              <p>4. <strong>Sunday night reveal:</strong> Watch the Global Cup play out round by round and climb the Global Leaderboard.</p>
             </div>
-          </section>
-
-          <section>
-            <h3 className="text-lg font-semibold mb-3 flex items-center">
-              <CircleHelp className="mr-2 h-5 w-5 text-primary" />
-              Starting 5 & Eligibility
-            </h3>
-            <RosterRulesList />
-          </section>
-
-          <section>
-            <h3 className="text-lg font-semibold mb-3 flex items-center">
-              <Sword className="mr-2 h-5 w-5 text-primary" />
-              Battle Modes
-            </h3>
-            <ModeRulesList />
           </section>
 
           <section>
@@ -102,17 +86,9 @@ export const HowItWorksModal = () => {
           </section>
 
           <section>
-            <h3 className="text-lg font-semibold mb-3 flex items-center">
-              <Trophy className="mr-2 h-5 w-5 text-primary" />
-              Progression & Ranking
-            </h3>
-            <RankingRulesList />
-          </section>
-
-          <section>
             <h3 className="text-lg font-semibold mb-3">Power & Rarity</h3>
             <p className="text-sm text-muted-foreground">
-              Power (⚡) summarizes overall combat strength. Rarity tiers (Common to Legendary) indicate overall quality bands, but battles and skirmishes are still decided by full stat interactions and turn-by-turn outcomes.
+              Power summarizes overall strength and seeds the weekly bracket. Matchups are decided by head-to-head stat rounds, so lower seeds can still pull off upsets.
             </p>
           </section>
         </div>

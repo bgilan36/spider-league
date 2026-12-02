@@ -10,9 +10,9 @@
 - Mobile design pass: shared touch targets, phone-safe dialogs/forms, navigation clearance, compact upload layout and readable tournament rounds; public screens checked at 360, 394 and 430px with photo-picker/crop interaction
 - Researched iNaturalist and BioCLIP; deployed reference-grounded fast identification, conservative family matching and confidence safeguards; 7 identification tests and 5 existing app tests passed
 - Modern web/mobile design pass: consistent readable surfaces, restrained buttons, clearer form focus, desktop Home columns, navigation hierarchy and theme-aware Field Guide; Home, dialogs, crop and filters verified at 360/430/1280px
+- Focused gameplay on the weekly Global Cup: quieted the Home banner, kept one contender upload entry point on Home, paused pods and direct battles across UI, server functions, and database permissions
 
 ## Open
-- [ ] Simplify to weekly Global Cup only: quiet Home, one contender CTA, retire pod and direct-battle entry points, align help/results/collection and scheduled gameplay.
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)
 - [ ] Verify signed-in mobile Home, navigation and populated pod results (blocked: external sign-in unavailable to automated checks)
 - [ ] Verify populated pod standings and champion links while signed in (blocked: external sign-in is unavailable to automated checks)
