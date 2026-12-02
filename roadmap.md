@@ -1,6 +1,7 @@
 # Weekly Tournament Roadmap
 
 ## Done
+- Reordered Home discovery sections and replaced the Google form with repeatable feedback saved in the database and emailed to bgilan@gmail.com via Gmail
 - Engine, hourly job, admin test-week tools
 - This Week home, results reveal, standings, trophies, public Cup + preview image, analytics
 - Results email, Friday reminder, settings switches, unsubscribe, admin test sends
@@ -13,7 +14,6 @@
 - Focused gameplay on the weekly Global Cup: quieted the Home banner, kept one contender upload entry point on Home, paused pods and direct battles across UI, server functions, and database permissions
 
 ## Open
-- [ ] Complete feedback inbox delivery to bgilan@gmail.com (waiting on Brian: connect Gmail or finish Resend DNS verification for spiderleague.app)
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)
 - [ ] Verify signed-in mobile Home, navigation and populated pod results (blocked: external sign-in unavailable to automated checks)
 - [ ] Verify populated pod standings and champion links while signed in (blocked: external sign-in is unavailable to automated checks)
