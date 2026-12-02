@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useNavigate } from "react-router-dom";
 import PowerScoreArc from "@/components/PowerScoreArc";
 import { ensureStarterSpider, type StarterSpider } from "@/lib/starterSpider";
+import { scrollToPageTop } from "@/lib/scrollToPageTop";
 import { RULES, MODES, ROSTER_COPY } from "@/lib/gameRules";
 
 interface OnboardingModalProps {
@@ -59,6 +60,9 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
         .upsert({ id: user.id, has_completed_onboarding: true }, { onConflict: "id" });
     }
     onComplete();
+    // Radix's focus scope parks the page wherever its last focused element was,
+    // so a new player would land mid-page. Always start them at the very top.
+    scrollToPageTop();
     // Nudge the Starting 5 to reload now that the starter exists.
     if (spiderId) navigate('/', { replace: true, state: { newSpiderId: spiderId } });
   };
@@ -79,7 +83,17 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) markComplete(); }}>
-      <DialogContent className="max-w-md w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-md w-[95vw] max-h-[90vh] overflow-y-auto"
+        // Keep the dialog's own focus handling from scrolling the page: on open
+        // it would focus the last button (below the fold) and drag the whole
+        // page down with it, and on close it would restore focus elsewhere.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+        }}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         <div className="flex flex-col items-center text-center gap-4 py-2">
           <h2 className="text-2xl font-black">Welcome to Spider League</h2>
           <p className="text-sm text-muted-foreground">One tournament a week. Here's how it works:</p>
