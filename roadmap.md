@@ -12,6 +12,7 @@
 - Modern web/mobile design pass: consistent readable surfaces, restrained buttons, clearer form focus, desktop Home columns, navigation hierarchy and theme-aware Field Guide; Home, dialogs, crop and filters verified at 360/430/1280px
 
 ## Open
+- [ ] Simplify to weekly Global Cup only: quiet Home, one contender CTA, retire pod and direct-battle entry points, align help/results/collection and scheduled gameplay.
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)
 - [ ] Verify signed-in mobile Home, navigation and populated pod results (blocked: external sign-in unavailable to automated checks)
 - [ ] Verify populated pod standings and champion links while signed in (blocked: external sign-in is unavailable to automated checks)

@@ -410,7 +410,7 @@ const Leaderboard = () => {
         shouldTrigger={shouldTrigger}
       />
       <Helmet>
-        <title>User Leaderboard — Spider League</title>
+        <title>Global Leaderboard — Spider League</title>
         <meta name="description" content="See the top-ranked Spider League trainers, ordered by Power Score and XP. Climb the global leaderboard with your best fighters." />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <link rel="canonical" href="https://www.spiderleague.app/leaderboard" />
@@ -441,13 +441,12 @@ const Leaderboard = () => {
                 className="h-12 sm:h-16 w-auto"
               />
             </div>
-            <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2">User Leaderboard</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2">Global Leaderboard</h1>
             <p className="text-muted-foreground text-sm sm:text-base">Top trainers ranked by total spider Power + spider XP</p>
           </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "all-time" | "weekly")} className="w-full">
-          <CityLeaderboard />
           <TabsList className="grid w-full grid-cols-2 mb-6 sm:mb-8">
             <TabsTrigger value="all-time" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm">
               <Trophy className="h-3 w-3 sm:h-4 sm:w-4" />

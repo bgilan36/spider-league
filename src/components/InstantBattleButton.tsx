@@ -1,3 +1,4 @@
+import { TOURNAMENT } from "@/lib/tournament";
 import { Button } from "@/components/ui/button";
 import { Sword } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -27,6 +28,7 @@ const InstantBattleButton: React.FC<InstantBattleButtonProps> = ({
   const { user } = useAuth();
   const { open, picker } = useStartSkillBattle();
 
+  if (!TOURNAMENT.DIRECT_BATTLES_ENABLED) return null;
   if (!user || user.id === opponentUserId) return null;
 
   return (

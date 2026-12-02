@@ -19,3 +19,5 @@
 - Reserve mobile tab-bar and safe-area clearance in Layout, not individual pages; shared mobile controls use touch-sized targets and form text that avoids phone auto-zoom.
 - Shared cards and controls use opaque semantic surface tokens, restrained shadows and visible focus states; glass is reserved for navigation so content remains readable and stable in both themes.
 - Spider identification uses one reference-grounded fast pass with conservative ranking in `_shared/species-identification.ts`; uncertain morphology stays at family level and only successful non-spider/empty output gets a second look, avoiding extra routine inference and fabricated confidence.
+
+- Gate retired gameplay with the shared tournament configuration: direct-battle buttons/services and pod simulation/previews are paused, and old player routes redirect Home; preserve historical records so modes can return without data loss.

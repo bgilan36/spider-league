@@ -79,8 +79,8 @@ export async function buildResultsEmail(db: DB, week: any, userId: string, token
   const label = weekLabel(week.starts_at, week.display_name);
   const resultsUrl = utm(`/week/${week.id}?tab=global`, `weekly_results_${week.id}`);
   const global = (brackets ?? []).find((b) => b.type === "global");
-  const myPods = (brackets ?? []).filter((b) => b.type === "pod");
-  const { data: memberRows } = await db.from("private_league_members").select("league_id").eq("user_id", userId);
+  const myPods = TOURNAMENT.PODS_ENABLED ? (brackets ?? []).filter((b) => b.type === "pod") : [];
+  const { data: memberRows } = TOURNAMENT.PODS_ENABLED ? await db.from("private_league_members").select("league_id").eq("user_id", userId) : { data: [] };
   const mine = new Set((memberRows ?? []).map((m: any) => m.league_id));
   const pods = myPods.filter((b) => mine.has(b.pod_id));
 
@@ -174,7 +174,7 @@ ${spiderLines.length ? `${h2("Your spiders")}<table style="width:100%;border-col
 ${podBlocks.length ? `${h2("Your pods")}${podBlocks.join("")}` : ""}
 ${upsetHtml}${cup}${next}`
     : `<h1 style="font-size:24px;margin:10px 0 4px;color:#fff">${esc(label)}${global ? ": the Global Cup is decided" : " results"}</h1>${cup}
-<div style="font-size:15px;line-height:1.5">${global ? "You didn't have a spider in this week's tournaments." : esc(cupReason)} Next week is open — entries lock ${TOURNAMENT.LOCK_LABEL}.</div>
+<div style="font-size:15px;line-height:1.5">${global ? "You didn't have a spider in this week's Global Cup." : esc(cupReason)} Next week is open — entries lock ${TOURNAMENT.LOCK_LABEL}.</div>
 ${button(utm("/upload", `weekly_results_${week.id}`), "Catch a spider")}`;
 
   const unsub = unsubLink(token, "weekly_results");
@@ -184,7 +184,7 @@ ${button(utm("/upload", `weekly_results_${week.id}`), "Catch a spider")}`;
 
 /** Friday nudge for one user. */
 export async function buildNudgeEmail(db: DB, week: any, userId: string, token: string) {
-  const { data: memberRows } = await db.from("private_league_members").select("league_id").eq("user_id", userId);
+  const { data: memberRows } = TOURNAMENT.PODS_ENABLED ? await db.from("private_league_members").select("league_id").eq("user_id", userId) : { data: [] };
   const podIds = (memberRows ?? []).map((m: any) => m.league_id);
   let lines = "";
   if (podIds.length) {

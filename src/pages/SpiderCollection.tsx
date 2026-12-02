@@ -323,22 +323,7 @@ const SpiderCollection = () => {
         >
           {spider.rarity}
         </Badge>
-        {spider.is_eligible && !isFallenHero && spider.eligibility_type === 'activated' && (
-          <Badge 
-            className="absolute top-2 left-2 bg-amber-600 text-white gap-1"
-          >
-            <RefreshCcw className="h-3 w-3" />
-            Activated
-          </Badge>
-        )}
-        {spider.is_eligible && !isFallenHero && spider.eligibility_type === 'uploaded' && (
-          <Badge 
-            className="absolute top-2 left-2 bg-green-600 text-white gap-1"
-          >
-            <Upload className="h-3 w-3" />
-            Uploaded
-          </Badge>
-        )}
+
       </div>
       <CardHeader className="pb-4">
         <div className="flex items-center gap-2">
@@ -481,7 +466,7 @@ const SpiderCollection = () => {
             <div className="min-w-0">
               <h1 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 truncate">My Spider Collection</h1>
               <p className="text-muted-foreground text-sm sm:text-base">
-                Current fighters: {spiders.length}
+                Spiders collected: {spiders.length}
                 {fallenHeroes.length > 0 && ` • Fallen heroes: ${fallenHeroes.length}`}
               </p>
             </div>
@@ -516,41 +501,15 @@ const SpiderCollection = () => {
           <EmptyState
             icon={Bug}
             title="No Spiders Yet"
-            description="Snap a photo of any spider you find — we'll identify the species, roll its stats, and you can throw it into the arena."
+            description="Photograph a real spider, discover its species and enter this week's Global Cup."
             primaryAction={{ label: "Upload Your First Spider", to: "/upload", icon: Camera }}
             secondaryAction={{ label: "Browse the SpiderDex", to: "/dex" }}
           />
         ) : (
           <>
-            {/* Starting 5 — active battle roster (upload or re-enlist retired spiders here) */}
-            <div className="mb-8">
-              <ActiveSpiders onSpiderChange={fetchSpiders} />
+            <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              {getSortedSpiders().map((spider) => <SpiderCard key={spider.id} spider={spider} />)}
             </div>
-
-            {/* Retired Spiders Section */}
-            {spiders.filter(s => !s.is_eligible).length > 0 && (
-              <div className="mb-12">
-                <div className="mb-6">
-                  <h2 className="text-2xl font-bold mb-2">Retired Spiders</h2>
-                  <p className="text-muted-foreground text-sm">
-                    Not in your Starting 5. Re-enlist them from the Starting 5 above to make them battle-eligible for 30 days.
-                  </p>
-                </div>
-                {sortBy === "recent" && getSortedSpiders().filter(s => !s.is_eligible).length === 0 ? (
-                  <Card>
-                    <CardContent className="pt-6 text-center">
-                      <p className="text-muted-foreground">No retired spiders from the past week.</p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {getSortedSpiders().filter(s => !s.is_eligible).map((spider) => (
-                      <SpiderCard key={spider.id} spider={spider} isFallenHero={false} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Fallen Heroes Section */}
             {fallenHeroes.length > 0 && (

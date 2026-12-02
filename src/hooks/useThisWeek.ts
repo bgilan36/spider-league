@@ -46,11 +46,10 @@ export function useThisWeek() {
     setLastPublished(published);
     if (!user) { setLoading(false); return; }
 
-    const [spRes, entRes, viewRes, memRes] = await Promise.all([
+    const [spRes, entRes, viewRes] = await Promise.all([
       db.from("spiders").select("id, nickname, species, image_url, power_score, rarity, created_at").eq("owner_id", user.id).order("power_score", { ascending: false }),
       open ? db.from("weekly_entries").select("spider_id, is_veteran").eq("week_id", open.id).eq("user_id", user.id) : Promise.resolve({ data: [] }),
       published ? db.from("result_views").select("reached_champion").eq("week_id", published.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
-      db.from("private_league_members").select("league_id, private_leagues(name)").eq("user_id", user.id),
     ]);
     const mine = (spRes.data ?? []) as MySpider[];
     const f = mine.filter((s) => isFresh(s.created_at, open) && s.species !== TOURNAMENT.STARTER_SPECIES);
@@ -68,29 +67,7 @@ export function useThisWeek() {
       setUnwatchedBracket((gb as Bracket) ?? null);
     } else setUnwatchedBracket(null);
 
-    // Pod activity
-    const memberships = (memRes.data ?? []) as any[];
-    const podIds = memberships.map((m) => m.league_id);
-    if (podIds.length && open) {
-      const { data: members } = await db.from("private_league_members").select("league_id, user_id, profiles(display_name)").in("league_id", podIds);
-      const memberIds = [...new Set((members ?? []).map((m: any) => m.user_id))];
-      const [{ data: theirFresh }, { data: theirEntries }] = await Promise.all([
-        db.from("spiders").select("owner_id").in("owner_id", memberIds).gte("created_at", open.starts_at).lt("created_at", open.locks_at).neq("species", TOURNAMENT.STARTER_SPECIES),
-        db.from("weekly_entries").select("user_id, is_veteran").eq("week_id", open.id).in("user_id", memberIds),
-      ]);
-      const freshCount = new Map<string, number>();
-      for (const s of theirFresh ?? []) freshCount.set(s.owner_id, (freshCount.get(s.owner_id) ?? 0) + 1);
-      const vets = new Set((theirEntries ?? []).filter((e: any) => e.is_veteran).map((e: any) => e.user_id));
-      setPods(memberships.map((m) => ({
-        podId: m.league_id,
-        podName: m.private_leagues?.name ?? "Pod",
-        members: (members ?? []).filter((x: any) => x.league_id === m.league_id).map((x: any) => ({
-          userId: x.user_id,
-          name: x.user_id === user.id ? "You" : x.profiles?.display_name ?? "Player",
-          entered: Math.min(TOURNAMENT.MAX_ENTRIES_PER_USER, freshCount.get(x.user_id) ?? 0) || (vets.has(x.user_id) ? 1 : 0),
-        })).sort((a: any, b: any) => b.entered - a.entered),
-      })));
-    } else setPods([]);
+    setPods([]);
     setLoading(false);
   }, [user]);
 

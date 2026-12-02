@@ -177,7 +177,7 @@ const Index = () => {
     if (user) {
       refreshPromises.push(fetchUserSpiders());
       refreshPromises.push(fetchUserGlobalRank());
-      refreshPromises.push(fetchRecentBattles());
+
     }
     refreshPromises.push(fetchTopLeaderboardSpiders());
     refreshPromises.push(fetchTopUsers());
@@ -203,7 +203,7 @@ const Index = () => {
     if (user) {
       fetchUserSpiders();
       fetchUserGlobalRank();
-      fetchRecentBattles();
+
     } else {
       setUserSpiders([]);
       setUserGlobalRank(null);
@@ -230,20 +230,6 @@ const Index = () => {
       });
   }, [user]);
 
-  // Set up real-time subscription for battles
-  useEffect(() => {
-    const channel = supabase.channel('battles-updates').on('postgres_changes', {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'battles'
-    }, () => {
-      // Refresh recent battles when a new battle is created
-      fetchRecentBattles();
-    }).subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
   const fetchUserGlobalRank = async () => {
     if (!user) return;
     try {
@@ -687,11 +673,11 @@ const Index = () => {
   if (!user) {
     return <div className="min-h-screen bg-background py-8 sm:py-12">
         <Helmet>
-          <title>Spider League — Spider Battling & Weekly Matchups</title>
-          <meta name="description" content="Upload spiders, generate battle stats, and compete in weekly Spider League matchups with friends." />
+          <title>Spider League — Weekly Global Cup</title>
+          <meta name="description" content="Photograph real spiders and compete in the weekly Global Cup, revealed every Sunday." />
           <link rel="canonical" href="https://www.spiderleague.app/" />
-          <meta property="og:title" content="Spider League — Spider Battling & Weekly Matchups" />
-          <meta property="og:description" content="Upload spiders, generate battle stats, and compete in weekly Spider League matchups with friends." />
+          <meta property="og:title" content="Spider League — Weekly Global Cup" />
+          <meta property="og:description" content="Photograph real spiders and compete in the weekly Global Cup, revealed every Sunday." />
           <meta property="og:url" content="https://www.spiderleague.app/" />
           <script type="application/ld+json">{JSON.stringify({
             "@context": "https://schema.org",
@@ -805,7 +791,7 @@ const Index = () => {
               </li>
               <li className="flex items-start gap-2">
                 <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span><b className="text-foreground">Entries lock Sunday at 5pm PT.</b> Your top 3 fresh catches enter the Global Cup and your friend pods.</span>
+                <span><b className="text-foreground">Entries lock Sunday at 5pm PT.</b> Your top 3 fresh catches enter the Global Cup.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
@@ -848,11 +834,11 @@ const Index = () => {
       />
       <Helmet>
         <title>Dashboard — Spider League</title>
-        <meta name="description" content="Manage your spider fighters, accept challenges, and track weekly Spider League matchups from your dashboard." />
+        <meta name="description" content="Choose your weekly contenders, preview the Global Cup bracket and watch Sunday results." />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <link rel="canonical" href="https://www.spiderleague.app/" />
         <meta property="og:title" content="Spider League Dashboard" />
-        <meta property="og:description" content="Manage your spider fighters, accept challenges, and track weekly Spider League matchups." />
+        <meta property="og:description" content="Choose your contenders and follow the weekly Global Cup." />
         <meta property="og:url" content="https://www.spiderleague.app/" />
       </Helmet>
       <PublishErrorPanel />
@@ -963,24 +949,18 @@ const Index = () => {
         <PastChampions />
 
 
-        <section className="mb-6 sm:mb-8">
-          <FriendPodsHomeSection />
-        </section>
+
 
         {/* Secondary: Explore — discovery, spotlights, map */}
         <div id="explore" className="mt-10 pt-6 border-t scroll-mt-20">
           <div className="mb-5">
             <h2 className="text-xl sm:text-2xl font-bold">Explore</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">Who's online, top pods, chat, leaderboards and the spider map.</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">The global field, community chat and the spider map.</p>
           </div>
 
-        <div className="mb-6">
-          <OnlineUsersBar />
-        </div>
 
-        <section className="mb-6 sm:mb-8">
-          <ActivePodsLeaderboard />
-        </section>
+
+
 
         <section className="mb-6 sm:mb-8">
           <GlobalChat />
@@ -1077,13 +1057,7 @@ const Index = () => {
                           <div className="text-base sm:text-lg md:text-xl font-bold">{spider.power_score}</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground">Power</div>
                         </div>
-                        <InstantBattleButton
-                          opponentSpiderId={spider.id}
-                          opponentUserId={spider.owner_id}
-                          size="sm"
-                          variant="default"
-                          className="hidden sm:flex"
-                        />
+
                       </div>
                     </CardContent>
                   </Card>;
@@ -1195,7 +1169,7 @@ const Index = () => {
       <footer className="border-t mt-12 sm:mt-16 py-6 sm:py-8 bg-card/30">
         <div className="container mx-auto px-3 sm:px-6 text-center">
           <p className="text-muted-foreground text-xs sm:text-sm mb-3 sm:mb-4">
-            © 2026 Spider League. Share spiders for friendly battles.
+            © 2026 Spider League. Catch all week. Compete every Sunday.
           </p>
           <div className="flex items-center justify-center gap-4">
             <Link to="/shop" className="text-primary hover:text-primary/80 transition-colors underline text-sm">

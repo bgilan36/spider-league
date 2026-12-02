@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "preview_pod_brackets") {
+      if (!TOURNAMENT.PODS_ENABLED) return json({ error: "Competition is focused on the weekly Global Cup.", code: "PODS_PAUSED" }, 403);
       const id = body.week_id ?? undefined;
       if (id !== undefined && (typeof id !== "string" || !/^\d{4}-W\d{2}$/.test(id))) return json({ error: "Bad week" }, 400);
       const token = req.headers.get("Authorization")?.replace("Bearer ", "");

@@ -849,7 +849,7 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
         setWeeklyUploadCount(prev => prev + 1);
       }
 
-      toast({ title: "Spider uploaded!", description: "Your spider is ready for battle!" });
+      toast({ title: "Spider uploaded!", description: "Your contender is saved for the weekly Global Cup." });
       
       // Check for new badges after successful upload
       await checkAndAwardBadges(authUser.id);
@@ -898,7 +898,7 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
     <div className="min-h-screen bg-background overscroll-y-contain [touch-action:pan-y] [overflow-anchor:none]">
       <Helmet>
         <title>Upload Spider — Spider League</title>
-        <meta name="description" content="Upload your spider to Spider League and get battle-ready stats." />
+        <meta name="description" content="Upload your spider to Spider League and get tournament stats." />
         <link rel="canonical" href={`${window.location.origin}/upload`} />
       </Helmet>
       
@@ -923,7 +923,7 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
               />
             </div>
              <h1 className="text-2xl sm:text-3xl font-bold mb-2">Upload Your Spider</h1>
-            <p className="text-muted-foreground">Upload a photo and we'll generate battle stats for your spider</p>
+            <p className="text-muted-foreground">Upload a photo and we'll identify your spider and reveal its tournament stats</p>
           </div>
 
           <Card>
@@ -1331,7 +1331,7 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
           safety={safetyInfo}
           uploading={uploading}
           onAddToStarting5={() => handleUpload()}
-          onBattleNow={() => handleUpload(undefined, { afterBattle: true })}
+          onBattleNow={() => handleUpload()}
           candidates={candidates}
           onSelectCandidate={(picked) => {
             if (picked === species) {

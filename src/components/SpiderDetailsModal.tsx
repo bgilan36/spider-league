@@ -212,7 +212,7 @@ const SpiderDetailsModal: React.FC<SpiderDetailsModalProps> = ({
           {/* Attributes */}
           <div className="space-y-4">
             <h3 className="font-display text-xl uppercase tracking-wide">
-              Battle Stats
+              Tournament Stats
             </h3>
             <div className="space-y-3">
               {attributes.map((attr, i) => (
@@ -265,7 +265,7 @@ const SpiderDetailsModal: React.FC<SpiderDetailsModalProps> = ({
               <div className="flex justify-center">
                 <ShareButton
                   title={`🕷️ Meet ${spider.nickname} - ${spider.rarity} Spider`}
-                  text={`Check out my ${spider.rarity.toLowerCase()} spider "${spider.nickname}" (${spider.species}) with a massive ${spider.power_score} power score! 💪 This web warrior is ready for battle in Spider League! Think your spider can win? 🏆`}
+                  text={`Check out my ${spider.rarity.toLowerCase()} spider "${spider.nickname}" (${spider.species}) with a massive ${spider.power_score} power score! 💪 Follow this contender in the weekly Spider League Global Cup! 🏆`}
                   hashtags={["SpiderLeague", "WebWarriors", spider.rarity, "SpiderCollection"]}
                   variant="outline"
                   size="default"

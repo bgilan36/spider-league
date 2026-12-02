@@ -1,3 +1,4 @@
+import { TOURNAMENT } from "../_shared/tournament-config.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import {
@@ -18,6 +19,10 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  if (!TOURNAMENT.DIRECT_BATTLES_ENABLED) return new Response(JSON.stringify({ error: "Direct battles are paused. Enter the weekly Global Cup instead.", code: "WEEKLY_CUP_ONLY" }), {
+    status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

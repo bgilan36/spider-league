@@ -4,6 +4,9 @@
  * so copy and server behaviour never disagree.
  */
 export const TOURNAMENT = {
+  /** Temporarily concentrate competition in the weekly Global Cup. */
+  PODS_ENABLED: false,
+  DIRECT_BATTLES_ENABLED: false,
   TIMEZONE: "America/Los_Angeles",
   /** Week opens Monday 00:00 local time. */
   WEEK_START_DOW: 1,

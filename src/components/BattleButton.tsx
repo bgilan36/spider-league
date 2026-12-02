@@ -1,4 +1,5 @@
 import React from "react";
+import { TOURNAMENT } from "@/lib/tournament";
 import { Button } from "@/components/ui/button";
 import { Handshake } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -36,6 +37,7 @@ interface BattleButtonProps {
 const BattleButton: React.FC<BattleButtonProps> = ({ targetSpider, size = "sm", variant = "outline", className = "", onPickerOpen }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  if (!TOURNAMENT.DIRECT_BATTLES_ENABLED) return null;
   const own = !!user && targetSpider.owner_id === user.id;
   return (
     <Button

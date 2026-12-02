@@ -61,7 +61,7 @@ export async function lockEntries(db: DB, week: any, explicitWeekId: string) {
   }
   // Veterans: only players with zero fresh catches who opted in.
   const vetRows = (explicit ?? []).filter((e) => e.is_veteran && !freshByUser.has(e.user_id));
-  if (vetRows.length) {
+  if (TOURNAMENT.PODS_ENABLED && vetRows.length) {
     const { data: vets } = await db.from("spiders").select("id, owner_id, power_score").in("id", vetRows.map((v) => v.spider_id));
     for (const v of vets ?? []) {
       const e = vetRows.find((r) => r.spider_id === v.id);
@@ -181,6 +181,7 @@ export async function buildAndSimulate(db: DB, week: any) {
     await log(db, week.id, "global_cup_skipped", "ok", { real: globalReal.length });
   }
 
+  if (TOURNAMENT.PODS_ENABLED) {
   // Pods
   const { data: pods } = await db.from("private_leagues").select("id, name").eq("is_active", true);
   const { data: members } = await db.from("private_league_members").select("league_id, user_id");
@@ -202,6 +203,8 @@ export async function buildAndSimulate(db: DB, week: any) {
     summary.push({ type: "pod", pod: pod.id, real: real.length, wild: wild.length, size });
   }
 
+  }
+
   await db.from("game_weeks").update({ status: "simulated" }).eq("id", week.id);
   await log(db, week.id, "simulate", "ok", { brackets: summary.length, summary });
 }
@@ -214,7 +217,7 @@ export async function publish(db: DB, week: any) {
   const weekPoints: any[] = [];
   let globalChampion: string | null = null;
 
-  for (const b of brackets ?? []) {
+  for (const b of (brackets ?? []).filter((b) => TOURNAMENT.PODS_ENABLED || b.type === "global")) {
     const { data: ms } = await db.from("matches").select("round_number, slot, spider_a_id, spider_b_id, winner_id, is_upset, rounds").eq("bracket_id", b.id);
     const parts = b.participants as Participant[];
     const champ = parts.find((p) => p.id === b.champion_participant_id);
@@ -243,7 +246,7 @@ export async function publish(db: DB, week: any) {
       const { error } = await db.from("trophies").insert(t);
       if (error && !String(error.message).includes("duplicate")) throw new Error(`trophy: ${error.message}`);
     }
-    await recomputeSeason(db, seasonId);
+    if (TOURNAMENT.PODS_ENABLED) await recomputeSeason(db, seasonId);
   }
   await db.from("game_weeks").update({ status: "published", champion_spider_id: globalChampion, published_at: new Date().toISOString() }).eq("id", week.id);
   await log(db, week.id, "publish", "ok", { trophies: trophyRows.length, podRows: weekPoints.length, season: seasonId });

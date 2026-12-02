@@ -1,11 +1,9 @@
 import React from 'react';
-import BattleResultsNotification from '@/components/BattleResultsNotification';
 import GlobalHeader from '@/components/GlobalHeader';
 import AppTabs from '@/components/nav/AppTabs';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
 import DemoBanner from '@/components/DemoBanner';
-import ChallengeHost from '@/components/challenge/ChallengeHost';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -25,10 +23,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       >
         Skip to main content
       </a>
-      <BattleResultsNotification />
       <GlobalHeader />
       <DemoBanner />
-      <ChallengeHost />
       {!hideNav && <AppTabs pathname={pathname} />}
       <main id="main-content" className={hideNav ? '' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-0'}>{children}</main>
     </>

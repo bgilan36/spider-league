@@ -572,18 +572,9 @@ const SpiderRevealCard = ({
                   ) : (
                     <Plus className="h-4 w-4" />
                   )}
-                  Add to Starting Lineup
+                  Save contender
                 </Button>
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={onBattleNow}
-                    disabled={uploading}
-                    className="flex-1"
-                  >
-                    <Sword className="h-4 w-4" />
-                    Battle Now
-                  </Button>
                   <ShareButton
                     title={`${nickname} — ${stats.rarity} Spider`}
                     text={`🕷️ Just recruited ${nickname} (${species}) — ${stats.rarity} • ${stats.power_score} Power. Strongest stat: ${strongest.label} ${strongest.value}. Join me on Spider League!`}
@@ -597,7 +588,7 @@ const SpiderRevealCard = ({
                         rarity: stats.rarity,
                         powerScore: stats.power_score,
                         imageUrl: previewUrl || "",
-                        tagline: "Upload your spider. Battle for glory. spiderleague.app",
+                        tagline: "Catch all week. Compete every Sunday. spiderleague.app",
                       })
                     }
                   />
@@ -609,7 +600,7 @@ const SpiderRevealCard = ({
                   onClick={() => onOpenChange(false)}
                   disabled={uploading}
                 >
-                  Save without battling
+                  Keep editing
                 </Button>
               </div>
             )}

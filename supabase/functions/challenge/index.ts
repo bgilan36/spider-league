@@ -1,3 +1,4 @@
+import { TOURNAMENT } from "../_shared/tournament-config.ts";
 // Friendly Challenges + Capture Battles: the only way to send, accept,
 // decline or cancel a player-vs-player challenge. Mirrors src/lib/gameRules.ts.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -42,6 +43,8 @@ async function spiderProblem(sb: any, spider: any, ownerId: string, opts: { igno
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (!TOURNAMENT.DIRECT_BATTLES_ENABLED) return json({ error: "Direct challenges are paused. Enter the weekly Global Cup instead.", code: "WEEKLY_CUP_ONLY" }, 403);
+
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

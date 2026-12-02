@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Home, Camera, Plus, Users, Trophy, Bug, type LucideIcon } from "lucide-react";
+import { Home, Camera, Plus, BookOpen, Trophy, Bug, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = {
@@ -20,10 +20,10 @@ const TABS: Tab[] = [
     match: (p) => p.startsWith("/upload"),
   },
   {
-    to: "/pods",
-    label: "Pods",
-    icon: Users,
-    match: (p) => p.startsWith("/pods") || p.startsWith("/leagues") || p.startsWith("/join"),
+    to: "/collection",
+    label: "Spiders",
+    icon: Bug,
+    match: (p) => p.startsWith("/collection") || p.startsWith("/spiders/"),
   },
   {
     to: "/leaderboard",
@@ -32,10 +32,10 @@ const TABS: Tab[] = [
     match: (p) => p.startsWith("/leaderboard"),
   },
   {
-    to: "/collection",
-    label: "Spiders",
-    icon: Bug,
-    match: (p) => p.startsWith("/collection"),
+    to: "/dex",
+    label: "Dex",
+    icon: BookOpen,
+    match: (p) => p.startsWith("/dex") || p.startsWith("/species"),
   },
 ];
 
@@ -54,7 +54,7 @@ export const DesktopTabs: React.FC<{ pathname: string }> = ({ pathname }) => {
     >
       <div className="container mx-auto px-4">
         <ul className="flex items-center gap-2 h-14">
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => pathname !== "/" || tab.to !== "/upload").map((tab) => {
             const active = tab.match ? tab.match(pathname) : pathname === tab.to;
             const Icon = tab.icon;
             return (
