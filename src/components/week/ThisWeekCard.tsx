@@ -67,6 +67,7 @@ export default function ThisWeekCard() {
 
   const entries = tw.entryIds.map((id) => tw.fresh.find((s) => s.id === id)).filter(Boolean) as MySpider[];
   const max = TOURNAMENT.MAX_ENTRIES_PER_USER;
+  const activeWeekId = tw.week?.id ?? tw.lockedWeek?.id;
   const lockPassed = tw.week ? new Date(tw.week.locks_at).getTime() <= Date.now() : false;
   const isLocked = (!tw.week && !!tw.lockedWeek) || lockPassed;
   const hasUnwatchedResults = !!tw.unwatched && !tw.unwatched.no_cup_reason && !!tw.unwatchedBracket;
@@ -131,7 +132,7 @@ export default function ThisWeekCard() {
       title: "Lineups are locked for Sunday",
       description: `Your confirmed entries are set. Results publish Sunday shortly after 5 pm Pacific Time.`,
       ctaLabel: "View Spider Cup",
-      ctaTo: "/cup",
+      ctaTo: activeWeekId ? `/week/${activeWeekId}` : "/",
       ctaIcon: Trophy,
     },
     eligible_catches: {
@@ -142,7 +143,7 @@ export default function ThisWeekCard() {
         ? `One eligible spider is enough to compete. You can add up to ${max - entries.length} more optional catch${max - entries.length === 1 ? "" : "es"} before ${lockLabel}.`
         : `Your ${max}-spider lineup is full. You can swap contenders any time before ${lockLabel}.`,
       ctaLabel: entries.length < max ? "Catch another contender" : "View full bracket",
-      ctaTo: entries.length < max ? "/upload" : "/cup",
+      ctaTo: entries.length < max ? "/upload" : activeWeekId ? `/week/${activeWeekId}` : "/",
       ctaIcon: entries.length < max ? Camera : Trophy,
     },
     new_player: {

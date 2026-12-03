@@ -56,9 +56,11 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
             <GitBranch className="h-4 w-4 shrink-0 text-primary" />
             {title ?? "Spider Cup field"}
           </h3>
-          <Button asChild variant="outline" size="sm" className="min-h-[36px]">
-            <Link to="/cup">View full bracket</Link>
-          </Button>
+          {data?.week && (
+            <Button asChild variant="outline" size="sm" className="min-h-[36px]">
+              <Link to={`/week/${data.week.id}`}>View full bracket</Link>
+            </Button>
+          )}
         </div>
         {isPending ? (
           <p role="status" className="text-sm text-muted-foreground">Loading the field…</p>

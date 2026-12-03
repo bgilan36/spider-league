@@ -6,15 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/components/ui/use-toast";
-import { Trophy, Users, Loader2, Sword, Bug, Heart, Camera, Target, Sparkles } from "lucide-react";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Trophy, Users, Loader2, Sword, Bug, Camera, Target, Sparkles } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { format } from "date-fns";
-import { HowItWorksModal } from "@/components/HowItWorksModal";
-import { UserProfileMenu } from "@/components/UserProfileMenu";
 import { BadgeNotification } from "@/components/BadgeNotification";
 import { useBadgeSystem } from "@/hooks/useBadgeSystem";
 import { UserProfileModal } from "@/components/UserProfileModal";
@@ -28,7 +24,6 @@ import InstantBattleButton from "@/components/InstantBattleButton";
 import BattleDetailsModal from "@/components/BattleDetailsModal";
 import ClickableUsername from "@/components/ClickableUsername";
 
-import NotificationsDropdown from "@/components/NotificationsDropdown";
 import OnlineUsersBar from "@/components/OnlineUsersBar";
 import NewSpiderSpotlight from "@/components/NewSpiderSpotlight";
 import NextUpCard from "@/components/home/NextUpCard";
@@ -132,37 +127,9 @@ const Index = () => {
   const [selectedBattle, setSelectedBattle] = useState<any>(null);
   const [isBattleDetailsOpen, setIsBattleDetailsOpen] = useState(false);
   const [weeklyUploadCount, setWeeklyUploadCount] = useState(0);
-  const [tipModalOpen, setTipModalOpen] = useState(false);
-  const [selectedTipAmount, setSelectedTipAmount] = useState<string>("5");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMobile = useIsMobile();
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const normalizedTipAmount = useMemo(() => {
-    const parsed = Number.parseFloat(selectedTipAmount);
-    if (!Number.isFinite(parsed) || parsed <= 0) return null;
-    return parsed.toFixed(2);
-  }, [selectedTipAmount]);
-
-  const venmoWebUrl = useMemo(() => {
-    if (!normalizedTipAmount) return "https://venmo.com/u/Brian-Gilan";
-    const params = new URLSearchParams({
-      txn: "pay",
-      amount: normalizedTipAmount,
-      note: "Spider League tip",
-    });
-    return `https://venmo.com/u/Brian-Gilan?${params.toString()}`;
-  }, [normalizedTipAmount]);
-
-  const venmoAppUrl = useMemo(() => {
-    if (!normalizedTipAmount) return "venmo://users/Brian-Gilan";
-    const params = new URLSearchParams({
-      txn: "pay",
-      recipients: "Brian-Gilan",
-      amount: normalizedTipAmount,
-      note: "Spider League tip",
-    });
-    return `venmo://paycharge?${params.toString()}`;
-  }, [normalizedTipAmount]);
   
   // Pull-to-refresh handler
   const handleRefresh = useCallback(async () => {
@@ -837,102 +804,6 @@ const Index = () => {
       </Helmet>
       <PublishErrorPanel />
       
-      {/* Header */}
-      <header className="border-b border-border sticky top-0 z-40 bg-background/90 backdrop-blur-xl md:static">
-         <div className="container mx-auto px-2 sm:px-6 py-2 sm:py-5">
-          <div className="flex items-center justify-between gap-2">
-             <div className="flex items-center gap-1 sm:gap-4 min-w-0">
-              <div className="flex-shrink-0">
-                 <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="Spider League Logo" className="h-8 sm:h-12 w-auto object-contain drop-shadow-lg" />
-              </div>
-              <div className="min-w-0">
-                 <h1 className="hidden min-[380px]:block text-base sm:text-2xl font-bold text-foreground truncate">
-                  Spider League
-                </h1>
-              </div>
-            </div>
-             <div className="flex items-center gap-0 sm:gap-3 flex-shrink-0">
-              <NotificationsDropdown />
-               <Button variant="glass" size="icon" asChild className="hidden sm:inline-flex" title="My Spider Collection">
-                <Link to="/collection">
-                  <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="Spider" className="h-5 w-5 sm:h-6 sm:w-6 object-contain" />
-                </Link>
-              </Button>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="glass"
-                    size="icon"
-                    onClick={() => setTipModalOpen(true)}
-                     className="hidden sm:inline-flex"
-                    aria-label="Buy the devs a coffee"
-                  >
-                    <Heart className="h-5 w-5 sm:h-6 sm:w-6" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent className="hidden sm:block">
-                  Buy the devs a coffee
-                </TooltipContent>
-              </Tooltip>
-              <HowItWorksModal />
-              <UserProfileMenu />
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <Dialog open={tipModalOpen} onOpenChange={setTipModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Support Spider League</DialogTitle>
-            <DialogDescription>
-              Tip the devs on Venmo. Quick tip is $5, or enter your own amount.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant={selectedTipAmount === "5" ? "default" : "outline"} onClick={() => setSelectedTipAmount("5")}>
-                $5
-              </Button>
-              <Button type="button" variant={selectedTipAmount === "10" ? "default" : "outline"} onClick={() => setSelectedTipAmount("10")}>
-                $10
-              </Button>
-              <Button type="button" variant={selectedTipAmount === "20" ? "default" : "outline"} onClick={() => setSelectedTipAmount("20")}>
-                $20
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="tip-amount">Custom amount (USD)</Label>
-              <Input
-                id="tip-amount"
-                inputMode="decimal"
-                placeholder="5.00"
-                value={selectedTipAmount}
-                onChange={(e) => setSelectedTipAmount(e.target.value)}
-              />
-            </div>
-
-            <p className="text-sm text-muted-foreground">
-              Venmo username: <span className="font-medium text-foreground">@Brian-Gilan</span>
-            </p>
-
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button asChild disabled={!normalizedTipAmount}>
-                <a href={venmoAppUrl}>Open Venmo App</a>
-              </Button>
-              <Button asChild variant="outline" disabled={!normalizedTipAmount}>
-                <a href={venmoWebUrl} target="_blank" rel="noopener noreferrer">
-                  Pay on Venmo Web
-                </a>
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       <main className="container mx-auto max-w-5xl px-3 py-4 sm:px-6 sm:py-8">
         {user && (
           <section className="mb-8" aria-label="This Week">

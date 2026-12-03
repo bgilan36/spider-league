@@ -45,40 +45,32 @@ function useShouldHide(pathname: string) {
   return HIDDEN_ROUTES.some((r) => pathname.startsWith(r));
 }
 
-export const DesktopTabs: React.FC<{ pathname: string }> = ({ pathname }) => {
+export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) => {
   if (useShouldHide(pathname)) return null;
   return (
-    <nav
-      aria-label="Primary"
-      className="hidden md:flex sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg"
-    >
-      <div className="container mx-auto px-4">
-        <ul className="flex items-center gap-2 h-14">
-          {TABS.filter((tab) => pathname !== "/" || tab.to !== "/upload").map((tab) => {
-            const active = tab.match ? tab.match(pathname) : pathname === tab.to;
-            const Icon = tab.icon;
-            return (
-              <li key={tab.to}>
-                <NavLink
-                  to={tab.to}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex items-center gap-2 rounded-md px-4 h-11 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    "text-muted-foreground hover:text-foreground",
-                    active && "text-primary bg-primary/10"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.label}</span>
-                  {active && (
-                    <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />
-                  )}
-                </NavLink>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    <nav aria-label="Primary" className="hidden md:block">
+      <ul className="flex items-center gap-0.5">
+        {TABS.filter((tab) => pathname !== "/" || tab.to !== "/upload").map((tab) => {
+          const active = tab.match ? tab.match(pathname) : pathname === tab.to;
+          const Icon = tab.icon;
+          return (
+            <li key={tab.to}>
+              <NavLink
+                to={tab.to}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-11 items-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors xl:px-3 xl:text-sm",
+                  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active && "bg-primary/10 text-primary"
+                )}
+              >
+                <Icon className="hidden h-4 w-4 xl:block" />
+                <span>{tab.label}</span>
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 };
@@ -157,12 +149,7 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
 };
 
 export const AppTabs: React.FC<{ pathname: string }> = ({ pathname }) => {
-  return (
-    <>
-      <DesktopTabs pathname={pathname} />
-      <MobileTabBar pathname={pathname} />
-    </>
-  );
+  return <MobileTabBar pathname={pathname} />;
 };
 
 export default AppTabs;

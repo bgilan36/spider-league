@@ -13,10 +13,11 @@
 - Modern web/mobile design pass: consistent readable surfaces, restrained buttons, clearer form focus, desktop Home columns, navigation hierarchy and theme-aware Field Guide; Home, dialogs, crop and filters verified at 360/430/1280px
 - Focused gameplay on the weekly Global Cup: quieted the Home banner, kept one contender upload entry point on Home, paused pods and direct battles across UI, server functions, and database permissions
 - Refined Home, tournament history, spotlight, chat and heat map across desktop/tablet/mobile; verified all heat ranges, hotspot popups, resizing, real tiles and no horizontal overflow
+- Fixed full-bracket links, consolidated signed-in navigation into one header, and verified saved avatars load in the header after refresh
 
 ## Open
 - [ ] Verify new identification with real signed-in uploads and expert-labeled photos (blocked: external sign-in unavailable; no expert-labeled evaluation set supplied)
-- [ ] Verify signed-in mobile Home, navigation and populated pod results (blocked: external sign-in unavailable to automated checks)
+- [ ] Verify populated pod results while signed in (blocked: external sign-in unavailable to automated checks)
 - [ ] Verify populated pod standings and champion links while signed in (blocked: external sign-in is unavailable to automated checks)
 - [ ] Verify spiderleague.app in Resend (blocked: needs Brian) — until then no emails deliver
 - [ ] Old manual-battle screens remain reachable from spider profiles/collection (only nav, home, onboarding were retired)

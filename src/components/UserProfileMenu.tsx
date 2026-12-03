@@ -59,12 +59,14 @@ export const UserProfileMenu = () => {
   const [loadingBites, setLoadingBites] = useState(false);
 
   useEffect(() => {
-    if (user && isOpen) {
-      fetchProfile();
+    if (!user) return;
+    // Load the visible navigation identity immediately, not only after the dialog opens.
+    fetchProfile();
+    if (isOpen) {
       fetchWallPosts();
       fetchBites();
     }
-  }, [user, isOpen]);
+  }, [user?.id, isOpen]);
 
   const fetchProfile = async () => {
     if (!user) return;
@@ -272,7 +274,8 @@ export const UserProfileMenu = () => {
 
   if (!user) return null;
 
-  const displayName = profile.display_name || user.email?.split('@')[0] || 'User';
+  const displayName = profile.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'User';
+  const avatarUrl = profile.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || undefined;
   const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   return (
@@ -281,7 +284,7 @@ export const UserProfileMenu = () => {
         <DialogTrigger asChild>
            <Button variant="ghost" className="flex items-center gap-2 p-1.5 sm:p-2" aria-label="My profile">
             <Avatar className="h-8 w-8">
-              <AvatarImage src={profile.avatar_url || undefined} alt={displayName} />
+              <AvatarImage src={avatarUrl} alt={displayName} className="object-cover" />
               <AvatarFallback className="text-xs">{initials}</AvatarFallback>
             </Avatar>
             <span className="hidden sm:inline font-medium">{displayName}</span>
@@ -314,7 +317,7 @@ export const UserProfileMenu = () => {
               {/* Avatar Upload */}
               <div className="flex flex-col items-center gap-4">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={profile.avatar_url || undefined} alt={displayName} />
+                  <AvatarImage src={avatarUrl} alt={displayName} className="object-cover" />
                   <AvatarFallback className="text-lg">{initials}</AvatarFallback>
                 </Avatar>
                 
@@ -517,10 +520,13 @@ export const UserProfileMenu = () => {
               </ScrollArea>
             </TabsContent>
           </Tabs>
+          <Button variant="outline" onClick={signOut} className="mt-4 w-full lg:hidden">
+            Sign out
+          </Button>
         </DialogContent>
       </Dialog>
 
-      <Button variant="outline" onClick={signOut}>
+      <Button variant="outline" onClick={signOut} className="hidden lg:inline-flex">
         Sign out
       </Button>
     </div>
