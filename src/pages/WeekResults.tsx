@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ArrowLeft, Camera, Globe, Share2 } from "lucide-react";
@@ -18,13 +18,14 @@ const db = supabase as any;
 export default function WeekResults() {
   const { weekId = "" } = useParams();
   useSearchParams();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const [week, setWeek] = useState<GameWeek | null>(null);
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [finished, setFinished] = useState<Record<string, boolean>>({});
+  const viewedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     (async () => {
@@ -41,7 +42,17 @@ export default function WeekResults() {
         setMatches(ms ?? []);
       }
       setLoading(false);
-      logEvent("results_viewed", { reached_champion: false }, weekId);
+      const openKey = `${weekId}:open`;
+      if (!viewedRef.current.has(openKey)) {
+        viewedRef.current.add(openKey);
+        logEvent("results_viewed", { reached_champion: false }, weekId);
+        window.__lovableEvents?.track?.("project.results_viewed", {
+          surface: "week_results",
+          reached_champion: false,
+          account_type: !user ? "anonymous" : isDemo ? "demo" : "real",
+          week_type: w?.is_test ? "test" : "real",
+        });
+      }
       if (user && w) await db.from("result_views").upsert({ user_id: user.id, week_id: weekId }, { onConflict: "user_id,week_id", ignoreDuplicates: true });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,9 +63,19 @@ export default function WeekResults() {
 
   const onGlobalFinished = useCallback(async () => {
     setFinished((f) => ({ ...f, global: true }));
-    logEvent("results_viewed", { reached_champion: true }, weekId);
+    const champKey = `${weekId}:champion`;
+    if (!viewedRef.current.has(champKey)) {
+      viewedRef.current.add(champKey);
+      logEvent("results_viewed", { reached_champion: true }, weekId);
+      window.__lovableEvents?.track?.("project.results_viewed", {
+        surface: "week_results",
+        reached_champion: true,
+        account_type: !user ? "anonymous" : isDemo ? "demo" : "real",
+        week_type: week?.is_test ? "test" : "real",
+      });
+    }
     if (user) await db.from("result_views").upsert({ user_id: user.id, week_id: weekId, reached_champion: true, updated_at: new Date().toISOString() }, { onConflict: "user_id,week_id" });
-  }, [user, weekId]);
+  }, [user, isDemo, week?.is_test, weekId]);
 
   const share = async () => {
     const url = cupShareUrl(weekId);

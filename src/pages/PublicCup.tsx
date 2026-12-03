@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Camera, Share2 } from "lucide-react";
@@ -17,12 +17,13 @@ const db = supabase as any;
 /** Public, no-login Spider Cup page. */
 export default function PublicCup() {
   const { weekId = "" } = useParams();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const [week, setWeek] = useState<GameWeek | null>(null);
   const [bracket, setBracket] = useState<Bracket | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
+  const viewedRef = useRef<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -33,6 +34,15 @@ export default function PublicCup() {
       setWeek(w); setBracket(b);
       if (b) setMatches((await db.from("matches").select("*").eq("bracket_id", b.id)).data ?? []);
       setLoading(false);
+      if (w && b && viewedRef.current !== weekId) {
+        viewedRef.current = weekId;
+        window.__lovableEvents?.track?.("project.results_viewed", {
+          surface: "public_cup",
+          reached_champion: true,
+          account_type: !user ? "anonymous" : isDemo ? "demo" : "real",
+          week_type: w.is_test ? "test" : "real",
+        });
+      }
     })();
   }, [weekId]);
 

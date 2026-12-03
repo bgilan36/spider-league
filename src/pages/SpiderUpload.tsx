@@ -80,7 +80,7 @@ async function ensureJpeg(file: File): Promise<File> {
 }
 
 const SpiderUpload = () => {
-  const { user, session } = useAuth();
+  const { user, session, isDemo } = useAuth();
   const navigate = useNavigate();
   const routeLocation = useLocation();
   const { toast } = useToast();
@@ -510,9 +510,18 @@ const { data, error } = await supabase.functions.invoke('spider-identify', {
       
       // Show success message with confidence
       if (data?.species && data?.nickname) {
-        const confidenceText = data.confidence >= 85 ? 'High confidence' : 
-                              data.confidence >= 70 ? 'Good confidence' :
-                              data.confidence >= 50 ? 'Moderate confidence' : 'Low confidence';
+        const confidenceBucket = data.confidence >= 85 ? 'high' :
+                                 data.confidence >= 70 ? 'good' :
+                                 data.confidence >= 50 ? 'moderate' : 'low';
+        const confidenceText = confidenceBucket === 'high' ? 'High confidence' :
+                              confidenceBucket === 'good' ? 'Good confidence' :
+                              confidenceBucket === 'moderate' ? 'Moderate confidence' : 'Low confidence';
+        window.__lovableEvents?.track?.("project.identification_succeeded", {
+          account_type: isDemo ? "demo" : "real",
+          source: "server",
+          tier: typeof data?.tierUsed === "string" ? data.tierUsed : "unknown",
+          confidence_bucket: confidenceBucket,
+        });
         toast({ 
           title: `Spider identified! (${confidenceText})`, 
           description: `Meet ${data.nickname} - ${data.species}!` 
@@ -556,6 +565,13 @@ const { data, error } = await supabase.functions.invoke('spider-identify', {
           const statsLocal = generateSpiderStats(speciesLocal);
           setSpiderStats(statsLocal);
 
+          const localScore = typeof top.score === "number" ? top.score : 0;
+          window.__lovableEvents?.track?.("project.identification_succeeded", {
+            account_type: isDemo ? "demo" : "real",
+            source: "local",
+            tier: "local",
+            confidence_bucket: localScore >= 0.85 ? "high" : localScore >= 0.7 ? "good" : localScore >= 0.5 ? "moderate" : "low",
+          });
           toast({
             title: 'Spider analyzed!',
             description: `Meet ${nick} — ${speciesLocal}! (Local backup method)`,
@@ -566,6 +582,10 @@ const { data, error } = await supabase.functions.invoke('spider-identify', {
         }
       } catch (fallbackErr: any) {
         console.error('Fallback classification failed:', fallbackErr);
+        window.__lovableEvents?.track?.("project.identification_failed", {
+          account_type: isDemo ? "demo" : "real",
+          reason: "not_detected",
+        });
         toast({
           title: 'No spider detected',
           description: 'Please upload an image containing a spider. You can also enter details manually.',
@@ -585,6 +605,9 @@ const { data, error } = await supabase.functions.invoke('spider-identify', {
         const converted = await ensureJpeg(file);
         setOriginalFile(converted);
         setCropFile(converted);
+        window.__lovableEvents?.track?.("project.photo_selected", {
+          account_type: isDemo ? "demo" : "real",
+        });
       } catch {
         toast({ title: "Could not open photo", description: "Please choose a different image.", variant: "destructive" });
       }
@@ -824,6 +847,20 @@ const applySpeciesBias = (speciesName: string, stats: { hit_points: number; dama
         throw insertError;
       }
       logEvent("spider_uploaded", { spider_id: insertData.id, power: finalStats?.power_score ?? null });
+      window.__lovableEvents?.track?.("project.spider_saved", {
+        account_type: isDemo ? "demo" : "real",
+        rarity: String(finalStats?.rarity ?? "UNKNOWN"),
+        analysis_source: analysisSource ?? "manual",
+        has_location: latitude !== null && longitude !== null,
+      });
+      if (!isDemo) {
+        window.__lovableEvents?.track?.("project.cup_entered", {
+          account_type: "real",
+          entry_count: 1,
+          entry_mode: "auto_on_save",
+          week_type: "real",
+        });
+      }
 
       // If the user attached a location, ensure their profile opts into sharing it.
       if (latitude !== null && longitude !== null) {

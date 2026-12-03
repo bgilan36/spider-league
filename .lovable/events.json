@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.cup_entered": {
+      "event_schema_version": 1,
+      "description": "A spider was entered into the weekly Spider Cup either automatically on save or explicitly via lineup save.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "entry_count": {
+            "type": "integer"
+          },
+          "entry_mode": {
+            "enum": [
+              "auto_on_save",
+              "explicit"
+            ],
+            "type": "string"
+          },
+          "week_type": {
+            "enum": [
+              "real",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "entry_count",
+          "entry_mode",
+          "week_type"
+        ],
+        "type": "object"
+      }
+    },
+    "project.demo_started": {
+      "event_schema_version": 1,
+      "description": "A demo session was created and signed in.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type"
+        ],
+        "type": "object"
+      }
+    },
+    "project.identification_failed": {
+      "event_schema_version": 1,
+      "description": "Spider species identification failed to detect a spider.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "not_detected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "project.identification_succeeded": {
+      "event_schema_version": 1,
+      "description": "Spider species identification returned a match.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "confidence_bucket": {
+            "enum": [
+              "high",
+              "good",
+              "moderate",
+              "low"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "server",
+              "local"
+            ],
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "source",
+          "tier",
+          "confidence_bucket"
+        ],
+        "type": "object"
+      }
+    },
+    "project.lineup_saved": {
+      "event_schema_version": 1,
+      "description": "A player saved their weekly Spider Cup lineup via the server RPC.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "entry_count": {
+            "type": "integer"
+          },
+          "week_type": {
+            "enum": [
+              "real",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "entry_count",
+          "week_type"
+        ],
+        "type": "object"
+      }
+    },
+    "project.photo_selected": {
+      "event_schema_version": 1,
+      "description": "A valid spider image file was selected for upload.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type"
+        ],
+        "type": "object"
+      }
+    },
+    "project.results_viewed": {
+      "event_schema_version": 1,
+      "description": "A visitor viewed weekly Spider Cup tournament results.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "anonymous",
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "reached_champion": {
+            "type": "boolean"
+          },
+          "surface": {
+            "enum": [
+              "week_results",
+              "public_cup"
+            ],
+            "type": "string"
+          },
+          "week_type": {
+            "enum": [
+              "real",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface",
+          "reached_champion",
+          "account_type",
+          "week_type"
+        ],
+        "type": "object"
+      }
+    },
+    "project.spider_saved": {
+      "event_schema_version": 1,
+      "description": "A spider record was authoritatively saved to the database.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "enum": [
+              "demo",
+              "real"
+            ],
+            "type": "string"
+          },
+          "analysis_source": {
+            "enum": [
+              "server",
+              "local",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "has_location": {
+            "type": "boolean"
+          },
+          "rarity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "rarity",
+          "analysis_source",
+          "has_location"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

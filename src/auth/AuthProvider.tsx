@@ -208,6 +208,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return { error: signUpError };
     } else if (signUpData?.session) {
       // Sign up returned a session when email confirmation is disabled
+      window.__lovableEvents?.track?.("project.demo_started", { account_type: "demo" });
       setTimeout(() => setSigningIn(false), 1500);
       return { error: null };
     } else {
@@ -217,6 +218,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         password,
       });
       if (!signInResult.error) {
+        window.__lovableEvents?.track?.("project.demo_started", { account_type: "demo" });
         setTimeout(() => setSigningIn(false), 1500);
       } else {
         setSigningIn(false);

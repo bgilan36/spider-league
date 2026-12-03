@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useThisWeek, useCountdown, type MySpider } from "@/hooks/useThisWeek";
 import { TOURNAMENT, logEvent } from "@/lib/tournament";
+import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 
@@ -54,6 +55,7 @@ function SpiderTile({ s, badge, onClick, selected }: { s: MySpider; badge?: stri
 
 export default function ThisWeekCard() {
   const tw = useThisWeek();
+  const { isDemo } = useAuth();
   const { toast } = useToast();
   const [swapOpen, setSwapOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -76,6 +78,21 @@ export default function ThisWeekCard() {
     const res = data as any;
     if (error || !res?.ok) { toast({ title: "Couldn't update entries", description: res?.error ?? error?.message, variant: "destructive" }); return; }
     logEvent("entry_changed", { count: draft.length, kind: "fresh" }, tw.week?.id);
+    const accountType = isDemo ? "demo" : "real";
+    const weekType = tw.week?.is_test ? "test" : "real";
+    window.__lovableEvents?.track?.("project.lineup_saved", {
+      account_type: accountType,
+      entry_count: draft.length,
+      week_type: weekType,
+    });
+    if (draft.length > 0) {
+      window.__lovableEvents?.track?.("project.cup_entered", {
+        account_type: accountType,
+        entry_count: draft.length,
+        entry_mode: "explicit",
+        week_type: weekType,
+      });
+    }
     toast({ title: "Entries updated", description: `${draft.length} spider${draft.length === 1 ? "" : "s"} entered.` });
     setSwapOpen(false);
     tw.reload();
