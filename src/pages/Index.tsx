@@ -933,20 +933,16 @@ const Index = () => {
         </DialogContent>
       </Dialog>
 
-      <main className="container mx-auto px-3 py-4 sm:px-6 sm:py-8">
+      <main className="container mx-auto max-w-5xl px-3 py-4 sm:px-6 sm:py-8">
         {user && (
-          <section className="mb-6">
+          <section className="mb-8" aria-label="This Week">
             <ThisWeekCard />
           </section>
         )}
 
-        <PastChampions />
-
-
-
-
         {/* Discovery, community and shared sightings */}
-        <div id="explore" className="mt-8 scroll-mt-20 sm:mt-12">
+        <div id="explore" className="mt-8 scroll-mt-20 sm:mt-10 space-y-8 sm:space-y-10">
+          <PastChampions />
         {/* Leaderboard Section */}
         <div className="mb-6 sm:mb-8">
           <div className="flex flex-col gap-3 sm:gap-4 mb-4 sm:mb-6">

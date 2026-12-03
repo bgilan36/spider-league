@@ -28,7 +28,7 @@ function Fighter({ spider, mine }: { spider: Participant | null; mine?: string }
   );
 }
 
-export default function LiveBracketPreview({ weekId, myUserId, revision = "", preset, title, showCatchCta = true }: { weekId?: string; myUserId?: string; revision?: string; preset?: Preview; title?: string; showCatchCta?: boolean }) {
+export default function LiveBracketPreview({ weekId, myUserId, revision = "", preset, title, showCatchCta = true, compact = false }: { weekId?: string; myUserId?: string; revision?: string; preset?: Preview; title?: string; showCatchCta?: boolean; compact?: boolean }) {
   const q = useQuery({
     enabled: !preset,
     queryKey: ["live-global-bracket", weekId, revision],
@@ -47,6 +47,59 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
   const refetch = q.refetch;
   const isPod = !!title;
   const labels = roundLabels(data?.size ?? 0);
+
+  if (compact) {
+    return (
+      <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-label={title ?? "Spider Cup summary"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex min-w-0 items-center gap-2 text-base font-bold">
+            <GitBranch className="h-4 w-4 shrink-0 text-primary" />
+            {title ?? "Spider Cup field"}
+          </h3>
+          <Button asChild variant="outline" size="sm" className="min-h-[36px]">
+            <Link to="/cup">View full bracket</Link>
+          </Button>
+        </div>
+        {isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Loading the field…</p>
+        ) : error ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-destructive">Couldn't load this week's field.</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button>
+          </div>
+        ) : data?.closed ? (
+          <p className="text-sm text-muted-foreground">The field has locked. Sunday's competition is underway.</p>
+        ) : !data?.week ? (
+          <p className="text-sm text-muted-foreground">Next week's field opens shortly.</p>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-primary">
+                {data.participants.length} real contender{data.participants.length === 1 ? "" : "s"}
+              </span>
+              {data.size > 0 ? (
+                <span className="text-muted-foreground">
+                  · {data.size}-slot bracket · {data.size - data.participants.length} bye{data.size - data.participants.length === 1 ? "" : "s"}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">· Needs at least 2 real spiders</span>
+              )}
+              <span className="rounded border border-border px-2 py-0.5 text-muted-foreground">Real spiders only!</span>
+            </div>
+            {data.participants.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {data.participants.slice(0, 3).map((s, idx) => (
+                  <div key={s.id} className="rounded-md border border-border bg-muted/30 overflow-hidden">
+                    <Fighter spider={{ ...s, seed: s.seed ?? idx + 1 }} mine={myUserId} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-label={title ?? "Live Spider Cup bracket"}>

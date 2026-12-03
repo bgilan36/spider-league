@@ -113,14 +113,22 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
                 aria-label="Catch a spider"
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative -top-3 flex items-center justify-center justify-self-center h-14 w-14 -my-1 rounded-full transition-transform",
-                  "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-                  "hover:scale-105 active:scale-95",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  active && "ring-2 ring-ring ring-offset-2 ring-offset-background"
+                  "group relative -top-2.5 flex min-w-0 flex-col items-center justify-center justify-self-center -my-1 transition-transform",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
                 )}
               >
-                <Plus className="h-6 w-6" strokeWidth={2.5} />
+                <span
+                  className={cn(
+                    "flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform",
+                    "group-hover:scale-105 group-active:scale-95",
+                    active && "ring-2 ring-ring ring-offset-2 ring-offset-background"
+                  )}
+                >
+                  <Plus className="h-6 w-6" strokeWidth={2.5} />
+                </span>
+                <span className="mt-0.5 text-[11px] font-semibold leading-none text-foreground">
+                  Catch
+                </span>
               </NavLink>
             );
           }

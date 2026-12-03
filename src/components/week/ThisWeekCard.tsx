@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Camera, Clock, Trophy } from "lucide-react";
+import { Camera, CheckCircle2, Clock, Lock, Play, Sparkles, Trophy, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,7 +55,7 @@ function SpiderTile({ s, badge, onClick, selected }: { s: MySpider; badge?: stri
 
 export default function ThisWeekCard() {
   const tw = useThisWeek();
-  const { isDemo } = useAuth();
+  const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const [swapOpen, setSwapOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -67,6 +67,110 @@ export default function ThisWeekCard() {
 
   const entries = tw.entryIds.map((id) => tw.fresh.find((s) => s.id === id)).filter(Boolean) as MySpider[];
   const max = TOURNAMENT.MAX_ENTRIES_PER_USER;
+  const lockPassed = tw.week ? new Date(tw.week.locks_at).getTime() <= Date.now() : false;
+  const isLocked = (!tw.week && !!tw.lockedWeek) || lockPassed;
+  const hasUnwatchedResults = !!tw.unwatched && !tw.unwatched.no_cup_reason && !!tw.unwatchedBracket;
+  const hasInsufficientEntrants = !!tw.unwatched && (!!tw.unwatched.no_cup_reason || !tw.unwatchedBracket);
+
+  type StatusKind =
+    | "results_available"
+    | "insufficient_entrants"
+    | "entries_locked"
+    | "eligible_catches"
+    | "new_player"
+    | "no_eligible_catch";
+
+  const statusKind: StatusKind = hasUnwatchedResults
+    ? "results_available"
+    : hasInsufficientEntrants
+      ? "insufficient_entrants"
+      : isLocked
+        ? "entries_locked"
+        : entries.length > 0
+          ? "eligible_catches"
+          : tw.totalSpiders === 0
+            ? "new_player"
+            : "no_eligible_catch";
+
+  const lockLabel = TOURNAMENT.LOCK_LABEL.replace(/(\d)(am|pm)/, "$1 $2").replace("PT", "Pacific Time");
+
+  const statusConfig: Record<StatusKind, {
+    badge: string;
+    icon: typeof Trophy;
+    title: string;
+    description: string;
+    ctaLabel: string;
+    ctaTo: string;
+    ctaIcon: typeof Camera;
+    secondaryLabel?: string;
+    secondaryTo?: string;
+  }> = {
+    results_available: {
+      badge: "Results ready",
+      icon: Trophy,
+      title: "Your Spider Cup results are in",
+      description: "The bracket has finished playing out. Watch how your contenders performed and see who took the crown.",
+      ctaLabel: "Watch my result",
+      ctaTo: `/week/${tw.unwatched?.id}`,
+      ctaIcon: Play,
+    },
+    insufficient_entrants: {
+      badge: "Cup skipped",
+      icon: AlertCircle,
+      title: "Not enough entrants this week",
+      description: tw.unwatched?.no_cup_reason || "The Spider Cup needs at least 2 real entered spiders to run. Real spiders only!",
+      ctaLabel: "Catch a Contender",
+      ctaTo: "/upload",
+      ctaIcon: Camera,
+      secondaryLabel: "View week summary",
+      secondaryTo: `/week/${tw.unwatched?.id}`,
+    },
+    entries_locked: {
+      badge: "Entries locked",
+      icon: Lock,
+      title: "Lineups are locked for Sunday",
+      description: `Your confirmed entries are set. Results publish Sunday shortly after 5 pm Pacific Time.`,
+      ctaLabel: "View Spider Cup",
+      ctaTo: "/cup",
+      ctaIcon: Trophy,
+    },
+    eligible_catches: {
+      badge: `Entered · ${entries.length}/${max}`,
+      icon: CheckCircle2,
+      title: "You're in this week's Spider Cup",
+      description: entries.length < max
+        ? `One eligible spider is enough to compete. You can add up to ${max - entries.length} more optional catch${max - entries.length === 1 ? "" : "es"} before ${lockLabel}.`
+        : `Your ${max}-spider lineup is full. You can swap contenders any time before ${lockLabel}.`,
+      ctaLabel: entries.length < max ? "Catch another contender" : "View full bracket",
+      ctaTo: entries.length < max ? "/upload" : "/cup",
+      ctaIcon: entries.length < max ? Camera : Trophy,
+    },
+    new_player: {
+      badge: "New player",
+      icon: Sparkles,
+      title: "Catch your first spider to enter",
+      description: "Photograph a real spider in clear light and crop to frame it. One eligible spider is enough to enter Sunday's Spider Cup.",
+      ctaLabel: "Catch a Contender",
+      ctaTo: "/upload",
+      ctaIcon: Camera,
+      secondaryLabel: "Explore Spider Dex",
+      secondaryTo: "/dex",
+    },
+    no_eligible_catch: {
+      badge: "Not entered yet",
+      icon: Camera,
+      title: "Catch a contender for this week",
+      description: "Only spiders caught this week can enter the Spider Cup. One fresh catch is enough to participate — up to 3 is optional.",
+      ctaLabel: "Catch a Contender",
+      ctaTo: "/upload",
+      ctaIcon: Camera,
+    },
+  };
+
+  const current = statusConfig[statusKind];
+  const StatusIcon = current.icon;
+  const CtaIcon = current.ctaIcon;
+  const displayEntries = statusKind === "entries_locked" && tw.lockedEntries.length > 0 ? tw.lockedEntries : entries;
 
   const openSwap = () => { setDraft(tw.entryIds); setSwapOpen(true); };
   const toggle = (id: string) => setDraft((d) => d.includes(id) ? d.filter((x) => x !== id) : d.length >= max ? d : [...d, id]);
@@ -101,59 +205,86 @@ export default function ThisWeekCard() {
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden border-border">
-        <div className="border-b border-border bg-card p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <Trophy className="h-4 w-4 text-primary" /> Weekly tournament
+        <div className="border-b border-border bg-card p-4 sm:p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <Trophy className="h-4 w-4 text-primary" /> The Spider Cup
+            </div>
+            <Badge variant="outline" className="gap-1.5 border-primary/40 bg-primary/10 text-primary">
+              <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {current.badge}
+            </Badge>
           </div>
-          <h2 className="mt-2 text-xl sm:text-2xl font-bold">The Spider Cup</h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Catch your contenders during the week. On Sunday, the field locks and the bracket plays out until one champion remains.
-          </p>
-        </div>
-        <CardContent className="p-4 sm:p-6 space-y-4">
-          <div className="space-y-3">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{current.title}</h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">{current.description}</p>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild size="lg" className="h-11 w-fit max-w-full rounded-lg px-5 text-base font-semibold">
-              <Link to="/upload"><Camera className="mr-2 h-4 w-4" /> Catch a Contender</Link>
+              <Link to={current.ctaTo}><CtaIcon className="mr-2 h-4 w-4" /> {current.ctaLabel}</Link>
             </Button>
-            {tw.week ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span>Locks {TOURNAMENT.LOCK_LABEL.replace(/(\d)(am|pm)/, "$1 $2").replace("PT", "Pacific Time")}</span>
-                <Countdown locksAt={tw.week.locks_at} />
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">This week's bracket is being played out. The next week opens shortly.</p>
+            {current.secondaryLabel && current.secondaryTo && (
+              <Button asChild variant="outline" size="lg" className="h-11 rounded-lg px-4 text-sm font-medium">
+                <Link to={current.secondaryTo}>{current.secondaryLabel}</Link>
+              </Button>
             )}
           </div>
+          {tw.week && !lockPassed && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground pt-1">
+              <span>Locks {lockLabel}</span>
+              <Countdown locksAt={tw.week.locks_at} />
+            </div>
+          )}
+        </div>
 
-          {tw.week && <LiveBracketPreview weekId={tw.week.id} revision={tw.entryIds.join(",")} showCatchCta={false} />}
-
+        <CardContent className="p-4 sm:p-6 space-y-5">
+          {/* Player's lineup shown before the global bracket */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold">My entries <span className="text-muted-foreground font-normal">({entries.length}/{max})</span></h3>
-              {tw.fresh.length > 0 && tw.week && (
+              <h3 className="text-base font-bold">
+                {statusKind === "entries_locked" ? "Confirmed entries" : "My lineup"}{" "}
+                <span className="text-muted-foreground font-normal">({displayEntries.length}/{max} max)</span>
+              </h3>
+              {tw.fresh.length > 0 && tw.week && !lockPassed && (
                 <Button variant="ghost" size="sm" onClick={openSwap}>Swap</Button>
               )}
             </div>
-            {entries.length > 0 ? (
+            {displayEntries.length > 0 ? (
               <div className="space-y-2">
-                {entries.map((s) => <SpiderTile key={s.id} s={s} badge="Fresh" onClick={openSwap} />)}
-                {!tw.explicit && tw.fresh.length > max && (
+                {displayEntries.map((s) => (
+                  <SpiderTile
+                    key={s.id}
+                    s={s}
+                    badge={statusKind === "entries_locked" ? "Locked" : "Entered"}
+                    onClick={tw.week && !lockPassed ? openSwap : undefined}
+                  />
+                ))}
+                {!tw.explicit && tw.fresh.length > max && !lockPassed && (
                   <p className="text-xs text-muted-foreground">We've entered your top {max} by Power. Tap Swap to choose.</p>
                 )}
-                {tw.fresh.length < max && (
-                  <p className="text-xs text-muted-foreground">Only spiders caught this week can enter — catch {max - tw.fresh.length} more before {TOURNAMENT.LOCK_LABEL} to fill your remaining slot{max - tw.fresh.length === 1 ? "" : "s"}.</p>
+                {displayEntries.length < max && !lockPassed && (
+                  <p className="text-xs text-muted-foreground">
+                    1 spider is enough to enter — {max - displayEntries.length} optional slot{max - displayEntries.length === 1 ? "" : "s"} remaining before {lockLabel}.
+                  </p>
                 )}
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed border-border p-4 space-y-3">
-                <p className="text-sm">
-                  The <b>Spider Cup</b> is for this week's catches only. Catch a spider before {TOURNAMENT.LOCK_LABEL} to enter.
+              <div className="rounded-lg border border-dashed border-border p-4">
+                <p className="text-sm text-muted-foreground">
+                  No spiders entered yet. One fresh catch this week is enough to join the Spider Cup (up to {max} optional slots).
                 </p>
-
               </div>
             )}
           </div>
 
+          {/* Compact tournament summary with link to full bracket */}
+          {tw.week && (
+            <LiveBracketPreview
+              weekId={tw.week.id}
+              myUserId={user?.id}
+              revision={tw.entryIds.join(",")}
+              showCatchCta={false}
+              compact
+            />
+          )}
         </CardContent>
       </Card>
 
