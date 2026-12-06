@@ -51,14 +51,19 @@ export default function PastChampions() {
         <Crown className="h-4 w-4 text-champion" />
         <h2 className="text-base font-semibold sm:text-lg">Past Tournaments</h2>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div
+        role="region"
+        aria-label="Past tournaments"
+        tabIndex={0}
+        className="grid grid-flow-col auto-cols-[82%] gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory rounded-lg pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-3 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
+      >
         {rows.map(({ week, bracket }) => {
           const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
           if (!champ) return null;
           return (
             <article
               key={week.id}
-              className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+              className="min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
             >
               {champ.image_url ? (
                 <img src={champ.image_url} alt={champ.name} className="aspect-[4/3] w-full object-cover" loading="lazy" />
