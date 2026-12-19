@@ -12,6 +12,7 @@ import { TOURNAMENT, logEvent } from "@/lib/tournament";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
+import { isRecentTournament, tournamentCelebrationEndsAt } from "@/lib/homeTournament.js";
 
 function Countdown({ locksAt }: { locksAt: string }) {
   const c = useCountdown(locksAt);
@@ -60,6 +61,9 @@ export default function ThisWeekCard() {
   const [swapOpen, setSwapOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  // Keeps the 24-hour treatment current even when Home remains open.
+  const celebrationCountdown = useCountdown(tournamentCelebrationEndsAt(tw.lastPublished));
+  const celebrate = !!celebrationCountdown?.ms && isRecentTournament(tw.lastPublished);
 
   if (tw.loading && !tw.week) {
     return <Card className="border-primary/30"><CardContent className="p-6 h-48 animate-pulse" /></Card>;
@@ -70,22 +74,13 @@ export default function ThisWeekCard() {
   const activeWeekId = tw.week?.id ?? tw.lockedWeek?.id;
   const lockPassed = tw.week ? new Date(tw.week.locks_at).getTime() <= Date.now() : false;
   const isLocked = (!tw.week && !!tw.lockedWeek) || lockPassed;
-  const hasUnwatchedResults = !!tw.unwatched && !tw.unwatched.no_cup_reason && !!tw.unwatchedBracket;
-  const hasInsufficientEntrants = !!tw.unwatched && (!!tw.unwatched.no_cup_reason || !tw.unwatchedBracket);
-
   type StatusKind =
-    | "results_available"
-    | "insufficient_entrants"
     | "entries_locked"
     | "eligible_catches"
     | "new_player"
     | "no_eligible_catch";
 
-  const statusKind: StatusKind = hasUnwatchedResults
-    ? "results_available"
-    : hasInsufficientEntrants
-      ? "insufficient_entrants"
-      : isLocked
+  const statusKind: StatusKind = isLocked
         ? "entries_locked"
         : entries.length > 0
           ? "eligible_catches"
@@ -106,26 +101,6 @@ export default function ThisWeekCard() {
     secondaryLabel?: string;
     secondaryTo?: string;
   }> = {
-    results_available: {
-      badge: "Results ready",
-      icon: Trophy,
-      title: "Your Spider Cup results are in",
-      description: "The bracket has finished playing out. Watch how your contenders performed and see who took the crown.",
-      ctaLabel: "Watch my result",
-      ctaTo: `/week/${tw.unwatched?.id}`,
-      ctaIcon: Play,
-    },
-    insufficient_entrants: {
-      badge: "Cup skipped",
-      icon: AlertCircle,
-      title: "Not enough entrants this week",
-      description: tw.unwatched?.no_cup_reason || "The Spider Cup needs at least 2 real entered spiders to run. Real spiders only!",
-      ctaLabel: "Upload a spider",
-      ctaTo: "/upload",
-      ctaIcon: Camera,
-      secondaryLabel: "View week summary",
-      secondaryTo: `/week/${tw.unwatched?.id}`,
-    },
     entries_locked: {
       badge: "Entries locked",
       icon: Lock,
@@ -220,11 +195,11 @@ export default function ThisWeekCard() {
           <p className="max-w-2xl text-sm text-muted-foreground">{current.description}</p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild size="lg" className="h-11 w-fit max-w-full rounded-lg px-5 text-base font-semibold">
-              <Link to={current.ctaTo}><CtaIcon className="mr-2 h-4 w-4" /> {current.ctaLabel}</Link>
+              <Link to="/upload"><Camera className="mr-2 h-4 w-4" aria-hidden="true" /> Upload a spider</Link>
             </Button>
             {current.ctaTo !== "/upload" && (
               <Button asChild variant="outline" size="lg" className="h-11 rounded-lg px-4 text-sm font-medium">
-                <Link to="/upload"><Camera className="mr-2 h-4 w-4" aria-hidden="true" /> Upload a spider</Link>
+                <Link to={current.ctaTo}><CtaIcon className="mr-2 h-4 w-4" aria-hidden="true" /> {current.ctaLabel}</Link>
               </Button>
             )}
             {current.secondaryLabel && current.secondaryTo && (
@@ -293,6 +268,28 @@ export default function ThisWeekCard() {
           )}
         </CardContent>
       </Card>
+
+      {tw.lastPublished && (
+        <section aria-label="Latest tournament" className={cn(
+          "rounded-xl border p-4 sm:p-5",
+          celebrate ? "border-primary/40 bg-primary/10" : "border-border bg-card",
+        )}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h3 className="flex items-center gap-2 text-base font-semibold">
+                {tw.lastPublished.no_cup_reason ? <AlertCircle className="h-4 w-4 text-muted-foreground" /> : <Trophy className={cn("h-4 w-4", celebrate ? "text-primary" : "text-muted-foreground")} />}
+                {tw.lastPublished.no_cup_reason ? "Last week's Spider Cup" : celebrate ? "A new Spider Cup champion is crowned" : "Latest Spider Cup results"}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {tw.lastPublished.no_cup_reason || (celebrate ? "The tournament has finished. Replay the bracket and discover who won." : "Revisit the bracket and see how your contenders performed.")}
+              </p>
+            </div>
+            <Button asChild variant="outline" className="h-11 shrink-0">
+              <Link to={`/week/${tw.lastPublished.id}`}><Play className="mr-2 h-4 w-4" aria-hidden="true" />{tw.lastPublished.no_cup_reason ? "View week summary" : "Watch my result"}</Link>
+            </Button>
+          </div>
+        </section>
+      )}
 
       <Dialog open={swapOpen} onOpenChange={setSwapOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
