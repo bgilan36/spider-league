@@ -15,7 +15,7 @@ const TABS: Tab[] = [
   { to: "/", label: "This Week", icon: Home, match: (p) => p === "/" || p.startsWith("/week/") },
   {
     to: "/upload",
-    label: "Catch",
+    label: "Upload spider",
     icon: Camera,
     match: (p) => p.startsWith("/upload"),
   },
@@ -50,7 +50,7 @@ export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) =>
   return (
     <nav aria-label="Primary" className="hidden md:block">
       <ul className="flex items-center gap-0.5">
-        {TABS.filter((tab) => pathname !== "/" || tab.to !== "/upload").map((tab) => {
+        {TABS.map((tab) => {
           const active = tab.match ? tab.match(pathname) : pathname === tab.to;
           const Icon = tab.icon;
           return (
@@ -61,7 +61,8 @@ export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) =>
                 className={cn(
                   "inline-flex h-11 items-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors xl:px-3 xl:text-sm",
                   "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active && "bg-primary/10 text-primary"
+                  active && "bg-primary/10 text-primary",
+                  tab.to === "/upload" && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
                 )}
               >
                 <Icon className="hidden h-4 w-4 xl:block" />
@@ -102,7 +103,7 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
               <NavLink
                 key={tab.to}
                 to={tab.to}
-                aria-label="Catch a spider"
+                aria-label="Upload a spider"
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "group relative -top-2.5 flex min-w-0 flex-col items-center justify-center justify-self-center -my-1 transition-transform",
@@ -119,7 +120,7 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
                   <Plus className="h-6 w-6" strokeWidth={2.5} />
                 </span>
                 <span className="mt-0.5 text-[11px] font-semibold leading-none text-foreground">
-                  Catch
+                  Upload
                 </span>
               </NavLink>
             );

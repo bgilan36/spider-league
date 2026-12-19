@@ -120,7 +120,7 @@ export default function ThisWeekCard() {
       icon: AlertCircle,
       title: "Not enough entrants this week",
       description: tw.unwatched?.no_cup_reason || "The Spider Cup needs at least 2 real entered spiders to run. Real spiders only!",
-      ctaLabel: "Catch a Contender",
+      ctaLabel: "Upload a spider",
       ctaTo: "/upload",
       ctaIcon: Camera,
       secondaryLabel: "View week summary",
@@ -142,7 +142,7 @@ export default function ThisWeekCard() {
       description: entries.length < max
         ? `One eligible spider is enough to compete. You can add up to ${max - entries.length} more optional catch${max - entries.length === 1 ? "" : "es"} before ${lockLabel}.`
         : `Your ${max}-spider lineup is full. You can swap contenders any time before ${lockLabel}.`,
-      ctaLabel: entries.length < max ? "Catch another contender" : "View full bracket",
+      ctaLabel: entries.length < max ? "Upload a spider" : "View full bracket",
       ctaTo: entries.length < max ? "/upload" : activeWeekId ? `/week/${activeWeekId}` : "/",
       ctaIcon: entries.length < max ? Camera : Trophy,
     },
@@ -151,7 +151,7 @@ export default function ThisWeekCard() {
       icon: Sparkles,
       title: "Catch your first spider to enter",
       description: "Photograph a real spider in clear light and crop to frame it. One eligible spider is enough to enter Sunday's Spider Cup.",
-      ctaLabel: "Catch a Contender",
+      ctaLabel: "Upload a spider",
       ctaTo: "/upload",
       ctaIcon: Camera,
       secondaryLabel: "Explore Spider Dex",
@@ -162,7 +162,7 @@ export default function ThisWeekCard() {
       icon: Camera,
       title: "Catch a contender for this week",
       description: "Only spiders caught this week can enter the Spider Cup. One fresh catch is enough to participate — up to 3 is optional.",
-      ctaLabel: "Catch a Contender",
+      ctaLabel: "Upload a spider",
       ctaTo: "/upload",
       ctaIcon: Camera,
     },
@@ -222,6 +222,11 @@ export default function ThisWeekCard() {
             <Button asChild size="lg" className="h-11 w-fit max-w-full rounded-lg px-5 text-base font-semibold">
               <Link to={current.ctaTo}><CtaIcon className="mr-2 h-4 w-4" /> {current.ctaLabel}</Link>
             </Button>
+            {current.ctaTo !== "/upload" && (
+              <Button asChild variant="outline" size="lg" className="h-11 rounded-lg px-4 text-sm font-medium">
+                <Link to="/upload"><Camera className="mr-2 h-4 w-4" aria-hidden="true" /> Upload a spider</Link>
+              </Button>
+            )}
             {current.secondaryLabel && current.secondaryTo && (
               <Button asChild variant="outline" size="lg" className="h-11 rounded-lg px-4 text-sm font-medium">
                 <Link to={current.secondaryTo}>{current.secondaryLabel}</Link>
