@@ -641,3 +641,23 @@ All colors MUST be HSL.
     }
   }
 }
+
+@layer components {
+  .google-account-button {
+    --google-background: 0 0% 100%;
+    --google-border: 100 1% 46%;
+    --google-text: 0 0% 12%;
+    background: hsl(var(--google-background));
+    border-color: hsl(var(--google-border));
+    color: hsl(var(--google-text));
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .dark .google-account-button {
+    --google-background: 240 3% 8%;
+    --google-border: 100 1% 56%;
+    --google-text: 60 1% 89%;
+  }
+  .google-account-button:hover { background: hsl(var(--google-background) / 0.9); color: hsl(var(--google-text)); }
+}

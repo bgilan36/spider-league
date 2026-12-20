@@ -46,6 +46,8 @@ import ActivePodsLeaderboard from "@/components/ActivePodsLeaderboard";
 import SpiderUploadHeatmap from "@/components/SpiderUploadHeatmap";
 import FeedbackForm from "@/components/FeedbackForm";
 import RarityBadge from "@/components/visual/RarityBadge";
+import VisitorLanding from "@/components/home/VisitorLanding";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 interface Spider {
   id: string;
   nickname: string;
@@ -98,6 +100,7 @@ const Index = () => {
   const location = useLocation();
   const newSpiderId = (location.state as any)?.newSpiderId as string | undefined;
   const [isSignUp, setIsSignUp] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -632,7 +635,11 @@ const Index = () => {
       </div>;
   }
   if (!user) {
-    return <div className="min-h-screen bg-background py-8 sm:py-12">
+    const openAccount = (signingUp: boolean) => {
+      setIsSignUp(signingUp);
+      setAuthOpen(true);
+    };
+    return <>
         <Helmet>
           <title>Spider League — Weekly Spider Cup</title>
           <meta name="description" content="Photograph real spiders and compete in the weekly Spider Cup, revealed every Sunday." />
@@ -651,25 +658,34 @@ const Index = () => {
             }
           })}</script>
         </Helmet>
-        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="Spider League Logo" className="h-20 w-auto" />
-            </div>
-            <h1 className="text-3xl font-bold mb-2">Spider League</h1>
-          </div>
-
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
-          <Card className="w-full max-w-md mx-auto lg:sticky lg:top-8">
+        <VisitorLanding
+          onCreateAccount={() => openAccount(true)}
+          onLogIn={() => openAccount(false)}
+          loading={loading}
+          onDemo={async () => {
+            setLoading(true);
+            try {
+              const { error } = await signInAsDemo();
+              if (error) toast({ title: "Demo sign-in failed", description: error.message, variant: "destructive" });
+            } finally { setLoading(false); }
+          }}
+        />
+        <Dialog open={authOpen} onOpenChange={setAuthOpen}>
+          <DialogContent className="max-w-md p-0">
+            <DialogHeader className="sr-only">
+              <DialogTitle>{isSignUp ? "Create an Account" : "Log In"}</DialogTitle>
+              <DialogDescription>Access your Spider League account with Google or email.</DialogDescription>
+            </DialogHeader>
+          <Card className="w-full border-0 bg-transparent shadow-none">
             <CardHeader>
-              <CardTitle>{isSignUp ? "Create Account" : "Sign In"}</CardTitle>
+              <CardTitle>{isSignUp ? "Create an Account" : "Log In"}</CardTitle>
               <CardDescription>
-                {isSignUp ? "Create an account to start building your spider army" : "Welcome back! Sign in to your account"}
+                {isSignUp ? "Create an account to discover your first contender" : "Welcome back! Sign in to your account"}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3 mb-4">
-                <Button type="button" variant="outline" className="w-full" onClick={async () => {
+                <Button type="button" variant="outline" className="google-account-button w-full" onClick={async () => {
                 setLoading(true);
                 // Store remember preference with timestamp (default to true for Google auth)
                 localStorage.setItem('rememberMe', Date.now().toString());
@@ -687,11 +703,11 @@ const Index = () => {
                 // On success, Supabase will redirect to Google and come back
               }} disabled={loading}>
                   {/* Simple Google "G" svg */}
-                  <svg className="mr-2 h-4 w-4" viewBox="0 0 533.5 544.3" aria-hidden="true">
-                    <path fill="#EA4335" d="M533.5 278.4c0-18.5-1.7-37-5.3-54.9H272.1v103.9h147.1c-6.2 33.6-25.6 62-54.6 80.9v67h88.4c51.7-47.6 80.5-117.9 80.5-196.9z" />
-                    <path fill="#34A853" d="M272.1 544.3c73.6 0 135.4-24.3 180.6-66.1l-88.4-67c-24.5 16.4-56 26-92.2 26-70.8 0-130.7-47.7-152.2-111.8H28.8v70.2c45 89.4 137.6 148.7 243.3 148.7z" />
-                    <path fill="#4A90E2" d="M119.9 325.4c-10.3-30.9-10.3-64.6 0-95.5V159.7H28.8c-41.9 83.7-41.9 182.4 0 266.1l91.1-70.4z" />
-                    <path fill="#FBBC05" d="M272.1 106.2c39.9-.6 78.2 14 107.5 41.1l80.1-80.1C413.1 24.6 343.7-1.2 272.1 0 166.4 0 73.8 59.3 28.8 148.7l91.1 70.2C141.4 154.8 201.3 106.9 272.1 106.2z" />
+                  <svg className="mr-2 h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+                    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
                   </svg>
                   Continue with Google
                 </Button>
@@ -716,7 +732,7 @@ const Index = () => {
                   {loading ? <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {isSignUp ? "Creating Account..." : "Signing In..."}
-                    </> : isSignUp ? "Create Account" : "Sign In"}
+                    </> : isSignUp ? "Create an Account" : "Log In"}
                 </Button>
               </form>
               
@@ -731,60 +747,11 @@ const Index = () => {
               </div>
             </CardContent>
           </Card>
-          <div className="min-w-0">
-          <div className="mt-0">
-            <LiveBracketPreview />
-          </div>
-          <div className="mt-8">
-            <PastChampions />
-          </div>
-          
-          <p className="text-center text-sm text-muted-foreground mt-6">
-            Catch spiders all week. Win the weekly Cup.
-          </p>
-
-          <section className="mt-8 border-t border-border py-5">
-            <h2 className="text-sm font-semibold mb-2">How Spider League Works</h2>
-            <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
-              <li className="flex items-start gap-2">
-                <Camera className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span><b className="text-foreground">Catch spiders all week.</b> Photograph real spiders you find. Each one becomes a fighter with real stats.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span><b className="text-foreground">Entries lock Sunday at 5pm PT.</b> Your top 3 fresh catches enter the Spider Cup.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                <span><b className="text-foreground">Results are revealed Sunday night.</b> Watch your brackets play out and see who's crowned champion.</span>
-              </li>
-            </ul>
-          </section>
-
-          <div className="mt-12 text-center">
-            <Button variant="ghost" size="sm"
-              type="button"
-              className="text-xs text-muted-foreground"
-              onClick={async () => {
-                setLoading(true);
-                const { error } = await signInAsDemo();
-                if (error) {
-                  toast({ title: "Demo sign-in failed", description: error.message, variant: "destructive" });
-                } else {
-                  toast({ title: "Signed in as Demo User", variant: "default" });
-                }
-                setLoading(false);
-              }}
-              disabled={loading}
-            >
-              demo access
-            </Button>
-          </div>
-          </div>
-          </div>
-        </div>
-      </div>;
+          </DialogContent>
+        </Dialog>
+      </>;
   }
+
   return <div className="min-h-screen bg-background overflow-x-hidden w-full max-w-full">
       {/* Pull to refresh indicator */}
       <PullToRefreshIndicator

@@ -1,6 +1,7 @@
 # Weekly Tournament Roadmap
 
 ## Done
+- Signed-out marketing homepage with account dialogs, spider visual, gameplay explanation and existing live Cup/history; checked 360/390/768/1280/1440px, enlarged text and demo transition to signed-in This Week
 - Reordered Home discovery sections and replaced the Google form with repeatable feedback saved in the database and emailed to bgilan@gmail.com via Gmail
 - Engine, hourly job, admin test-week tools
 - This Week home, results reveal, standings, trophies, public Cup + preview image, analytics
