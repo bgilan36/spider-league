@@ -48,6 +48,8 @@ export const TOURNAMENT = {
   NUDGE_DOW: 5,
   NUDGE_HOUR: 9,
   NUDGE_ACTIVE_WEEKS: 4,
+  /** Weekly results email goes only to players active within this many days. */
+  RESULTS_ACTIVE_DAYS: 90,
 
   /** Lovable AI model used for final recaps. */
   RECAP_MODEL: "google/gemini-3.8-flash",
