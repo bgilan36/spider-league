@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 export {
-  TOURNAMENT, STAT_KEYS, STAT_LABELS, roundName,
+  TOURNAMENT, STAT_KEYS, STAT_LABELS, isStarterSpider, roundName,
 } from "../../supabase/functions/_shared/tournament-config.ts";
 export type { StatKey } from "../../supabase/functions/_shared/tournament-config.ts";
 import { TOURNAMENT } from "../../supabase/functions/_shared/tournament-config.ts";
