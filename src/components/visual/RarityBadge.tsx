@@ -1,7 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { normalizeRarity, rarityMeta } from "@/lib/rarity";
+import { rarityMeta } from "@/lib/rarity";
 import RarityDistributionTooltip from "@/components/RarityDistributionTooltip";
 
 interface Props {
@@ -9,22 +8,15 @@ interface Props {
   className?: string;
 }
 
-/** Standardized rarity badge — tier-colored, uppercase, tracked. */
+/** Rarity as a coloured dot and a word. The dot is never the only signal. */
 const RarityBadge: React.FC<Props> = ({ rarity, className }) => {
   const meta = rarityMeta(rarity);
-  const isLegendary = normalizeRarity(rarity) === "LEGENDARY";
   return (
     <RarityDistributionTooltip rarity={rarity}>
-      <Badge
-        className={cn(
-          "font-display text-[11px] tracking-[0.14em] uppercase px-2 py-0.5 border-transparent text-white cursor-help",
-          meta.bg,
-          isLegendary && "shadow-[0_0_12px_hsl(var(--rarity-legendary)/0.55)]",
-          className,
-        )}
-      >
+      <span className={cn("inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-xs font-medium leading-none text-foreground", className)}>
+        <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", meta.bg)} />
         {meta.label}
-      </Badge>
+      </span>
     </RarityDistributionTooltip>
   );
 };

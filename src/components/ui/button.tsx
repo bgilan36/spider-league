@@ -5,15 +5,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-normal rounded-md text-sm font-semibold leading-snug text-center ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-normal rounded-lg text-sm font-semibold leading-snug text-center ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary/80",
+        default: "bg-primary text-primary-foreground hover:bg-primary-glow active:bg-primary/80",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground hover:border-primary/40",
+          "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
@@ -21,9 +21,9 @@ const buttonVariants = cva(
         glass: "bg-card/75 backdrop-blur-xl border border-border text-card-foreground hover:bg-accent hover:text-accent-foreground",
       },
       size: {
-        default: "h-11 px-6 py-2.5 min-h-[44px]",
+        default: "h-11 px-5 py-2.5 min-h-[44px]",
         sm: "h-11 rounded-lg px-4 min-h-[44px] md:h-10 md:min-h-[40px]",
-        lg: "h-12 rounded-md px-6 text-base min-h-[48px]",
+        lg: "h-12 px-6 text-base min-h-[48px]",
         icon: "h-11 w-11 min-h-[44px] min-w-[44px]",
       },
     },

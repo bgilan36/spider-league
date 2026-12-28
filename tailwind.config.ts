@@ -25,8 +25,8 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['"Segoe UI"', 'system-ui', 'sans-serif'],
-				display: ['Oswald', '"Segoe UI"', 'system-ui', 'sans-serif'],
+				sans: ['Archivo', 'system-ui', 'sans-serif'],
+				display: ['Archivo', 'system-ui', 'sans-serif'],
 			},
 			minHeight: {
 				'touch': '44px', // Minimum touch target size
@@ -48,6 +48,7 @@ export default {
 					epic: 'hsl(var(--rarity-epic))',
 					legendary: 'hsl(var(--rarity-legendary))',
 				},
+				success: 'hsl(var(--success))',
 				champion: {
 					DEFAULT: 'hsl(var(--champion))',
 					foreground: 'hsl(var(--champion-foreground))',

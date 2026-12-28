@@ -12,12 +12,7 @@ interface Props {
   unframed?: boolean;
 }
 
-/**
- * Unified spider photo treatment.
- * Square, vignetted, mild contrast/sat boost, rarity-colored frame,
- * soft inner shadow so the photo feels mounted, not pasted.
- * Legendary tier additionally gets an animated shimmer border.
- */
+/** A square spider photo, shown as taken. Epic and Legendary spiders get a coloured edge. */
 const SpiderPhoto: React.FC<Props> = ({
   src,
   alt,
@@ -30,10 +25,7 @@ const SpiderPhoto: React.FC<Props> = ({
     <div
       className={cn(
         "spider-photo",
-        !unframed && "rarity-frame",
-        !unframed && tier === "EPIC" && "rarity-epic-shimmer",
-        !unframed && tier === "LEGENDARY" && "rarity-legendary-shimmer",
-        !unframed && tier === "LEGENDARY" && "rarity-legendary-glow",
+        !unframed && (tier === "EPIC" || tier === "LEGENDARY") && "rarity-frame",
         className,
       )}
       style={unframed ? undefined : rarityFrameStyle(tier)}

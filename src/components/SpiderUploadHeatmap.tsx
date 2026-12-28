@@ -3,6 +3,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import SectionHeading from "@/components/ui/section-heading";
+import Segmented from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Loader2, MapPin, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -217,37 +219,15 @@ export default function SpiderUploadHeatmap() {
   }
 
   return (
-    <Card>
-      <CardHeader className="gap-3 pb-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
-            <MapPin className="h-5 w-5 shrink-0 text-primary" />
-            Spider Upload Heat Map <span className="text-xs font-normal text-muted-foreground">beta</span>
-          </CardTitle>
-          <div className="flex w-full gap-1 rounded-lg bg-muted p-1 sm:w-auto" aria-label="Heat map time range">
-            {(Object.keys(RANGE_LABELS) as Range[]).map((r) => (
-              <Button
-                key={r}
-                variant={range === r ? "default" : "ghost"}
-                size="sm"
-                aria-pressed={range === r}
-                className="h-11 flex-1 px-3 text-xs sm:flex-none md:h-10"
-                onClick={() => setRange(r)}
-              >
-                {RANGE_LABELS[r]}
-              </Button>
-            ))}
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {loading
-            ? "Loading sightings…"
-            : loadError
-              ? "Sightings couldn't be refreshed."
-              : `${count} spider${count === 1 ? "" : "s"} mapped · tap a hotspot to see its top spider`}
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-3 pt-0">
+    <section aria-labelledby="map-title">
+      <SectionHeading
+        id="map-title"
+        title="Where spiders are turning up"
+        hint={loading ? "Loading sightings…" : loadError ? "Sightings didn't refresh." : `${count} spider${count === 1 ? "" : "s"} on the map. Tap a hotspot to see its strongest one.`}
+        className="flex-col items-stretch sm:flex-row sm:items-end"
+        action={<Segmented label="Period" value={range} onChange={(r) => setRange(r)} options={(Object.keys(RANGE_LABELS) as Range[]).map((r) => ({ value: r, label: RANGE_LABELS[r] }))} className="w-full sm:w-auto" />}
+      />
+      <div className="space-y-3">
         {loadError && (
           <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
             <p className="text-sm text-muted-foreground">Check your connection and try again.</p>
@@ -272,8 +252,8 @@ export default function SpiderUploadHeatmap() {
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 

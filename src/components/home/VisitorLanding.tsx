@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Camera, ChevronDown, Fingerprint, Trophy, ScanLine, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PastChampions from "@/components/week/PastChampions";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
+import NewCatches from "@/components/home/NewCatches";
+import SiteFooter from "@/components/SiteFooter";
 import { TOURNAMENT } from "@/lib/tournament";
 import spiderVisual from "@/assets/share-spider-arena.jpg";
 
@@ -13,94 +14,72 @@ interface Props {
   loading: boolean;
 }
 
+const STEPS = [
+  ["Photograph a spider", "Any real spider, anywhere. Keep your distance, take a clear photo and leave it where it was."],
+  ["See what you've got", "We identify the species and give it six attributes based on how that spider really lives: how it hunts, how it's built, what its web is like."],
+  ["Spar during the week", "Match it against other players' spiders. Win, and it gets a little stronger before Sunday."],
+  ["Watch the Cup on Sunday", `Entries lock ${TOURNAMENT.LOCK_LABEL.replace("5pm PT", "5 pm Pacific")}. The bracket plays out round by round until one spider is left.`],
+];
+
 export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loading }: Props) {
   return (
-    <div className="dark visitor-landing min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5">
-          <Link to="/" aria-label="Spider League home" className="flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring">
+    <div className="dark min-h-screen bg-background text-foreground">
+      <header className="absolute inset-x-0 top-0 z-10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <Link to="/" aria-label="Spider League home" className="flex items-center gap-2.5 rounded-lg">
             <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="" className="h-9 w-9 object-contain" />
-            <span className="text-base font-bold tracking-tight sm:text-xl">Spider League<span className="text-primary">.</span></span>
+            <span className="font-display text-base font-bold sm:text-lg">Spider League</span>
           </Link>
-          <nav aria-label="Visitor navigation" className="flex items-center gap-1 sm:gap-5">
-            <a href="#how-it-works" className="hidden rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:inline-flex">How it works</a>
-            <Link to="/species" className="hidden text-sm text-muted-foreground hover:text-foreground md:inline-flex">Field guide</Link>
-            <Button variant="ghost" onClick={onLogIn}>Log In</Button>
-            <Button onClick={onCreateAccount} className="hidden sm:inline-flex">Create an Account</Button>
+          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
+            <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to="/species">Field guide</Link></Button>
+            <Button variant="ghost" onClick={onLogIn}>Log in</Button>
           </nav>
         </div>
       </header>
 
-      <section aria-label="Welcome to Spider League" className="mx-auto grid max-w-6xl items-center gap-7 px-5 pb-10 pt-9 sm:gap-10 sm:px-8 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:py-20">
-        <div className="min-w-0">
-          <div className="mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Real spiders. A weekly showdown.
+      <section aria-label="Welcome" className="relative isolate overflow-hidden bg-[hsl(224_40%_4%)]">
+        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right" />
+        <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:flex sm:min-h-[40rem] sm:items-center sm:px-6 sm:py-28">
+          <div className="max-w-[34rem]">
+            <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl">Your next champion is out there</h1>
+            <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-foreground/85">Photograph a real spider, find out what it is, and enter it in the Spider Cup. A new tournament every Sunday.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button size="lg" onClick={onCreateAccount}>Create an account</Button>
+              <Button size="lg" variant="outline" className="bg-background/70" onClick={onDemo} disabled={loading}>Try the demo</Button>
+            </div>
+            <p className="mt-5 text-sm text-foreground/70">Free to play. No catching or handling, just a photo.</p>
           </div>
-          <h1 className="max-w-xl text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[1.04] tracking-[-0.055em]">Your next champion<br className="hidden sm:block" /> is <span className="text-primary">out there.</span></h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">Turn a spider you spot into a contender. Photograph it, discover its strengths, and follow its journey through the weekly Spider Cup.</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Button size="lg" onClick={onCreateAccount} className="min-h-12 rounded-xl px-6">Create an Account <ArrowRight className="ml-2 h-4 w-4" /></Button>
-            <Button size="lg" variant="outline" onClick={onLogIn} className="min-h-12 rounded-xl px-6">Log In</Button>
-          </div>
-          <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0" /> No catching or handling needed. Just a photo.</p>
         </div>
-
-        <figure className="relative min-w-0 overflow-hidden rounded-2xl border border-border bg-card sm:rounded-3xl">
-          <img src={spiderVisual} alt="A jumping spider with brilliant blue-green markings, ready for its close-up" className="aspect-[1.45] w-full object-cover object-right sm:aspect-[1.2]" fetchPriority="high" />
-          <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-[10px] font-semibold uppercase tracking-widest sm:left-5 sm:top-5"><ScanLine className="h-3.5 w-3.5 text-primary" /> From discovery to contender</div>
-          <figcaption className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-4 sm:px-5">
-            <div><p className="text-sm font-semibold">Small spider. Big possibility.</p><p className="mt-1 text-xs text-muted-foreground">Your camera is the starting line.</p></div>
-            <Camera className="h-5 w-5 shrink-0 text-primary" />
-          </figcaption>
-        </figure>
       </section>
 
-      <div className="border-y border-border/70 bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-4 text-xs font-medium text-muted-foreground sm:justify-between sm:px-8 sm:text-sm">
-          <span className="flex items-center gap-2"><Fingerprint className="h-4 w-4 text-primary" /> Real spiders only!</span>
-          <span className="flex items-center gap-2"><Trophy className="h-4 w-4 text-primary" /> A new Spider Cup every week</span>
-          <a href="#how-it-works" className="flex items-center gap-2 rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">Discover how it works <ChevronDown className="h-4 w-4" /></a>
-        </div>
+      <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:space-y-24 sm:px-6 sm:py-20">
+        <section aria-labelledby="how-title" className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+          <h2 id="how-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">How a week works</h2>
+          <ol className="divide-y divide-border border-y border-border">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="grid grid-cols-[2.5rem_1fr] gap-x-4 py-6 sm:grid-cols-[3.5rem_13rem_1fr]">
+                <span className="font-score text-3xl font-bold leading-none text-primary">{i + 1}</span>
+                <h3 className="text-lg font-semibold">{title}</h3>
+                <p className="col-start-2 mt-1.5 leading-relaxed text-muted-foreground sm:col-start-3 sm:mt-0">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <PastChampions />
+        <NewCatches />
+
+        <section aria-label="This week's Cup" className="rounded-2xl bg-card p-5 sm:p-8"><LiveBracketPreview compact title="Entered this week" /></section>
+
+        <section className="flex flex-col items-start justify-between gap-6 border-t border-border pt-12 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">There's one near you right now</h2>
+            <p className="mt-3 max-w-[46ch] leading-relaxed text-muted-foreground">Under the porch light, in the garden, in the corner of the garage. One photo is enough to enter.</p>
+          </div>
+          <Button size="lg" onClick={onCreateAccount}>Create an account</Button>
+        </section>
       </div>
-
-      <section id="how-it-works" aria-labelledby="how-title" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-14 sm:px-8 sm:py-20">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">The world is your field</p>
-        <h2 id="how-title" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">One photo. A whole new game.</h2>
-        <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">A little curiosity during the week. A bracket to follow on Sunday. Here’s how your discovery becomes part of Spider League.</p>
-        <div className="mt-9 grid gap-4 md:grid-cols-3">
-          {[
-            { icon: Camera, title: "Spot it. Snap it.", body: "Find a spider in your everyday world and upload a clear photo. Keep your distance and leave it where you found it." },
-            { icon: ScanLine, title: "Meet your contender.", body: `AI helps identify your spider and gives it a profile with power and attributes. Review your saved lineup: up to ${TOURNAMENT.MAX_ENTRIES_PER_USER} eligible catches, not a checklist to fill.` },
-            { icon: Trophy, title: "Follow the Sunday showdown.", body: `Entries lock ${TOURNAMENT.LOCK_LABEL}. Real contenders face off in a simulated bracket. Watch the results unfold and discover the champion.` },
-          ].map(({ icon: Icon, title, body }, i) => (
-            <article key={title} className="rounded-2xl border border-border bg-card p-6 sm:p-7">
-              <div className="flex items-center justify-between"><Icon className="h-6 w-6 text-primary" /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
-              <h3 className="mt-7 text-xl font-semibold tracking-tight">{title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
-            </article>
-          ))}
-        </div>
-        <p className="mt-5 text-sm text-muted-foreground">One eligible spider is enough to participate. The Cup runs when at least two real contenders enter. All matchups are simulated; real spiders never fight.</p>
-      </section>
-
-      <section aria-labelledby="cup-title" className="border-y border-border bg-card/40">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
-          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">The weekly main event</p><h2 id="cup-title" className="mt-3 text-3xl font-bold tracking-tight">A tiny contender.<br />A tournament-sized story.</h2><p className="mt-4 text-muted-foreground leading-relaxed">Preview the field as new spiders enter. Then come back for the twists, upsets, and final reveal. Every week is a fresh chance to find a champion.</p><p className="mt-5 text-sm font-medium">Locks {TOURNAMENT.LOCK_LABEL}</p></div>
-          <div className="min-w-0"><LiveBracketPreview compact /></div>
-        </div>
-      </section>
-
-      <section aria-label="Past Spider Cup champions" className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16"><PastChampions /></section>
-
-      <section className="mx-auto max-w-6xl px-5 pb-14 sm:px-8 sm:pb-20">
-        <div className="rounded-3xl border border-primary/25 bg-primary/5 px-6 py-10 text-center sm:py-14">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Make your next discovery count.</h2>
-          <p className="mx-auto mt-4 max-w-md leading-relaxed text-muted-foreground">There could be a contender in your garden, on your walk, or just outside your door.</p>
-          <Button size="lg" className="mt-7 rounded-xl" onClick={onCreateAccount}>Create an Account <ArrowRight className="ml-2 h-4 w-4" /></Button>
-          <div className="mt-3"><Button variant="link" className="text-muted-foreground" onClick={onDemo} disabled={loading}>Explore a demo first</Button></div>
-        </div>
-      </section>
-      <footer className="border-t border-border"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-xs text-muted-foreground sm:px-8"><p>© {new Date().getFullYear()} Spider League · Catch all week. Compete every Sunday.</p><Link to="/species" className="hover:text-foreground">Explore the spider field guide <ArrowRight className="ml-1 inline h-3 w-3" /></Link></div></footer>
+      <SiteFooter />
     </div>
   );
 }

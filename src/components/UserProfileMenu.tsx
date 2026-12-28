@@ -282,23 +282,22 @@ export const UserProfileMenu = () => {
     <div className="flex items-center gap-3">
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-           <Button variant="ghost" className="flex items-center gap-2 p-1.5 sm:p-2" aria-label="My profile">
+           <Button variant="ghost" className="h-11 w-11 rounded-full p-0" aria-label="My profile and settings">
             <Avatar className="h-8 w-8">
               <AvatarImage src={avatarUrl} alt={displayName} className="object-cover" />
               <AvatarFallback className="text-xs">{initials}</AvatarFallback>
             </Avatar>
-            <span className="hidden sm:inline font-medium">{displayName}</span>
           </Button>
         </DialogTrigger>
         
          <DialogContent className="sm:max-w-2xl max-h-[calc(100dvh-1rem)]">
           <DialogHeader>
-            <DialogTitle>My Profile</DialogTitle>
+            <DialogTitle>My profile</DialogTitle>
           </DialogHeader>
           
           <Tabs defaultValue="edit" className="w-full">
             <TabsList className="grid w-full grid-cols-4">
-               <TabsTrigger value="edit"><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Edit Profile</span></TabsTrigger>
+               <TabsTrigger value="edit"><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Edit profile</span></TabsTrigger>
               <TabsTrigger value="stats">
                  <Trophy className="hidden sm:block h-4 w-4 mr-2" />
                 Stats
@@ -344,7 +343,7 @@ export const UserProfileMenu = () => {
                         ) : (
                           <Upload className="h-4 w-4" />
                         )}
-                        {uploading ? 'Uploading...' : 'Upload Avatar'}
+                        {uploading ? 'Uploading...' : 'Change photo'}
                       </span>
                     </Button>
                   </Label>
@@ -353,7 +352,7 @@ export const UserProfileMenu = () => {
 
               {/* Display Name */}
               <div className="space-y-2">
-                <Label htmlFor="display_name">Display Name</Label>
+                <Label htmlFor="display_name">Display name</Label>
                 <Input
                   id="display_name"
                   value={profile.display_name || ''}
@@ -374,36 +373,23 @@ export const UserProfileMenu = () => {
                 />
               </div>
 
-              {/* Email Communications */}
-              <div className="flex items-center justify-between space-x-2">
-                <div className="space-y-1">
-                  <Label htmlFor="email-communications" className="text-sm font-medium">
-                    Email Communications
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    Receive updates and notifications via email
-                  </p>
-                </div>
-                <Switch
-                  id="email-communications"
-                  checked={profile.email_communications_enabled}
-                  onCheckedChange={(checked) => 
-                    setProfile(prev => ({ ...prev, email_communications_enabled: checked }))
-                  }
-                />
-              </div>
-
+              {/* Two emails exist, so there are two switches. Turning one on also clears an older "no email at all" setting. */}
               {([
-                ["weekly_results_email", "Weekly results", "Your brackets, pod standings and the Spider Cup teaser every Sunday night."],
-                ["friday_reminder_email", "Friday reminder", "A heads-up on Friday if you haven't caught a spider this week."],
+                ["friday_reminder_email", "Friday reminder", "Sent on Friday morning, only if you haven't caught a spider that week."],
+                ["weekly_results_email", "Sunday results", "How your spiders did and a link to watch the Cup."],
               ] as const).map(([key, label, desc]) => (
-                <div key={key} className="flex items-center justify-between space-x-2">
+                <div key={key} className="flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <Label htmlFor={key} className="text-sm font-medium">{label}</Label>
+                    <Label htmlFor={key} className="text-sm font-medium">{label} email</Label>
                     <p className="text-sm text-muted-foreground">{desc}</p>
                   </div>
-                  <Switch id={key} checked={profile[key] ?? true}
-                    onCheckedChange={(checked) => setProfile(prev => ({ ...prev, [key]: checked }))} />
+                  <Switch id={key} checked={profile.email_communications_enabled && (profile[key] ?? true)}
+                    onCheckedChange={(checked) => setProfile(prev => {
+                      if (!checked) return { ...prev, [key]: false };
+                      const other = key === "friday_reminder_email" ? "weekly_results_email" : "friday_reminder_email";
+                      // Coming back from "no email at all": switch on only the one they asked for.
+                      return prev.email_communications_enabled ? { ...prev, [key]: true } : { ...prev, email_communications_enabled: true, [key]: true, [other]: false };
+                    })} />
                 </div>
               ))}
 
@@ -411,7 +397,7 @@ export const UserProfileMenu = () => {
               <div className="flex items-center justify-between space-x-2">
                 <div className="space-y-1">
                   <Label htmlFor="share-spider-locations" className="text-sm font-medium">
-                    Show My Spiders on the Heat Map
+                    Show my spiders on the heat map
                   </Label>
                   <p className="text-sm text-muted-foreground">
                     When off, your spider upload locations are never shown on the public heat map.
@@ -433,7 +419,7 @@ export const UserProfileMenu = () => {
                 </Button>
                 <Button onClick={updateProfile} disabled={loading}>
                   {loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  Save Changes
+                  Save changes
                 </Button>
               </div>
             </TabsContent>
@@ -520,15 +506,12 @@ export const UserProfileMenu = () => {
               </ScrollArea>
             </TabsContent>
           </Tabs>
-          <Button variant="outline" onClick={signOut} className="mt-4 w-full lg:hidden">
+          <Button variant="outline" onClick={signOut} className="mt-4 w-full">
             Sign out
           </Button>
         </DialogContent>
       </Dialog>
 
-      <Button variant="outline" onClick={signOut} className="hidden lg:inline-flex">
-        Sign out
-      </Button>
     </div>
   );
 };

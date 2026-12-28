@@ -26,7 +26,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       <GlobalHeader />
       <DemoBanner />
       {!hideNav && <AppTabs pathname={pathname} />}
-      <main id="main-content" className={hideNav ? '' : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-0'}>{children}</main>
+      <main id="main-content" className={hideNav ? '' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'}>{children}</main>
     </>
   );
 };

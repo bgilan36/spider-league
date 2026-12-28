@@ -4,8 +4,9 @@
  * so copy and server behaviour never disagree.
  */
 export const TOURNAMENT = {
-  /** Temporarily concentrate competition in the weekly Global Cup. */
+  /** Pods are paused. */
   PODS_ENABLED: false,
+  /** The old turn-based battles are retired. Weekday sparring (the `spar` function) replaced them. */
   DIRECT_BATTLES_ENABLED: false,
   TIMEZONE: "America/Los_Angeles",
   /** Week opens Monday 00:00 local time. */
@@ -55,6 +56,18 @@ export const TOURNAMENT = {
   EMAIL_FROM: "Spider League <hello@spiderleague.app>",
   EMAIL_REPLY_TO: "bgilan@gmail.com",
   SITE_URL: "https://spiderleague.app",
+} as const;
+
+/** Weekday sparring: small, capped gains between Cups. Used by the spar function and the app. */
+export const SPARRING = {
+  PER_DAY: 3,
+  /** Each attribute that wins you a round goes up by this much, if you win the match. */
+  GAIN_PER_ROUND_WON: 1,
+  /** Extra point on the deciding attribute for beating a clearly stronger spider. */
+  TOUGH_BONUS: 1,
+  TOUGH_RATIO: 1.08,
+  MAX_GAIN_PER_WEEK: 6,
+  MAX_GAIN_EVER: 18,
 } as const;
 
 /**

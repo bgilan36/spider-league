@@ -226,7 +226,7 @@ const SpiderRevealCard = ({
         )}
         <div
           className={`relative rounded-2xl border-2 bg-gradient-to-br ${
-            isLegendary ? "rarity-legendary-glow" : ""
+            ""
           } ${rarityClasses(
             displayStats.rarity,
           )} p-[2px] animate-scale-in`}

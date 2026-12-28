@@ -1,28 +1,69 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { formatLocation, rankCandidates, resolveIdentification } from "./species-identification.ts";
-const catalog = { widow: { family: "Theridiidae" }, false_widow: { family: "Theridiidae" }, group_theridiidae: { family: "Theridiidae" } };
-const c = (species_key: string, confidence: number) => ({ species_key, confidence });
-Deno.test("sort and deduplicate before evaluating alternatives", () => {
-  assertEquals(rankCandidates({ candidates: [c("widow", 20), c("false_widow", 80), c("widow", 90), c("invented", 99)] }, catalog), [c("widow", 90), c("false_widow", 80)]);
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { combineReadings, formatLocation, parseReading, speciesLabel, type Reading } from "./species-identification.ts";
+import { chooseReaders, buildRequest } from "./vision.ts";
+
+const cand = (scientificName: string, family: string, confidence: number, rank = "species", commonName = "x") =>
+  ({ scientificName, commonName, genus: scientificName.split(" ")[0], family, rank, confidence, evidence: "marks" });
+const read = (over: Record<string, unknown>): Reading => {
+  const r = parseReading(JSON.stringify({ isSpider: true, observedFeatures: "seen", imageQuality: "clear", candidates: [], ...over }));
+  assert(r);
+  return r;
+};
+
+Deno.test("two readings that agree give the species", () => {
+  const v = combineReadings([read({ candidates: [cand("Araneus diadematus", "Araneidae", 80)] }), read({ candidates: [cand("Araneus diadematus", "Araneidae", 90)] })]);
+  assertEquals([v.outcome, v.level, v.scientificName, v.confidence, v.agreement], ["identified", "species", "Araneus diadematus", 85, "both"]);
 });
-Deno.test("close lookalikes remain a family match with both alternatives", () => {
-  const result = resolveIdentification({ candidates: [c("widow", 82), c("false_widow", 79)] }, catalog, 70, 10);
-  assertEquals(result.map((x) => x.species_key), ["group_theridiidae", "widow", "false_widow"]);
-  assertEquals(result[0].confidence, 82);
+
+Deno.test("agreement on the genus only gives the genus", () => {
+  const v = combineReadings([read({ candidates: [cand("Pardosa amentata", "Lycosidae", 75)] }), read({ candidates: [cand("Pardosa lugubris", "Lycosidae", 72)] })]);
+  assertEquals([v.level, v.scientificName], ["genus", "Pardosa sp."]);
+  assertEquals(v.candidates.map((c) => c.scientificName), ["Pardosa sp.", "Pardosa amentata", "Pardosa lugubris"]);
 });
-Deno.test("a family result is never demoted to a nearby species guess", () => {
-  assertEquals(resolveIdentification({ candidates: [c("group_theridiidae", 85), c("widow", 80)] }, catalog, 70, 10)[0].species_key, "group_theridiidae");
+
+Deno.test("agreement on the family only gives the family and its plain name", () => {
+  const v = combineReadings([read({ candidates: [cand("Steatoda grossa", "Theridiidae", 80)] }), read({ candidates: [cand("Latrodectus mactans", "Theridiidae", 60)] })]);
+  assertEquals([v.level, speciesLabel(v)], ["family", "Theridiidae sp. (Cobweb spider)"]);
 });
-Deno.test("missing diagnostic evidence cannot produce a confident species", () => {
-  assertEquals(resolveIdentification({ candidates: [{ ...c("widow", 95), diagnosticEvidence: false }] }, catalog, 70, 10)[0].species_key, "group_theridiidae");
+
+Deno.test("different families ask for a tie-break, then settle", () => {
+  const pair = [read({ candidates: [cand("Hogna radiata", "Lycosidae", 60)] }), read({ candidates: [cand("Eratigena atrica", "Agelenidae", 82)] })];
+  assertEquals(combineReadings(pair).outcome, "disagree");
+  assertEquals(combineReadings(pair, true).scientificName, "Eratigena atrica");
 });
-Deno.test("clear diagnostic species identification is preserved", () => {
-  assertEquals(resolveIdentification({ imageQuality: "clear", speciesResolvable: true, candidates: [{ ...c("widow", 92), diagnosticEvidence: true }, c("false_widow", 40)] }, catalog, 70, 10)[0].species_key, "widow");
+
+Deno.test("a lone unsure reading steps back to genus, then family", () => {
+  assertEquals(combineReadings([read({ candidates: [cand("Araneus trifolium", "Araneidae", 62)] })]).scientificName, "Araneus sp.");
+  assertEquals(combineReadings([read({ candidates: [cand("Araneus trifolium", "Araneidae", 40)] })]).scientificName, "Araneidae sp.");
+  assertEquals(combineReadings([read({ imageQuality: "poor", candidates: [cand("Araneus trifolium", "Araneidae", 95)] })]).level, "genus");
 });
-Deno.test("unknown location does not assume the United States", () => {
-  assertEquals(formatLocation(), "Unknown; do not infer a country or region.");
-  assertEquals(formatLocation({ name: "Paris, France" }), "Paris, France");
+
+Deno.test("not a spider needs every reading to say so", () => {
+  const no = read({ isSpider: false });
+  const yes = read({ candidates: [cand("Salticus scenicus", "Salticidae", 90)] });
+  assertEquals(combineReadings([no, no]).outcome, "not_spider");
+  assertEquals(combineReadings([no, yes]).outcome, "disagree");
 });
-Deno.test("poor photo defaults to family even with high model confidence", () => {
-  assertEquals(resolveIdentification({ imageQuality: "poor", candidates: [c("widow", 95)] }, catalog, 70, 10)[0].species_key, "group_theridiidae");
+
+Deno.test("bad model output is rejected or cleaned", () => {
+  assertEquals(parseReading("sorry, no"), null);
+  assertEquals(parseReading('{"candidates":[]}'), null);
+  const r = parseReading('```json\n{"isSpider":true,"candidates":[{"scientificName":"Araneus <b>sp.","family":"araneidae","rank":"species","confidence":250},{"scientificName":"Bad","family":"nope"}]}\n```');
+  assertEquals(r?.candidates.map((c) => [c.scientificName, c.rank, c.confidence]), [["Araneus sp.", "genus", 97]]);
+  assertEquals(combineReadings([read({ candidates: [] })]).outcome, "unreadable");
+});
+
+Deno.test("readers: own keys first, two different models each time", () => {
+  assertEquals(chooseReaders({ gemini: true, openai: true, lovable: true }).map((r) => r.provider), ["google", "openai"]);
+  const g = chooseReaders({ gemini: true, openai: false, lovable: true });
+  assertEquals(new Set(g.map((r) => r.model)).size, 2);
+  assertEquals(chooseReaders({ gemini: false, openai: false, lovable: true }).every((r) => r.provider === "lovable"), true);
+  assertEquals(chooseReaders({ gemini: false, openai: false, lovable: false }), []);
+  const body = buildRequest(g[0], "data:image/jpeg;base64,AA==", "ctx") as any;
+  assertEquals(body.messages[1].content[1].image_url.url, "data:image/jpeg;base64,AA==");
+});
+
+Deno.test("location is rounded and never invented", () => {
+  assertEquals(formatLocation({ latitude: 40.7612, longitude: -111.8910, name: "Salt Lake City" }), "approx coords 40.8, -111.9, Salt Lake City");
+  assert(formatLocation(null).startsWith("Unknown"));
 });
