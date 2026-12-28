@@ -3,42 +3,37 @@ import { useAuth } from '@/auth/AuthProvider';
 import { supabase } from '@/integrations/supabase/client';
 
 export const useAdminRole = () => {
-  const { user } = useAuth();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const [result, setResult] = useState<{ userId: string; isAdmin: boolean } | null>(null);
 
   useEffect(() => {
-    const checkAdminRole = async () => {
-      if (!user) {
-        setIsAdmin(false);
-        setLoading(false);
-        return;
-      }
+    if (!userId) return;
+    let cancelled = false;
 
+    const checkAdminRole = async () => {
+      let isAdmin = false;
       try {
         const { data, error } = await supabase
           .from('user_roles')
           .select('role')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .eq('role', 'admin')
           .maybeSingle();
 
-        if (error) {
-          console.error('Error checking admin role:', error);
-          setIsAdmin(false);
-        } else {
-          setIsAdmin(!!data);
-        }
+        if (error) console.error('Error checking admin role:', error);
+        else isAdmin = !!data;
       } catch (err) {
         console.error('Error checking admin role:', err);
-        setIsAdmin(false);
-      } finally {
-        setLoading(false);
       }
+      if (!cancelled) setResult({ userId, isAdmin });
     };
 
     checkAdminRole();
-  }, [user]);
+    return () => { cancelled = true; };
+  }, [userId]);
 
-  return { isAdmin, loading };
+  // Stay "loading" until this user's role is known, so pages never redirect an admin too early.
+  const known = !!userId && result?.userId === userId;
+  return { isAdmin: known && result.isAdmin, loading: authLoading || (!!userId && !known) };
 };
