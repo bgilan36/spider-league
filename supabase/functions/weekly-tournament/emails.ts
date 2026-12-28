@@ -105,18 +105,18 @@ export async function buildResultsEmail(db: DB, week: any, userId: string, token
       const reached = b.size / Math.pow(2, d);
       const isChamp = b.champion_participant_id === p.id;
       let status: string;
-      if (isGlobal && reached <= 2) status = "reached the Global Cup Final";
+      if (isGlobal && reached <= 2) status = "reached the Spider Cup Final";
       else if (isChamp) status = "won the pod 🏆";
       else if (d === 0) status = `fell in the ${roundName(b.size)}`;
       else status = `made the ${roundName(reached)}`;
       const myMatches = ms.filter((m: any) => m.spider_a_id === p.id || m.spider_b_id === p.id);
       const last = myMatches[myMatches.length - 1];
-      const hideLine = isGlobal && reached <= 2; // never reveal the Global Cup winner
+      const hideLine = isGlobal && reached <= 2; // never reveal the Spider Cup winner
       spiderLines.push(`<tr><td style="padding:8px 0;vertical-align:top;width:64px">${p.image_url ? `<img src="${esc(p.image_url)}" width="56" height="56" style="border-radius:10px;object-fit:cover;display:block" alt="">` : ""}</td>
-<td style="padding:8px 0 8px 12px;vertical-align:top"><div style="font-weight:700;color:#fff">${esc(p.name)} <span style="font-weight:400;color:#9aa5b1">${esc(status)}${isGlobal ? " · Global Cup" : ""}</span></div>
+<td style="padding:8px 0 8px 12px;vertical-align:top"><div style="font-weight:700;color:#fff">${esc(p.name)} <span style="font-weight:400;color:#9aa5b1">${esc(status)}${isGlobal ? " · Spider Cup" : ""}</span></div>
 ${last?.commentary && !hideLine ? `<div style="font-size:14px;color:#cbd2d9;margin-top:4px">${esc(last.commentary)}</div>` : ""}</td></tr>`);
       const score = isChamp && !isGlobal ? 1000 : isGlobal ? 100 + d * 10 : d * 10;
-      const subj = isChamp && !isGlobal ? "You won your pod! 🏆" : d === 0 ? bestStory.subject : `${p.name} made the ${isGlobal && reached <= 2 ? "Global Cup Final" : roundName(reached)} 🕷️`;
+      const subj = isChamp && !isGlobal ? "You won your pod! 🏆" : d === 0 ? bestStory.subject : `${p.name} made the ${isGlobal && reached <= 2 ? "Spider Cup Final" : roundName(reached)} 🕷️`;
       if (score > bestStory.score && (d > 0 || (isChamp && !isGlobal))) bestStory = { score, subject: subj };
     }
   };
@@ -151,7 +151,7 @@ ${lastOfSeason && rows[0] ? `<div style="font-size:13px;color:#fbbf24;margin-top
     }
   }
 
-  // 3. Upset of the Week (never from the Global Cup final)
+  // 3. Upset of the Week (never from the Spider Cup final)
   let upsetHtml = "";
   for (const b of [global, ...pods].filter(Boolean)) {
     if (!b!.upset_match_id) continue;
@@ -162,10 +162,10 @@ ${lastOfSeason && rows[0] ? `<div style="font-size:13px;color:#fbbf24;margin-top
   }
 
   const hasGames = spiderLines.length > 0 || pods.length > 0;
-  const cupReason = week.no_cup_reason ?? "The Global Cup didn't run this week — at least two spiders need to be entered.";
+  const cupReason = week.no_cup_reason ?? "The Spider Cup didn't run this week — at least two spiders need to be entered.";
   const cup = global
-    ? `${h2("🏆 The Global Cup")}<div style="font-size:15px;line-height:1.5">${global.participants.length} spiders battled. A champion has been crowned — and we're not telling you who.</div>${button(resultsUrl, "See who won the Global Cup →")}`
-    : `${h2("🏆 The Global Cup")}<div style="font-size:15px;line-height:1.5">${esc(cupReason)}</div>${button(utm("/upload", `weekly_results_${week.id}`), "Catch a contender for next week →")}`;
+    ? `${h2("🏆 The Spider Cup")}<div style="font-size:15px;line-height:1.5">${global.participants.length} spiders battled. A champion has been crowned — and we're not telling you who.</div>${button(resultsUrl, "See who won the Spider Cup →")}`
+    : `${h2("🏆 The Spider Cup")}<div style="font-size:15px;line-height:1.5">${esc(cupReason)}</div>${button(utm("/upload", `weekly_results_${week.id}`), "Catch a contender for next week →")}`;
   const next = `<div style="font-size:15px;line-height:1.5;margin-top:20px">Next week is open. Entries lock ${TOURNAMENT.LOCK_LABEL}. <a href="${utm("/upload", `weekly_results_${week.id}`)}" style="color:#7dd3a8;font-weight:700">Go catch a contender.</a></div>`;
 
   const body = hasGames
@@ -173,8 +173,8 @@ ${lastOfSeason && rows[0] ? `<div style="font-size:13px;color:#fbbf24;margin-top
 ${spiderLines.length ? `${h2("Your spiders")}<table style="width:100%;border-collapse:collapse">${spiderLines.join("")}</table>` : ""}
 ${podBlocks.length ? `${h2("Your pods")}${podBlocks.join("")}` : ""}
 ${upsetHtml}${cup}${next}`
-    : `<h1 style="font-size:24px;margin:10px 0 4px;color:#fff">${esc(label)}${global ? ": the Global Cup is decided" : " results"}</h1>${cup}
-<div style="font-size:15px;line-height:1.5">${global ? "You didn't have a spider in this week's Global Cup." : esc(cupReason)} Next week is open — entries lock ${TOURNAMENT.LOCK_LABEL}.</div>
+    : `<h1 style="font-size:24px;margin:10px 0 4px;color:#fff">${esc(label)}${global ? ": the Spider Cup is decided" : " results"}</h1>${cup}
+<div style="font-size:15px;line-height:1.5">${global ? "You didn't have a spider in this week's Spider Cup." : esc(cupReason)} Next week is open — entries lock ${TOURNAMENT.LOCK_LABEL}.</div>
 ${button(utm("/upload", `weekly_results_${week.id}`), "Catch a spider")}`;
 
   const unsub = unsubLink(token, "weekly_results");
@@ -205,20 +205,41 @@ export async function buildNudgeEmail(db: DB, week: any, userId: string, token: 
   }
   const unsub = unsubLink(token, "friday_nudge");
   const body = `<h1 style="font-size:24px;margin:10px 0 8px;color:#fff">2 days left to catch a contender</h1>
-<div style="font-size:15px;line-height:1.5">You haven't entered a spider this week. Entries lock ${TOURNAMENT.LOCK_LABEL}, and only this week's catches can enter the Global Cup.</div>
+<div style="font-size:15px;line-height:1.5">You haven't entered a spider this week. Entries lock ${TOURNAMENT.LOCK_LABEL}, and only this week's catches can enter the Spider Cup.</div>
 ${lines}${button(utm("/upload", `friday_nudge_${week.id}`), "Catch a spider")}`;
   const footer = `You're getting this because Friday reminders are on. <a href="${unsub}" style="color:#9aa5b1">Turn off Friday reminders</a> · <a href="${unsubLink(token, "all")}" style="color:#9aa5b1">Unsubscribe from all</a>`;
   return { subject: "2 days left to catch a contender 🕷️", html: shell(body, footer), unsub };
 }
 
-async function realUserIds(db: DB): Promise<string[]> {
-  const ids: string[] = [];
-  for (let from = 0; from < 100000; from += 1000) {
-    const { data } = await db.from("profiles").select("id").eq("is_demo", false).range(from, from + 999);
-    ids.push(...(data ?? []).map((r: any) => r.id));
-    if (!data || data.length < 1000) break;
+/** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
+export async function activeUserIds(db: DB, now = new Date()): Promise<string[]> {
+  const cutoff = new Date(now.getTime() - TOURNAMENT.RESULTS_ACTIVE_DAYS * 86400000).toISOString();
+  const active = new Set<string>();
+  for (let page = 1; page < 50; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const u of data.users) if ((u.last_sign_in_at ?? "") >= cutoff || u.created_at >= cutoff) active.add(u.id);
+    if (data.users.length < 1000) break;
   }
-  return ids;
+  const collect = async (table: string, col: string) => {
+    for (let from = 0; from < 100000; from += 1000) {
+      let q = db.from(table).select(col).gte("created_at", cutoff).not(col, "is", null);
+      if (table === "spiders") q = q.not("image_url", "like", STARTER_IMAGE_PATTERN);
+      const { data, error } = await q.order("created_at").range(from, from + 999);
+      if (error) throw error;
+      for (const r of (data ?? []) as any[]) active.add(r[col]);
+      if (!data || data.length < 1000) break;
+    }
+  };
+  await collect("spiders", "owner_id");
+  await collect("app_events", "user_id");
+  const real: string[] = [], ids = [...active];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db.from("profiles").select("id").eq("is_demo", false).in("id", ids.slice(i, i + 200));
+    if (error) throw error;
+    real.push(...(data ?? []).map((r: any) => r.id));
+  }
+  return real;
 }
 
 async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "friday_nudge", candidates: string[], build: (uid: string, token: string) => Promise<{ subject: string; html: string; unsub: string }>) {
@@ -254,7 +275,7 @@ async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "frida
 
 export async function sendWeeklyResults(db: DB, week: any) {
   if (!emailConfigured()) { await log(db, week.id, "email_weekly_results", "skipped", { reason: "Resend not connected" }); return; }
-  const ids = await realUserIds(db);
+  const ids = await activeUserIds(db);
   return sendBatch(db, week.id, "weekly_results", ids, (uid, tok) => buildResultsEmail(db, week, uid, tok));
 }
 
