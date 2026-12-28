@@ -23,3 +23,5 @@
 - Gate retired gameplay with the shared tournament configuration: direct-battle buttons/services and pod simulation/previews are paused, and old player routes redirect Home; preserve historical records so modes can return without data loss.
 
 - Submit app feedback through an authenticated edge function with a stored submission ID and provider idempotency key; this preserves failed sends and prevents duplicate retry emails.
+
+- Identify starter spiders only with `isStarterSpider` / `STARTER_IMAGE_PATTERN` in `_shared/tournament-config.ts` (the shared starter photo); species names vary, so matching on species lets free starters into the Spider Cup.

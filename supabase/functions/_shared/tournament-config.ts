@@ -55,9 +55,16 @@ export const TOURNAMENT = {
   EMAIL_FROM: "Spider League <hello@spiderleague.app>",
   EMAIL_REPLY_TO: "bgilan@gmail.com",
   SITE_URL: "https://spiderleague.app",
-  /** Starter spiders are gifts, not catches — never count as fresh. */
-  STARTER_SPECIES: "Spider League Starter Spider",
 } as const;
+
+/**
+ * Starter spiders are gifts, not catches — never count as fresh.
+ * They are given real species names, so the shared starter photo is what identifies them.
+ */
+export const STARTER_IMAGE_FILE = "/starter-spider.png";
+/** The same rule as a database `like` filter on spiders.image_url. */
+export const STARTER_IMAGE_PATTERN = `%${STARTER_IMAGE_FILE}%`;
+export const isStarterSpider = (s: { image_url: string | null }) => !!s.image_url?.includes(STARTER_IMAGE_FILE);
 
 export const STAT_KEYS = ["hit_points", "damage", "speed", "defense", "venom", "webcraft"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
-import { TOURNAMENT, type Bracket, type GameWeek, isFresh } from "@/lib/tournament";
+import { TOURNAMENT, type Bracket, type GameWeek, isFresh, isStarterSpider } from "@/lib/tournament";
 
 export interface MySpider {
   id: string;
@@ -58,9 +58,9 @@ export function useThisWeek() {
       published ? db.from("result_views").select("reached_champion").eq("week_id", published.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     const mine = (spRes.data ?? []) as MySpider[];
-    const realSpiders = mine.filter((s) => s.species !== TOURNAMENT.STARTER_SPECIES);
+    const realSpiders = mine.filter((s) => !isStarterSpider(s));
     setTotalSpiders(realSpiders.length);
-    const f = mine.filter((s) => isFresh(s.created_at, open) && s.species !== TOURNAMENT.STARTER_SPECIES);
+    const f = mine.filter((s) => isFresh(s.created_at, open) && !isStarterSpider(s));
     setFresh(f);
     setVeterans(mine.filter((s) => !f.includes(s)));
     const ents = (entRes.data ?? []) as { spider_id: string; is_veteran: boolean }[];

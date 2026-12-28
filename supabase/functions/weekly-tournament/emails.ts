@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
-import { TOURNAMENT, roundName } from "../_shared/tournament-config.ts";
+import { STARTER_IMAGE_PATTERN, TOURNAMENT, roundName } from "../_shared/tournament-config.ts";
 import { finishDepth, isLastWeekOfSeason, seasonIdFor, weekLabel, type Participant } from "../_shared/tournament-engine.ts";
 import { log } from "./pipeline.ts";
 
@@ -194,7 +194,7 @@ export async function buildNudgeEmail(db: DB, week: any, userId: string, token: 
     ]);
     const mateIds = [...new Set((mates ?? []).map((m: any) => m.user_id))];
     if (mateIds.length) {
-      const { data: fresh } = await db.from("spiders").select("owner_id").in("owner_id", mateIds).gte("created_at", week.starts_at).lt("created_at", week.locks_at).neq("species", TOURNAMENT.STARTER_SPECIES);
+      const { data: fresh } = await db.from("spiders").select("owner_id").in("owner_id", mateIds).gte("created_at", week.starts_at).lt("created_at", week.locks_at).not("image_url", "like", STARTER_IMAGE_PATTERN);
       const counts = new Map<string, number>();
       for (const s of fresh ?? []) counts.set(s.owner_id, Math.min(TOURNAMENT.MAX_ENTRIES_PER_USER, (counts.get(s.owner_id) ?? 0) + 1));
       for (const p of pods ?? []) {
@@ -260,7 +260,7 @@ export async function sendWeeklyResults(db: DB, week: any) {
 
 export async function nudgeCandidates(db: DB, week: any) {
   const since = new Date(new Date(week.starts_at).getTime() - TOURNAMENT.NUDGE_ACTIVE_WEEKS * 7 * 86400000).toISOString();
-  const { data: recent } = await db.from("spiders").select("owner_id, created_at").gte("created_at", since).neq("species", TOURNAMENT.STARTER_SPECIES);
+  const { data: recent } = await db.from("spiders").select("owner_id, created_at").gte("created_at", since).not("image_url", "like", STARTER_IMAGE_PATTERN);
   const active = new Set<string>(), freshNow = new Set<string>();
   for (const s of recent ?? []) {
     if (s.created_at >= week.starts_at) freshNow.add(s.owner_id); else active.add(s.owner_id);
