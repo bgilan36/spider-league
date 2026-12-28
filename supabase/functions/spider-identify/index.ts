@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
-import { buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
+import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
 import { chooseReaders, readPhoto, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
 
@@ -157,7 +157,7 @@ function describe(c: Candidate, seed: string, rank: number) {
   return {
     species: label, commonName: c.commonName, scientificName: c.scientificName, scientificFamily: c.family, commonNames: [c.commonName],
     level: c.rank, confidence: c.confidence, isUSNative: ref ? ref.is_native : null, isCommonInvasive: false,
-    dangerLevel: danger, harmfulToHumans: danger !== "minimal" && danger !== "low", harmfulReason: ref?.harmful_reason ?? HARM_NOTE[danger] ?? null,
+    dangerLevel: danger, harmfulToHumans: danger === "minimal" || danger === "low" ? "Harmless" : `Yes. ${ref?.harmful_reason ?? HARM_NOTE[danger]}`, harmfulReason: ref?.harmful_reason ?? HARM_NOTE[danger] ?? null,
     specialAbilities: ref?.special_abilities ?? [], reasoning: c.evidence, reference: refFacts(c.scientificName), rank,
     attributes: { ...stats, power_score, rarity: rarityOf(power_score) },
   };
@@ -173,12 +173,13 @@ function buildPayload(verdict: Verdict, readers: string[], seed: string, nicknam
     identificationQuality: sure >= 85 ? "very_high" : sure >= 70 ? "high" : sure >= 50 ? "medium" : "low",
     topCandidates: candidates.slice(0, 3), tierUsed: readers.join(" + "), seed,
     observedFeatures: verdict.observedFeatures, imageQuality: verdict.imageQuality,
-    isUSNative: top.isUSNative, harmfulToHumans: top.harmfulToHumans ? top.harmfulReason : "Harmless", dangerLevel: top.dangerLevel,
+    isUSNative: top.isUSNative, harmfulToHumans: top.harmfulToHumans, dangerLevel: top.dangerLevel,
     specialAbilities: top.specialAbilities, attributes: top.attributes, stats: top.attributes, family: top.scientificFamily,
   };
 }
 
-const NEEDS_ID = /unverified|unidentified|unknown/i;
+/** Saved without an identification, or only as a family (which is as far as players can go by hand). */
+const NEEDS_ID = /unverified|unidentified|unknown|^[a-z]+idae (sp\.|family)/i;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -238,7 +239,16 @@ serve(async (req) => {
 
     if (existing) {
       const top = describe(verdict.candidates[0], seed, 1);
-      const { rarity: _r, ...stats } = top.attributes;
+      const { rarity: _r, ...base } = top.attributes;
+      const stats: Record<string, number> = { ...base };
+      // Points earned by sparring stay earned.
+      const { data: spars } = await admin.from("spider_skirmishes").select("rewards").eq("player_spider_id", existing.id).like("idempotency_key", "spar:%");
+      for (const row of spars ?? []) {
+        for (const k of ATTRIBUTE_KEYS) {
+          const n = Math.min(100 - stats[k], Number((row.rewards as any)?.gains?.[k]) || 0);
+          stats[k] += n; stats.power_score += n;
+        }
+      }
       const nickname = String(existing.nickname).replace(/\s*unverified\s*$/i, "").trim() || existing.nickname;
       const { data: updated, error } = await admin.from("spiders").update({ species: top.species, nickname, ...stats }).eq("id", existing.id).select("*").single();
       if (error) throw error;

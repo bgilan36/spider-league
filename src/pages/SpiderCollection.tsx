@@ -1,26 +1,23 @@
-import TrophyShelf from "@/components/week/TrophyShelf";
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/components/ui/use-toast";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trophy, Zap, Shield, Target, Droplet, Globe, ArrowUpDown, Swords, RefreshCcw, Upload, Bug, Camera } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/auth/AuthProvider";
-import PowerScoreArc from "@/components/PowerScoreArc";
-import BattleButton from "@/components/BattleButton";
-import BattleDetailsModal from "@/components/BattleDetailsModal";
-import SpiderDetailsModal from "@/components/SpiderDetailsModal";
-import ClickableUsername from "@/components/ClickableUsername";
-import ActiveSpiders from "@/components/ActiveSpiders";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh";
-import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { Bug, Camera } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import TrophyShelf from "@/components/week/TrophyShelf";
+import { Button } from "@/components/ui/button";
+import { Page, PageTitle } from "@/components/ui/page";
+import SectionHeading from "@/components/ui/section-heading";
+import Segmented from "@/components/ui/segmented";
+import SpiderTile, { TILE_GRID } from "@/components/visual/SpiderTile";
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/auth/AuthProvider";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useThisWeek } from "@/hooks/useThisWeek";
+import { supabase } from "@/integrations/supabase/client";
+import { isStarterSpider } from "@/lib/tournament";
+
 interface Spider {
   id: string;
   nickname: string;
@@ -53,51 +50,20 @@ interface Spider {
   };
 }
 
+type Sort = "newest" | "power" | "week";
+
 const SpiderCollection = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const tw = useThisWeek();
+  const isMobile = useIsMobile();
   const [spiders, setSpiders] = useState<Spider[]>([]);
   const [fallenHeroes, setFallenHeroes] = useState<Spider[]>([]);
-  const [sortBy, setSortBy] = useState<"newest" | "power_score" | "recent">("newest");
+  const [sort, setSort] = useState<Sort>("newest");
   const [loading, setLoading] = useState(true);
-  const [selectedBattle, setSelectedBattle] = useState<any>(null);
-  const [showBattleModal, setShowBattleModal] = useState(false);
-  const [selectedSpider, setSelectedSpider] = useState<Spider | null>(null);
-  const [showSpiderModal, setShowSpiderModal] = useState(false);
 
-  const rarityColors = {
-    COMMON: "bg-rarity-common",
-    UNCOMMON: "bg-rarity-uncommon",
-    RARE: "bg-rarity-rare",
-    EPIC: "bg-rarity-epic",
-    LEGENDARY: "bg-rarity-legendary",
-  };
-
-  const statIcons = {
-    hit_points: Trophy,
-    damage: Target,
-    speed: Zap,
-    defense: Shield,
-    venom: Droplet,
-    webcraft: Globe
-  };
-
-  const isMobile = useIsMobile();
-
-  const handleRefresh = useCallback(async () => {
-    await fetchSpiders();
-    toast({ title: "Refreshed", description: "Collection updated" });
-  }, [user]);
-
-  const {
-    pullDistance,
-    isRefreshing,
-    progress,
-    shouldTrigger,
-  } = usePullToRefresh({
-    onRefresh: handleRefresh,
-    disabled: !isMobile,
-  });
+  const refresh = useCallback(async () => { await fetchSpiders(); }, [user]);
+  const { pullDistance, isRefreshing, progress, shouldTrigger } = usePullToRefresh({ onRefresh: refresh, disabled: !isMobile });
 
   useEffect(() => {
     fetchSpiders();
@@ -110,7 +76,6 @@ const SpiderCollection = () => {
         table: 'spiders',
         filter: `owner_id=eq.${user?.id}`
       }, () => {
-        console.log('Spider ownership changed, refreshing collection...');
         fetchSpiders();
       })
       .on('postgres_changes', {
@@ -119,7 +84,6 @@ const SpiderCollection = () => {
         table: 'spiders',
         filter: `owner_id=eq.${user?.id}`
       }, () => {
-        console.log('New spider added, refreshing collection...');
         fetchSpiders();
       })
       .subscribe();
@@ -256,299 +220,52 @@ const SpiderCollection = () => {
         setFallenHeroes(fallenHeroesWithInfo);
       }
     } catch (error: any) {
-      toast({ title: "Error", description: "Failed to load spiders.", variant: "destructive" });
+      toast({ title: "Your spiders didn't load", description: "Check your connection and try again.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleViewBattleDetails = async (battleId: string) => {
-    try {
-      const { data: battle, error } = await supabase
-        .from('battles')
-        .select('*')
-        .eq('id', battleId)
-        .single();
-
-      if (error) throw error;
-      
-      setSelectedBattle(battle);
-      setShowBattleModal(true);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to load battle details",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleSpiderClick = (spider: Spider) => {
-    setSelectedSpider(spider);
-    setShowSpiderModal(true);
-  };
-
-  const getSortedSpiders = () => {
-    if (!spiders.length) return [];
-    
-    const sortedSpiders = [...spiders];
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-    
-    switch (sortBy) {
-      case "power_score":
-        return sortedSpiders.sort((a, b) => b.power_score - a.power_score);
-      case "recent":
-        return sortedSpiders.filter(spider => 
-          new Date(spider.created_at) >= oneWeekAgo
-        ).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-      case "newest":
-      default:
-        return sortedSpiders.sort((a, b) => 
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-    }
-  };
-
-  const SpiderCard = ({ spider, isFallenHero = false }: { spider: Spider; isFallenHero?: boolean }) => (
-    <Card className={`overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${isFallenHero ? 'opacity-75 border-red-900/20' : ''}`} onClick={() => handleSpiderClick(spider)}>
-      <div className="aspect-square relative">
-        <img 
-          src={spider.image_url}
-          alt={spider.nickname}
-          className={`w-full h-full object-cover ${isFallenHero ? 'grayscale' : ''}`}
-        />
-        <Badge 
-          className={`absolute top-2 right-2 ${rarityColors[spider.rarity]} text-white`}
-        >
-          {spider.rarity}
-        </Badge>
-
-      </div>
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-2">
-          <CardTitle className="text-lg flex-1">{spider.nickname}</CardTitle>
-          {(spider.level ?? 1) > 1 && (
-            <Badge variant="outline" className="text-xs font-bold shrink-0">
-              Lv.{spider.level}
-            </Badge>
-          )}
-        </div>
-        <CardDescription>{spider.species}</CardDescription>
-        <div className="flex justify-center mt-2">
-          <PowerScoreArc score={spider.power_score} />
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          A powerful {spider.species.toLowerCase()} with exceptional {spider.venom > 70 ? 'venom production' : spider.webcraft > 70 ? 'web crafting abilities' : spider.speed > 70 ? 'agility and speed' : spider.defense > 70 ? 'defensive capabilities' : 'combat prowess'}. This spider excels in battle with its {spider.damage > 70 ? 'devastating attacks' : spider.hit_points > 70 ? 'incredible endurance' : 'balanced fighting style'}.
-        </p>
-        {Object.entries(statIcons).map(([stat, Icon]) => (
-          <div key={stat} className="flex items-center justify-between text-sm">
-            <div className="flex items-center gap-2">
-              <Icon className="h-4 w-4" />
-              <span className="capitalize">{stat.replace('_', ' ')}</span>
-            </div>
-            <div className="flex items-center gap-2 min-w-0 flex-1 ml-2">
-              <Progress 
-                value={(spider[stat as keyof Spider] as number) / 100 * 100} 
-                className="flex-1"
-              />
-              <span className="text-xs font-medium w-8 text-right">
-                {spider[stat as keyof Spider] as number}
-              </span>
-            </div>
-          </div>
-        ))}
-        
-        {spider.battle_won_from && !isFallenHero && (
-          <div className="pt-3 border-t">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleViewBattleDetails(spider.battle_won_from!.battle_id);
-              }}
-              className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors p-2 rounded-md hover:bg-muted/50"
-            >
-               <Swords className="h-3 w-3" />
-               Won from <ClickableUsername 
-                 userId={spider.battle_won_from.defeated_user}
-                 displayName={spider.battle_won_from.defeated_user_display_name}
-                 variant="link"
-                 size="sm"
-                 className="text-xs p-0 h-auto"
-               /> in battle
-            </button>
-          </div>
-        )}
-
-        {spider.lost_to && isFallenHero && (
-          <div className="pt-3 border-t">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleViewBattleDetails(spider.lost_to!.battle_id);
-              }}
-              className="w-full flex items-center justify-center gap-2 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors p-2 rounded-md hover:bg-muted/50"
-            >
-               <Swords className="h-3 w-3" />
-               Lost to <ClickableUsername 
-                 userId={spider.lost_to.new_owner_id}
-                 displayName={spider.lost_to.new_owner_display_name}
-                 variant="link"
-                 size="sm"
-                 className="text-xs p-0 h-auto text-red-600 dark:text-red-400"
-               /> in battle
-            </button>
-          </div>
-        )}
-        
-        {!isFallenHero && spider.is_eligible && (
-          <div className="pt-4 border-t flex justify-center">
-            <BattleButton 
-              targetSpider={{...spider, owner_id: spider.owner_id || user?.id}} 
-              size="sm" 
-              variant="outline"
-              context="collection"
-              className="w-full"
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Loading spiders...</p>
-        </div>
-      </div>
-    );
-  }
+  const freshIds = useMemo(() => new Set(tw.fresh.map((s) => s.id)), [tw.fresh]);
+  const shown = useMemo(() => {
+    const list = sort === "week" ? spiders.filter((s) => freshIds.has(s.id)) : [...spiders];
+    return list.sort((a, b) => sort === "power" ? b.power_score - a.power_score : new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [spiders, sort, freshIds]);
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
-      <PullToRefreshIndicator
-        pullDistance={pullDistance}
-        isRefreshing={isRefreshing}
-        progress={progress}
-        shouldTrigger={shouldTrigger}
-      />
+    <Page>
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} progress={progress} shouldTrigger={shouldTrigger} />
       <Helmet>
-        <title>Spider Collection — Spider League</title>
-        <meta name="description" content="View your spider collection and discover other fighters in Spider League." />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title>My spiders | Spider League</title>
+        <meta name="description" content="Every spider you've caught in Spider League." />
         <link rel="canonical" href={`${window.location.origin}/collection`} />
       </Helmet>
+      <PageTitle
+        title="My spiders"
+        action={spiders.length > 0 ? <Segmented label="Show" value={sort} onChange={setSort} options={[{ value: "newest", label: "Newest" }, { value: "power", label: "Strongest" }, { value: "week", label: "This week" }]} className="w-full sm:w-auto" /> : undefined}
+      >
+        {!loading && spiders.length > 0 && <>{spiders.length} spider{spiders.length === 1 ? "" : "s"} caught so far</>}
+      </PageTitle>
 
-      <main className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-safe">
-        {user && <div className="mb-4"><TrophyShelf userId={user.id} /></div>}
-        <div className="flex items-center gap-2 mb-4 sm:mb-6">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/" className="text-muted-foreground hover:text-foreground">
-              ← <span className="hidden sm:inline">Home</span>
-            </Link>
-          </Button>
-          <span className="text-muted-foreground">/</span>
-          <span className="text-xs sm:text-sm font-medium">Collection</span>
-        </div>
-        
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 sm:mb-8">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <img 
-              src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" 
-              alt="Spider League Logo" 
-              className="h-10 sm:h-12 w-auto flex-shrink-0"
-            />
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 truncate">My Spider Collection</h1>
-              <p className="text-muted-foreground text-sm sm:text-base">
-                Spiders collected: {spiders.length}
-                {fallenHeroes.length > 0 && ` • Fallen heroes: ${fallenHeroes.length}`}
-              </p>
-            </div>
-          </div>
-          <Button asChild size="sm" className="w-full sm:w-auto">
-            <Link to="/upload">
-              <Plus className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Upload Spider</span>
-              <span className="sm:hidden">Upload</span>
-            </Link>
-          </Button>
-        </div>
+      {user && <div className="mb-10 empty:hidden"><TrophyShelf userId={user.id} /></div>}
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div className="flex items-center gap-2">
-            <ArrowUpDown className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="text-xs sm:text-sm font-medium">Sort by:</span>
-          </div>
-          <Select value={sortBy} onValueChange={(value: "newest" | "power_score" | "recent") => setSortBy(value)}>
-            <SelectTrigger className="w-full sm:w-[240px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="newest">All Spiders (Newest First)</SelectItem>
-              <SelectItem value="power_score">All Spiders (Strongest First)</SelectItem>
-              <SelectItem value="recent">Past Week Only</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {spiders.length === 0 && fallenHeroes.length === 0 ? (
-          <EmptyState
-            icon={Bug}
-            title="No Spiders Yet"
-            description="Photograph a real spider, discover its species and enter this week's Spider Cup."
-            primaryAction={{ label: "Upload Your First Spider", to: "/upload", icon: Camera }}
-            secondaryAction={{ label: "Browse the SpiderDex", to: "/dex" }}
-          />
-        ) : (
-          <>
-            <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-              {getSortedSpiders().map((spider) => <SpiderCard key={spider.id} spider={spider} />)}
-            </div>
-
-            {/* Fallen Heroes Section */}
-            {fallenHeroes.length > 0 && (
-              <div>
-                <div className="mb-6">
-                  <h2 className="text-2xl font-bold mb-2">Fallen Heroes</h2>
-                  <p className="text-muted-foreground text-sm">Spiders that were defeated and transferred to other trainers</p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                  {fallenHeroes.map((spider) => (
-                    <SpiderCard key={spider.id} spider={spider} isFallenHero={true} />
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      {selectedBattle && (
-        <BattleDetailsModal
-          isOpen={showBattleModal}
-          onClose={() => {
-            setShowBattleModal(false);
-            setSelectedBattle(null);
-          }}
-          battle={selectedBattle}
-        />
+      {loading ? (
+        <div className={TILE_GRID} role="status" aria-label="Loading your spiders">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-card" />)}</div>
+      ) : spiders.length === 0 && fallenHeroes.length === 0 ? (
+        <EmptyState icon={Bug} title="No spiders yet" description="Photograph a real one. We'll work out what it is and enter it in this week's Cup." primaryAction={{ label: "Upload a spider", to: "/upload", icon: Camera }} secondaryAction={{ label: "See what's out there", to: "/dex" }} />
+      ) : shown.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-input p-8 text-center"><p className="font-semibold">Nothing caught this week yet</p><Button asChild className="mt-4"><Link to="/upload">Upload a spider</Link></Button></div>
+      ) : (
+        <div className={TILE_GRID}>{shown.map((s) => <SpiderTile key={s.id} spider={s} tag={tw.entryIds.includes(s.id) ? "In the Cup" : isStarterSpider(s) ? "Starter" : freshIds.has(s.id) ? "This week" : undefined} />)}</div>
       )}
 
-      <SpiderDetailsModal
-        spider={selectedSpider}
-        isOpen={showSpiderModal}
-        onClose={() => {
-          setShowSpiderModal(false);
-          setSelectedSpider(null);
-        }}
-      />
-    </div>
+      {fallenHeroes.length > 0 && (
+        <section className="mt-16" aria-labelledby="lost-title">
+          <SectionHeading id="lost-title" title="Lost in battle" hint="From when battles were for keeps. These belong to other players now." />
+          <div className={TILE_GRID}>{fallenHeroes.map((s) => <SpiderTile key={s.id} spider={s} muted footer={s.lost_to && <p className="mt-2 truncate text-sm text-muted-foreground">Lost to <Link className="text-foreground hover:underline" to={`/collection/${s.lost_to.new_owner_id}`}>{s.lost_to.new_owner_display_name ?? "a player"}</Link></p>} />)}</div>
+        </section>
+      )}
+    </Page>
   );
 };
 

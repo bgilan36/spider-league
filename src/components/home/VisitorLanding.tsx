@@ -38,7 +38,7 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
       </header>
 
       <section aria-label="Welcome" className="relative isolate overflow-hidden bg-[hsl(224_40%_4%)]">
-        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right" />
+        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right sm:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:flex sm:min-h-[40rem] sm:items-center sm:px-6 sm:py-28">
           <div className="max-w-[34rem]">
             <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl">Your next champion is out there</h1>
@@ -69,7 +69,7 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
         <PastChampions />
         <NewCatches />
 
-        <section aria-label="This week's Cup" className="rounded-2xl bg-card p-5 sm:p-8"><LiveBracketPreview compact title="Entered this week" /></section>
+        <LiveBracketPreview compact title="Entered this week" />
 
         <section className="flex flex-col items-start justify-between gap-6 border-t border-border pt-12 sm:flex-row sm:items-center">
           <div>

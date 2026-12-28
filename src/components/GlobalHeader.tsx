@@ -17,45 +17,15 @@ const GlobalHeader: React.FC = () => {
   // The signed-out Home page has its own header.
   if (location.pathname === '/' && !user) return null;
 
-  const getPageTitle = () => {
-    const routes: Record<string, string> = {
-      '/': 'This week',
-      '/auth': 'Sign In',
-      '/upload': 'Upload a spider',
-      '/collection': 'My spiders',
-      '/leaderboard': 'Leaderboard',
-      '/dex': 'Spider dex',
-      '/battle-history': 'Battles',
-      '/roadmap': 'Roadmap',
-      '/shop': 'Shop',
-      '/leagues': 'Friend Pods',
-      '/pods': 'Friend Pods',
-      '/species': 'Field guide',
-      '/admin': 'Admin',
-    };
-
-    if (location.pathname.startsWith('/pods/')) return location.pathname.endsWith('/standings') ? 'Pod Standings' : 'Pod Tournament';
-    if (location.pathname.startsWith('/week/') || location.pathname.startsWith('/cup/')) return 'Spider Cup';
-    if (location.pathname.startsWith('/spiders/')) return 'Spider';
-    if (location.pathname.startsWith('/battle/')) return 'Battle Arena';
-    if (location.pathname.startsWith('/collection/')) return 'Player';
-    if (location.pathname.startsWith('/leagues/')) return 'Friend Pod';
-    if (location.pathname.startsWith('/join/')) return 'Join Pod';
-
-    return routes[location.pathname] || 'Spider League';
-  };
-
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-16 min-w-0 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-lg">
           <img src={LOGO} alt="" className="h-8 w-8 object-contain" />
-          <span className="font-display hidden text-base font-bold lg:inline">Spider League</span>
+          <span className="font-display text-base font-bold md:hidden lg:inline">Spider League</span>
         </Link>
 
         {user && <DesktopTabLinks pathname={location.pathname} />}
-
-        <span className="min-w-0 flex-1 truncate text-base font-semibold md:hidden">{getPageTitle()}</span>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {user ? (

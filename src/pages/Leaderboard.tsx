@@ -1,24 +1,18 @@
 import { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import { Page, PageTitle } from "@/components/ui/page";
+import Segmented from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { Trophy, Medal, Award, ArrowLeft, Crown, Star, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import PowerScoreArc from "@/components/PowerScoreArc";
-import SpiderDetailsModal from "@/components/SpiderDetailsModal";
-import BattleButton from "@/components/BattleButton";
-import { UserProfileModal } from "@/components/UserProfileModal";
-import ClickableUsername from "@/components/ClickableUsername";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh";
-import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import { useAuth } from "@/auth/AuthProvider";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { supabase } from "@/integrations/supabase/client";
 import { matchSpeciesSlug } from "@/lib/spiderDex/species";
-import CityLeaderboard from "@/components/CityLeaderboard";
+import { cn } from "@/lib/utils";
+
 interface Spider {
   id: string;
   nickname: string;
@@ -87,60 +81,14 @@ interface Week {
 
 const Leaderboard = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [topUsers, setTopUsers] = useState<UserRanking[]>([]);
   const [weeklyUserRankings, setWeeklyUserRankings] = useState<WeeklyUserRanking[]>([]);
   const [weeks, setWeeks] = useState<Week[]>([]);
   const [selectedWeekId, setSelectedWeekId] = useState<string>("");
   const [currentWeekId, setCurrentWeekId] = useState<string>("");
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"all-time" | "weekly">("weekly");
-  const [selectedSpider, setSelectedSpider] = useState<Spider | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
-
-  const handleSpiderClick = (spider: Spider) => {
-    setSelectedSpider(spider);
-    setIsModalOpen(true);
-  };
-
-  const handleModalClose = () => {
-    setIsModalOpen(false);
-    setSelectedSpider(null);
-  };
-
-  const handleUserClick = (userId: string) => {
-    setSelectedUserId(userId);
-    setIsUserModalOpen(true);
-  };
-
-  const handleUserModalClose = () => {
-    setIsUserModalOpen(false);
-    setSelectedUserId(null);
-  };
-
-  const rarityColors = {
-    COMMON: "bg-rarity-common",
-    UNCOMMON: "bg-rarity-uncommon",
-    RARE: "bg-rarity-rare",
-    EPIC: "bg-rarity-epic",
-    LEGENDARY: "bg-rarity-legendary",
-  };
-
-  const getRankIcon = (rank: number) => {
-    if (rank === 1) return <Crown className="h-5 w-5 text-amber-500" />;
-    if (rank === 2) return <Trophy className="h-5 w-5 text-gray-400" />;
-    if (rank === 3) return <Medal className="h-5 w-5 text-amber-600" />;
-    if (rank <= 10) return <Award className="h-5 w-5 text-primary" />;
-    return <Star className="h-4 w-4 text-muted-foreground" />;
-  };
-
-  const getRankBadge = (rank: number) => {
-    if (rank === 1) return "1st";
-    if (rank === 2) return "2nd"; 
-    if (rank === 3) return "3rd";
-    return `${rank}th`;
-  };
+  const [activeTab, setActiveTab] = useState<"all-time" | "weekly">("all-time");
 
   const isMobile = useIsMobile();
 
@@ -384,339 +332,65 @@ const Leaderboard = () => {
   };
 
   const formatWeekLabel = (week: Week) => {
-    const start = new Date(week.start_date).toLocaleDateString();
-    const end = new Date(week.end_date).toLocaleDateString();
-    const isCurrent = week.id === currentWeekId;
-    return `Week ${week.week_number}${isCurrent ? ' (Current)' : ''} - ${start} to ${end}`;
+    if (week.id === currentWeekId) return "This week";
+    const d = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+    return `${d(week.start_date)} to ${d(week.end_date)}, ${new Date(week.end_date).getFullYear()}`;
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Loading user leaderboard...</p>
-        </div>
-      </div>
-    );
-  }
+  const rows = activeTab === "weekly" ? weeklyUserRankings : topUsers;
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
-      <PullToRefreshIndicator
-        pullDistance={pullDistance}
-        isRefreshing={isRefreshing}
-        progress={progress}
-        shouldTrigger={shouldTrigger}
-      />
+    <Page narrow>
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} progress={progress} shouldTrigger={shouldTrigger} />
       <Helmet>
-        <title>Global Leaderboard — Spider League</title>
-        <meta name="description" content="See the top-ranked Spider League trainers, ordered by Power Score and XP. Climb the global leaderboard with your best fighters." />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title>Leaderboard | Spider League</title>
+        <meta name="description" content="The top Spider League players, by the total Power of the spiders they've caught." />
         <link rel="canonical" href="https://www.spiderleague.app/leaderboard" />
-        <meta property="og:title" content="Spider League Leaderboard" />
-        <meta property="og:description" content="See the top-ranked Spider League trainers, ordered by Power Score and XP." />
+        <meta property="og:title" content="Spider League leaderboard" />
         <meta property="og:url" content="https://www.spiderleague.app/leaderboard" />
       </Helmet>
-      
-      <main className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 pb-safe">
-        <div className="flex items-center gap-2 mb-4 sm:mb-6">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/" className="text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="mr-1 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Back to Home</span>
-              <span className="sm:hidden">Home</span>
-            </Link>
-          </Button>
-          <span className="text-muted-foreground">/</span>
-          <span className="text-xs sm:text-sm font-medium">Leaderboard</span>
-        </div>
-        
-        <div className="flex items-center justify-center mb-6 sm:mb-8">
-          <div className="text-center">
-            <div className="flex justify-center mb-3 sm:mb-4">
-              <img 
-                src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" 
-                alt="Spider League Logo" 
-                className="h-12 sm:h-16 w-auto"
-              />
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2">Global Leaderboard</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">Top trainers ranked by total spider Power + spider XP</p>
-          </div>
-        </div>
+      <PageTitle title="Leaderboard">Players ranked by the total Power of every spider they've caught, plus experience.</PageTitle>
 
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "all-time" | "weekly")} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 sm:mb-8">
-            <TabsTrigger value="all-time" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm">
-              <Trophy className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">All-Time Rankings</span>
-              <span className="sm:hidden">All-Time</span>
-            </TabsTrigger>
-            <TabsTrigger value="weekly" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm">
-              <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Weekly Rankings</span>
-              <span className="sm:hidden">Weekly</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="all-time">
-            {renderUserLeaderboard(topUsers, "all-time")}
-          </TabsContent>
-
-          <TabsContent value="weekly">
-            <div className="space-y-6">
-              {weeks.length > 0 && (
-                 <div className="min-w-0">
-                   <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                     <h3 className="shrink-0 text-sm font-semibold sm:text-lg">Select Week:</h3>
-                    <Select value={selectedWeekId} onValueChange={setSelectedWeekId}>
-                       <SelectTrigger className="w-full min-w-0 sm:w-80">
-                        <SelectValue placeholder="Choose a week" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {weeks.map((week) => (
-                          <SelectItem key={week.id} value={week.id}>
-                            {formatWeekLabel(week)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
-              
-              {renderUserLeaderboard(weeklyUserRankings, "weekly")}
-            </div>
-          </TabsContent>
-        </Tabs>
-
-        <SpiderDetailsModal
-          spider={selectedSpider}
-          isOpen={isModalOpen}
-          onClose={handleModalClose}
-        />
-
-        <UserProfileModal
-          userId={selectedUserId}
-          isOpen={isUserModalOpen}
-          onClose={handleUserModalClose}
-        />
-      </main>
-    </div>
-  );
-
-  function renderUserLeaderboard(users: UserRanking[] | WeeklyUserRanking[], type: "all-time" | "weekly") {
-    if (loading) {
-      return (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mx-auto mb-4"></div>
-            <p>Loading {type === "weekly" ? "weekly" : "all-time"} user rankings...</p>
-          </div>
-        </div>
-      );
-    }
-
-    if (users.length === 0) {
-      return (
-        <Card className="text-center py-12">
-          <CardContent>
-            <Trophy className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">
-              {type === "weekly" ? "No Weekly Data" : "No Users Yet"}
-            </h3>
-            <p className="text-muted-foreground">
-              {type === "weekly" 
-                ? "No user rankings available for this week."
-                : "Be the first to upload spiders and claim the top spot!"
-              }
-            </p>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    return (
-      <div className="space-y-4">
-        {/* Top 3 Featured */}
-        {users.slice(0, 3).length > 0 && (
-          <div className="space-y-4 mb-8">
-            {users.slice(0, 3).map((user, index) => {
-              const rank = index + 1;
-              const userName = user.display_name || `User ${user.user_id.slice(0, 8)}`;
-              const isWeekly = type === "weekly";
-              const powerScore = isWeekly ? (user as WeeklyUserRanking).week_power_score : (user as UserRanking).total_power_score;
-              const experiencePoints = isWeekly ? (user as WeeklyUserRanking).experience_points : (user as UserRanking).experience_points;
-              const rankingScore = isWeekly ? (user as WeeklyUserRanking).ranking_score : (user as UserRanking).ranking_score;
-              const spiderCount = isWeekly ? (user as WeeklyUserRanking).week_spider_count : (user as UserRanking).spider_count;
-              const battleSpiders = isWeekly ? (user as WeeklyUserRanking).spiders_acquired_in_battle : 0;
-              
-              return (
-                <Card key={user.user_id} className={`${rank === 1 ? 'ring-2 ring-amber-500' : ''} hover:shadow-lg transition-all`}>
-                  <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 p-4 sm:p-6">
-                    <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                      {getRankIcon(rank)}
-                      <Badge variant="secondary" className="font-bold text-base sm:text-lg px-2 sm:px-3 py-1">
-                        {getRankBadge(rank)}
-                      </Badge>
-                    </div>
-                    
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden flex-shrink-0 bg-muted flex items-center justify-center">
-                      {user.avatar_url ? (
-                        <img 
-                          src={user.avatar_url} 
-                          alt={`${userName} avatar`}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="text-xl sm:text-2xl font-bold text-muted-foreground">
-                          {userName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="min-w-0 flex-1 w-full sm:w-auto">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <ClickableUsername 
-                          userId={user.user_id} 
-                          displayName={userName}
-                          variant="ghost"
-                          className="font-bold text-lg sm:text-xl hover:text-primary p-0 h-auto"
-                        />
-                        <Badge variant="outline" className="text-xs">
-                          {spiderCount} Spider{spiderCount !== 1 ? 's' : ''}
-                        </Badge>
-                        <Badge variant="outline" className="text-xs">
-                          XP {experiencePoints}
-                        </Badge>
-                        {isWeekly && battleSpiders > 0 && (
-                          <Badge variant="secondary" className="bg-red-500 text-white text-xs">
-                            +{battleSpiders}
-                          </Badge>
-                        )}
-                      </div>
-                      {user.top_spider && (
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <p className="text-xs sm:text-sm text-muted-foreground">Top Spider:</p>
-                          <button 
-                            onClick={() => handleSpiderClick({
-                              ...user.top_spider!,
-                              hit_points: 50, damage: 50, speed: 50, defense: 50, venom: 50, webcraft: 50,
-                              is_approved: true, owner_id: user.user_id, created_at: new Date().toISOString()
-                            })}
-                            className="text-xs sm:text-sm font-medium hover:text-primary transition-colors cursor-pointer underline decoration-dotted underline-offset-2 truncate max-w-[200px]"
-                          >
-                            {user.top_spider.nickname}
-                          </button>
-                          <Badge 
-                            variant="secondary" 
-                            className={`${rarityColors[user.top_spider.rarity]} text-white text-xs flex-shrink-0`}
-                          >
-                            {user.top_spider.rarity}
-                          </Badge>
-                        </div>
-                      )}
-                      <p className="text-xs sm:text-sm text-muted-foreground">Ranking uses Power</p>
-                    </div>
-                    
-                    <div className="text-right flex-shrink-0 w-full sm:w-auto sm:ml-4 border-t sm:border-t-0 pt-3 sm:pt-0">
-                      <div className="text-2xl sm:text-3xl font-bold">{rankingScore}</div>
-                      <div className="text-xs sm:text-sm text-muted-foreground">Power</div>
-                      <div className="text-xs text-muted-foreground">Power {powerScore}</div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Segmented label="Period" value={activeTab} onChange={setActiveTab} options={[{ value: "all-time", label: "All time" }, { value: "weekly", label: "By week" }]} />
+        {activeTab === "weekly" && weeks.length > 0 && (
+          <Select value={selectedWeekId} onValueChange={setSelectedWeekId}>
+            <SelectTrigger className="w-full sm:w-56" aria-label="Choose a week"><SelectValue placeholder="Choose a week" /></SelectTrigger>
+            <SelectContent>{weeks.map((w) => <SelectItem key={w.id} value={w.id}>{formatWeekLabel(w)}</SelectItem>)}</SelectContent>
+          </Select>
         )}
+      </div>
 
-        {/* Rest of the leaderboard */}
-        <div className="space-y-2">
-          {users.slice(3).map((user, index) => {
-            const rank = index + 4;
-            const userName = user.display_name || `User ${user.user_id.slice(0, 8)}`;
-            const isWeekly = type === "weekly";
-            const powerScore = isWeekly ? (user as WeeklyUserRanking).week_power_score : (user as UserRanking).total_power_score;
-            const experiencePoints = isWeekly ? (user as WeeklyUserRanking).experience_points : (user as UserRanking).experience_points;
-            const rankingScore = isWeekly ? (user as WeeklyUserRanking).ranking_score : (user as UserRanking).ranking_score;
-            const spiderCount = isWeekly ? (user as WeeklyUserRanking).week_spider_count : (user as UserRanking).spider_count;
-            const battleSpiders = isWeekly ? (user as WeeklyUserRanking).spiders_acquired_in_battle : 0;
-            
+      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {loading ? Array.from({ length: 8 }, (_, i) => <li key={i} className="h-[4.75rem] animate-pulse" />)
+          : rows.length === 0 ? <li className="p-8 text-center text-muted-foreground">{activeTab === "weekly" ? "Nobody has caught a spider this week yet." : "Nobody is on the board yet."}</li>
+          : rows.map((r, i) => {
+            const count = "spider_count" in r ? r.spider_count : (r as WeeklyUserRanking).week_spider_count;
+            const name = r.display_name || "A player";
+            const me = r.user_id === user?.id;
             return (
-              <Card key={user.user_id} className="hover:shadow-md transition-shadow">
-                <CardContent className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 sm:p-4">
-                  <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                    <div className="flex items-center gap-1 sm:gap-2 w-12 sm:w-16 flex-shrink-0">
-                      {getRankIcon(rank)}
-                      <span className="font-bold text-base sm:text-lg">#{rank}</span>
-                    </div>
-                    
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden flex-shrink-0 bg-muted flex items-center justify-center">
-                      {user.avatar_url ? (
-                        <img 
-                          src={user.avatar_url} 
-                          alt={`${userName} avatar`}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="text-base sm:text-lg font-bold text-muted-foreground">
-                          {userName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="min-w-0 flex-1">
-                       <div className="flex flex-wrap items-center gap-1 sm:gap-2 mb-1">
-                          <ClickableUsername 
-                            userId={user.user_id} 
-                            displayName={userName}
-                            variant="ghost"
-                            className="font-semibold text-sm sm:text-base truncate hover:text-primary p-0 h-auto max-w-[120px] sm:max-w-none"
-                          />
-                         <Badge variant="outline" className="text-xs flex-shrink-0">
-                           {spiderCount} Spider{spiderCount !== 1 ? 's' : ''}
-                         </Badge>
-                         <Badge variant="outline" className="text-xs flex-shrink-0">
-                           XP {experiencePoints}
-                         </Badge>
-                        {isWeekly && battleSpiders > 0 && (
-                          <Badge variant="secondary" className="bg-red-500 text-white text-xs flex-shrink-0">
-                            +{battleSpiders}
-                          </Badge>
-                        )}
-                      </div>
-                      {user.top_spider && (
-                        <button 
-                          onClick={() => handleSpiderClick({
-                            ...user.top_spider!,
-                            hit_points: 50, damage: 50, speed: 50, defense: 50, venom: 50, webcraft: 50,
-                            is_approved: true, owner_id: user.user_id, created_at: new Date().toISOString()
-                          })}
-                          className="text-xs text-muted-foreground truncate hover:text-primary transition-colors cursor-pointer underline decoration-dotted underline-offset-2 max-w-[200px] block"
-                        >
-                          Top: {user.top_spider.nickname} ({user.top_spider.power_score})
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <div className="text-right flex-shrink-0 w-full sm:w-auto sm:ml-4 border-t sm:border-t-0 pt-2 sm:pt-0">
-                    <div className="text-xl sm:text-2xl font-bold">{rankingScore}</div>
-                    <div className="text-xs text-muted-foreground">Power</div>
-                    <div className="text-xs text-muted-foreground">Power {powerScore}</div>
-                  </div>
-                </CardContent>
-              </Card>
+              <li key={r.user_id} className={cn("flex min-h-[4.75rem] items-center gap-3 px-3 py-3 sm:gap-4 sm:px-5", me && "bg-primary/10")}>
+                <span className={cn("font-score w-7 shrink-0 text-center text-xl font-bold", i === 0 ? "text-champion" : i < 3 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
+                <Link to={`/collection/${r.user_id}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg">
+                  {r.avatar_url ? <img src={r.avatar_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-muted-foreground">{name.charAt(0).toUpperCase()}</span>}
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold group-hover:underline">{name}{me && <span className="ml-2 text-sm font-normal text-primary">You</span>}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{count} spider{count === 1 ? "" : "s"}</span>
+                  </span>
+                </Link>
+                {r.top_spider && (
+                  <Link to={`/spiders/${r.top_spider.id}`} aria-label={`Strongest: ${r.top_spider.nickname}, ${r.top_spider.power_score} Power`} className="hidden shrink-0 items-center gap-2.5 rounded-lg p-1 text-right hover:bg-accent sm:flex">
+                    <span className="max-w-36"><span className="block truncate text-sm">{r.top_spider.nickname}</span><span className="font-score block text-sm text-muted-foreground">{r.top_spider.power_score}</span></span>
+                    <img src={r.top_spider.image_url} alt="" loading="lazy" className="h-11 w-11 rounded-lg object-cover" />
+                  </Link>
+                )}
+                <span className="font-score w-16 shrink-0 text-right text-xl font-bold sm:w-20 sm:text-2xl">{r.ranking_score.toLocaleString("en-US")}</span>
+              </li>
             );
           })}
-        </div>
-      </div>
-    );
-  }
+      </ol>
+    </Page>
+  );
 };
 
 export default Leaderboard;

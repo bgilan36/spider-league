@@ -1,93 +1,23 @@
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Star, Skull, HelpCircle } from "lucide-react";
+import { rarityMeta } from "@/lib/rarity";
+import { cn } from "@/lib/utils";
+import { splitSpecies } from "@/lib/species.js";
 import type { DexEntry } from "@/lib/spiderDex/useSpeciesProgress";
 
-interface Props {
-  entry: DexEntry;
-  onOpen?: () => void;
-}
-
-/**
- * One dex card. Renders a real photo + count + best power when caught,
- * or a silhouette + hint when uncaught.
- */
-export default function SpeciesCard({ entry, onOpen }: Props) {
-  const palette = entry.species?.silhouettePalette ?? ["#1a1a1a", "#3f3f46"];
-  const rarity = entry.species?.rarity ?? "uncommon";
-
+/** One dex spot: your best photo once caught, an outline and a hint until then. */
+export default function SpeciesCard({ entry, onOpen }: { entry: DexEntry; onOpen?: () => void }) {
+  const caught = entry.caught && entry.bestSpider;
+  const name = entry.species ? entry.commonName : splitSpecies(entry.commonName).common;
   return (
-    <Card
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen?.()}
-      className="relative overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      {/* Artwork tile */}
-      <div
-        className="relative aspect-square w-full overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${palette[0]} 0%, ${palette[1]} 100%)`,
-        }}
-      >
-        {entry.caught && entry.bestSpider ? (
-          <img
-            src={entry.bestSpider.image_url}
-            alt={entry.commonName}
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <SilhouetteArt />
-        )}
-
-        {/* Top-right rarity tag */}
-        <Badge
-          variant="secondary"
-          className="absolute top-1.5 right-1.5 text-[10px] capitalize backdrop-blur bg-black/40 text-white border-white/20"
-        >
-          {rarity}
-        </Badge>
-
-        {/* Count chip */}
-        {entry.caught && (
-          <span className="absolute top-1.5 left-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/55 text-white">
-            ×{entry.count}
-          </span>
-        )}
-
-        {/* Memorialized ribbon */}
-        {entry.caught && entry.retired && (
-          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-100">
-            <Skull className="h-3 w-3" /> Memorialized
-          </span>
-        )}
+    <button type="button" onClick={onOpen} className="group block min-w-0 self-start rounded-xl text-left">
+      <div className={cn("relative aspect-square overflow-hidden rounded-xl", caught ? "bg-secondary" : "border border-border")}>
+        {caught ? <img src={entry.bestSpider!.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" /> : <SilhouetteArt />}
+        {caught && entry.count > 1 && <span className="font-score absolute left-2 top-2 rounded-full bg-background/90 px-2.5 py-1 text-sm font-semibold leading-none">{entry.count} caught</span>}
       </div>
-
-      {/* Caption */}
-      <div className="p-2.5 space-y-0.5">
-        <div className="text-sm font-semibold leading-tight truncate">
-          {entry.caught ? entry.commonName : "???"}
-        </div>
-        {entry.species && (
-          <div className="text-[10px] italic text-muted-foreground truncate">
-            {entry.species.scientificName}
-          </div>
-        )}
-        {entry.caught ? (
-          <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Star className="h-3 w-3 text-yellow-500" />
-            Best <span className="font-semibold text-foreground">{entry.bestPower}</span>
-          </div>
-        ) : (
-          <div className="mt-1 flex items-start gap-1 text-[11px] text-muted-foreground leading-snug">
-            <HelpCircle className="h-3 w-3 mt-0.5 shrink-0" />
-            <span className="line-clamp-2">{entry.species?.hint ?? "Not yet documented."}</span>
-          </div>
-        )}
-      </div>
-    </Card>
+      <p className={cn("mt-2.5 text-sm font-semibold leading-snug group-hover:underline", !caught && "text-foreground/80")}>{name}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+        {caught ? <>Best <span className="font-score text-base font-semibold text-foreground">{entry.bestPower}</span></> : <><span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", rarityMeta(entry.species?.rarity).bg)} />{rarityMeta(entry.species?.rarity).label}</>}
+      </p>
+    </button>
   );
 }
 
@@ -97,9 +27,9 @@ function SilhouetteArt() {
     <svg
       aria-hidden
       viewBox="0 0 100 100"
-      className="absolute inset-0 h-full w-full opacity-65"
+      className="absolute inset-0 h-full w-full text-muted-foreground opacity-30"
     >
-      <g fill="#000">
+      <g fill="currentColor">
         <ellipse cx="50" cy="55" rx="14" ry="11" />
         <circle cx="50" cy="43" r="6" />
         {[-1, 1].map((side) =>
@@ -112,7 +42,7 @@ function SilhouetteArt() {
               <path
                 key={`${side}-${i}`}
                 d={`M50 ${baseY} Q ${50 + side * 18} ${baseY - angle} ${x2} ${y2}`}
-                stroke="#000"
+                stroke="currentColor"
                 strokeWidth="2.4"
                 strokeLinecap="round"
                 fill="none"

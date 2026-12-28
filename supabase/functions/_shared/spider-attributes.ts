@@ -15,6 +15,8 @@
  */
 import { SPECIES_TRAITS } from "./species-traits.ts";
 
+const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+
 export interface Attributes {
   hit_points: number;
   damage: number;
@@ -209,10 +211,10 @@ export function resolveTraits(label: string, familyHint?: string | null): Resolv
   const genus = cap(first);
   const family = Object.keys(FAMILY_TRAITS).find((k) => new RegExp(`\\b${k}\\b`, "i").test(text));
 
-  const genusRow = Object.hasOwn(GENUS_TRAITS, genus) ? GENUS_TRAITS[genus] : null;
+  const genusRow = has(GENUS_TRAITS, genus) ? GENUS_TRAITS[genus] : null;
   const speciesKey = `${genus} ${second.toLowerCase()}`;
-  const row = Object.hasOwn(SPECIES_TRAITS, speciesKey) ? SPECIES_TRAITS[speciesKey] : null;
-  const fam = genusRow?.family ?? row?.[2] ?? family ?? (familyHint && Object.hasOwn(FAMILY_TRAITS, familyHint) ? familyHint : null);
+  const row = has(SPECIES_TRAITS, speciesKey) ? SPECIES_TRAITS[speciesKey] : null;
+  const fam = genusRow?.family ?? row?.[2] ?? family ?? (familyHint && has(FAMILY_TRAITS, familyHint) ? familyHint : null);
 
   if (row || genusRow) {
     const base = FAMILY_TRAITS[fam ?? ""] ?? UNKNOWN;

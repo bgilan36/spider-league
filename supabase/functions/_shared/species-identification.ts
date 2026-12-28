@@ -5,6 +5,8 @@
  */
 import { FAMILY_TRAITS } from "./spider-attributes.ts";
 
+const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+
 export type Rank = "species" | "genus" | "family";
 export interface Candidate {
   scientificName: string;
@@ -158,7 +160,7 @@ export function speciesLabel(c: Pick<Candidate, "scientificName" | "commonName">
 }
 
 export function knownFamily(family: string): boolean {
-  return Object.hasOwn(FAMILY_TRAITS, family);
+  return has(FAMILY_TRAITS, family);
 }
 
 export function formatLocation(location?: { latitude?: number; longitude?: number; name?: string } | null): string {
