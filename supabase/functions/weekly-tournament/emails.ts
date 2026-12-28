@@ -224,7 +224,7 @@ export async function activeUserIds(db: DB, now = new Date()): Promise<string[]>
   const collect = async (table: string, col: string) => {
     for (let from = 0; from < 100000; from += 1000) {
       let q = db.from(table).select(col).gte("created_at", cutoff).not(col, "is", null);
-      if (table === "spiders") q = q.neq("species", TOURNAMENT.STARTER_SPECIES);
+      if (table === "spiders") q = q.not("image_url", "like", STARTER_IMAGE_PATTERN);
       const { data, error } = await q.order("created_at").range(from, from + 999);
       if (error) throw error;
       for (const r of (data ?? []) as any[]) active.add(r[col]);
