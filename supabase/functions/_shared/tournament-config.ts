@@ -63,9 +63,11 @@ export const TOURNAMENT = {
 /** Weekday sparring: small, capped gains between Cups. Used by the spar function and the app. */
 export const SPARRING = {
   PER_DAY: 3,
-  /** Each attribute that wins you a round goes up by this much, if you win the match. */
+  /** A win raises this many attributes by 1: the ones that did the most work in the fight. */
+  GAINS_PER_WIN: 2,
+  /** For matches played by pages opened before the dice fights shipped. */
   GAIN_PER_ROUND_WON: 1,
-  /** Extra point on the deciding attribute for beating a clearly stronger spider. */
+  /** Extra point on the hardest-working attribute for beating a clearly stronger spider. */
   TOUGH_BONUS: 1,
   TOUGH_RATIO: 1.08,
   MAX_GAIN_PER_WEEK: 6,

@@ -217,7 +217,18 @@ All colors MUST be HSL.
   }
   /* Quick at the start, then slower, so it's still being spun if a check runs long. */
   .spinning-web .spiral { animation: spin-thread 16s cubic-bezier(0.2, 0.55, 0.45, 1) 1.2s forwards; }
+  .spinning-web.quick .spiral { animation: spin-thread 0.7s ease-out 0.1s forwards; }
   @keyframes spin-thread { to { stroke-dashoffset: 0; } }
+
+  /* Sparring */
+  .d20-tumble { animation: d20-tumble 0.45s linear infinite; }
+  .d20-land { animation: d20-land 0.32s cubic-bezier(0.2, 1.5, 0.5, 1); }
+  .spar-hit { animation: spar-hit 0.34s ease-out; }
+  .spar-float { animation: spar-float 1.2s ease-out forwards; }
+  @keyframes d20-tumble { from { transform: rotate(0) scale(0.92); } 50% { transform: rotate(180deg) scale(1.04); } to { transform: rotate(360deg) scale(0.92); } }
+  @keyframes d20-land { from { transform: scale(1.35) rotate(-24deg); } to { transform: none; } }
+  @keyframes spar-hit { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+  @keyframes spar-float { 0% { opacity: 0; transform: translateY(14px) scale(0.8); } 18% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
