@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Page, PageTitle } from "@/components/ui/page";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -247,45 +248,20 @@ const Roadmap = () => {
         <link rel="canonical" href={`${window.location.origin}/roadmap`} />
       </Helmet>
       
-      <main className="container mx-auto px-6 py-8">
-        <div className="flex items-center gap-2 mb-6">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/" className="text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="mr-1 h-4 w-4" />
-              Back to Home
-            </Link>
-          </Button>
-          <span className="text-muted-foreground">/</span>
-          <span className="text-sm font-medium">Roadmap</span>
-        </div>
-        
-        <div className="flex items-center justify-between mb-8">
-          <div className="text-center flex-1">
-            <div className="flex justify-center mb-4">
-              <img 
-                src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" 
-                alt="Spider League Logo" 
-                className="h-12 w-auto"
-              />
-            </div>
-            <h1 className="text-4xl font-bold mb-2">Development Roadmap</h1>
-            <p className="text-muted-foreground">Track our progress, upvote features you want, and submit your ideas</p>
-          </div>
-        </div>
-
-        <div className="flex justify-end mb-6">
+      <Page>
+        <PageTitle title="Roadmap" action={
           <Dialog open={isSubmissionOpen} onOpenChange={setIsSubmissionOpen}>
             <DialogTrigger asChild>
               <Button className="flex items-center gap-2">
                 <Plus className="h-4 w-4" />
-                Submit Feature Idea
+                Suggest something
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] w-[95vw] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Submit Feature Idea</DialogTitle>
+                <DialogTitle>Suggest something</DialogTitle>
                 <DialogDescription>
-                  Share your ideas to help improve Spider League. We review all submissions!
+                  Every suggestion gets read.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -332,8 +308,7 @@ const Roadmap = () => {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-
+        }>What's coming next. Vote for what you want most, or suggest something.</PageTitle>
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin" />
@@ -420,7 +395,7 @@ const Roadmap = () => {
             </CardContent>
           </Card>
         </div>
-      </main>
+      </Page>
     </div>
   );
 };

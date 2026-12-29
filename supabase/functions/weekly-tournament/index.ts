@@ -61,10 +61,8 @@ async function resetTest(admin: ReturnType<typeof db>) {
   return testWeekId(real.id);
 }
 
-const unsubPage = (msg: string) => new Response(
-  `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spider League</title><body style="font-family:system-ui;background:#0b0f14;color:#e8eef5;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center"><div><div style="font-size:40px">🕷️</div><h1 style="font-size:22px">${msg}</h1><p style="color:#9aa5b1">You can turn emails back on any time in Settings.</p><a href="${TOURNAMENT.SITE_URL}" style="color:#7dd3a8">Back to Spider League</a></div></body>`,
-  { headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8" } },
-);
+/** Supabase shows HTML from functions as plain text, so the confirmation lives on the site. */
+const unsubPage = (off: string) => new Response(null, { status: 302, headers: { ...corsHeaders, Location: `${TOURNAMENT.SITE_URL}/email?off=${off}` } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -75,10 +73,11 @@ Deno.serve(async (req) => {
   if (url.searchParams.get("action") === "unsubscribe") {
     const token = url.searchParams.get("token") ?? "";
     const kind = url.searchParams.get("kind") ?? "all";
-    if (!/^[0-9a-f-]{36}$/i.test(token) || !["weekly_results", "friday_nudge", "all"].includes(kind)) return unsubPage("That link isn't valid.");
+    if (!/^[0-9a-f-]{36}$/i.test(token) || !["weekly_results", "friday_nudge", "all"].includes(kind)) return unsubPage("invalid");
     const { data } = await admin.rpc("unsubscribe_email", { p_token: token, p_kind: kind });
-    if (!data?.ok) return unsubPage("We couldn't find that subscription.");
-    return unsubPage(kind === "weekly_results" ? "You're unsubscribed from weekly results." : kind === "friday_nudge" ? "Friday reminders are off." : "You're unsubscribed from all Spider League emails.");
+    if (!data?.ok) return unsubPage("invalid");
+    // Mail apps unsubscribe with a POST and only want a success code.
+    return req.method === "POST" ? json({ ok: true }) : unsubPage(kind);
   }
 
   try {
@@ -163,6 +162,7 @@ Deno.serve(async (req) => {
         }
         if (action.startsWith("preview")) {
           const m = await previewTest(admin, kind, week, adminId);
+          if (!m) return json({ error: "No Cup ran that week, so there is no results email." }, 400);
           return json({ ok: true, week: week.id, subject: m.subject, html: m.html });
         }
         try {

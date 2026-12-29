@@ -164,7 +164,8 @@ function describe(c: Candidate, seed: string, rank: number) {
 }
 
 function buildPayload(verdict: Verdict, readers: string[], seed: string, nickname: string) {
-  const candidates = verdict.candidates.map((c, i) => describe(c, seed, i + 1));
+  // Long shots aren't offered as alternatives, so nobody can pick a stronger spider the photo doesn't support.
+  const candidates = verdict.candidates.filter((c, i) => i === 0 || c.confidence >= 20).map((c, i) => describe(c, seed, i + 1));
   const top = candidates[0];
   const sure = verdict.agreement === "both" ? verdict.confidence + 5 : verdict.confidence;
   return {
