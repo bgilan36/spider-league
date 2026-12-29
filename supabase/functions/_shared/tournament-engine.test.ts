@@ -60,7 +60,9 @@ Deno.test("simulation is deterministic and best of 3", () => {
   for (const m of r1.matches) {
     assert(m.rounds.length >= 2 && m.rounds.length <= 3);
     assertEquals(Math.max(...m.score), 2);
-    assertEquals(new Set(m.rounds.map((r) => r.attribute)).size, m.rounds.length);
+    // Every bout ends with exactly one spider at zero HP, and the last bout's winner takes the match.
+    for (const r of m.rounds as any[]) { assertEquals((r.hp[0] === 0) !== (r.hp[1] === 0), true); assertEquals(r.winner, r.hp[1] === 0 ? "a" : "b"); }
+    assertEquals(m.winner, (m.rounds.at(-1) as any).winner === "a" ? m.a : m.b);
   }
 });
 

@@ -48,7 +48,7 @@ export const HowItWorksModal = () => (
       </div>
       <div>
         <h3 className="font-semibold">How a Cup match is decided</h3>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Best of three. Each round picks one attribute at random. The stronger spider is favored, but upsets happen.</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Best of three dice fights, under the sparring rules, with the spiders fighting on their own. The stronger one is favored, but dice are dice. Tap any match afterward to see every roll and why it was won.</p>
       </div>
     </DialogContent>
   </Dialog>
