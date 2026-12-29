@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { combineReadings, formatLocation, parseReading, speciesLabel, type Reading } from "./species-identification.ts";
-import { chooseReaders, buildRequest } from "./vision.ts";
+import { chooseReaders, buildRequest, settleWithGrace } from "./vision.ts";
 
 const cand = (scientificName: string, family: string, confidence: number, rank = "species", commonName = "x") =>
   ({ scientificName, commonName, genus: scientificName.split(" ")[0], family, rank, confidence, evidence: "marks" });
@@ -66,4 +66,20 @@ Deno.test("readers: own keys first, two different models each time", () => {
 Deno.test("location is rounded and never invented", () => {
   assertEquals(formatLocation({ latitude: 40.7612, longitude: -111.8910, name: "Salt Lake City" }), "approx coords 40.8, -111.9, Salt Lake City");
   assert(formatLocation(null).startsWith("Unknown"));
+});
+
+Deno.test("a slow second model can't hold up the answer", async () => {
+  const wait = (ms: number, v: string) => new Promise<string>((r) => setTimeout(() => r(v), ms));
+  const t = Date.now();
+  const slow = wait(600, "late");
+  const [a, b] = await settleWithGrace([slow, wait(10, "quick")], 60);
+  assertEquals(Date.now() - t < 400, true);
+  assertEquals(a.status, "rejected");
+  assertEquals(b.status === "fulfilled" && b.value, "quick");
+  const both = await settleWithGrace([wait(30, "x"), wait(10, "y")], 200);
+  assertEquals(both.map((r) => r.status), ["fulfilled", "fulfilled"]);
+  // A failure doesn't start the clock: the other model still gets its full time.
+  const [bad, ok] = await settleWithGrace([Promise.reject(new Error("no")), wait(80, "z")], 5);
+  assertEquals([bad.status, ok.status], ["rejected", "fulfilled"]);
+  await slow;
 });

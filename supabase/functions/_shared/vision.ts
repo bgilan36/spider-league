@@ -85,8 +85,8 @@ const ENDPOINT = {
 export function buildRequest(reader: Reader, image: string, context: string, hint?: string) {
   const body: Record<string, unknown> = {
     model: reader.model,
-    // Carbon thinks longer than the others at the same setting, and a player is waiting.
-    reasoning_effort: reader.model === MODELS.google ? "medium" : "high",
+    // Carbon thinks far longer than the others at the same setting (over a minute at medium), and a player is waiting.
+    reasoning_effort: reader.model === MODELS.google ? "low" : "high",
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: [
@@ -140,4 +140,23 @@ export async function readPhoto(reader: Reader, key: string, image: string, cont
   const data = await res.json().catch(() => null);
   const out = data?.choices?.[0]?.message?.content;
   return typeof out === "string" ? out : "";
+}
+
+/**
+ * Waits for every reader, but once one has answered the rest get only `graceMs` more,
+ * so one slow model can't keep a player waiting. Results stay in the readers' order.
+ */
+export async function settleWithGrace<T>(jobs: Promise<T>[], graceMs: number): Promise<PromiseSettledResult<T>[]> {
+  const out: PromiseSettledResult<T>[] = jobs.map(() => ({ status: "rejected", reason: new VisionError("timeout", "Too slow to wait for") }));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await new Promise<void>((done) => {
+    let open = jobs.length;
+    if (!open) return done();
+    jobs.forEach((job, i) => job.then(
+      (value) => { out[i] = { status: "fulfilled", value }; timer ??= setTimeout(done, graceMs); },
+      (reason) => { out[i] = { status: "rejected", reason }; },
+    ).finally(() => { if (--open === 0) done(); }));
+  });
+  clearTimeout(timer);
+  return [...out];
 }
