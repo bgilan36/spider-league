@@ -8,8 +8,8 @@
 export interface Reader { id: string; provider: "google" | "openai" | "lovable"; model: string; }
 
 export const MODELS = {
-  /** Google's flagship. */
-  google: "gemini-4-argon",
+  /** Google's strongest model. Needs billing on the Google project; without it only googleSecond answers. */
+  google: "gemini-4-carbon",
   /** Best exact-species score in the largest public spider photo benchmark we found (Sept 2026). */
   googleSecond: "gemini-3.8-flash",
   openai: "gpt-6-astra",
@@ -85,7 +85,8 @@ const ENDPOINT = {
 export function buildRequest(reader: Reader, image: string, context: string, hint?: string) {
   const body: Record<string, unknown> = {
     model: reader.model,
-    reasoning_effort: "high",
+    // Carbon thinks longer than the others at the same setting, and a player is waiting.
+    reasoning_effort: reader.model === MODELS.google ? "medium" : "high",
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: [
@@ -95,7 +96,7 @@ export function buildRequest(reader: Reader, image: string, context: string, hin
     ],
     response_format: { type: "json_schema", json_schema: { name: "spider_reading", strict: true, schema: READING_SCHEMA } },
   };
-  body[reader.provider === "openai" ? "max_completion_tokens" : "max_tokens"] = 12_000;
+  body[reader.provider === "openai" ? "max_completion_tokens" : "max_tokens"] = 20_000;
   return body;
 }
 
