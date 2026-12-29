@@ -137,7 +137,7 @@ export default function MapCanvas({ everything, sightings, selected, api, onPick
           you = new Marker({ element: el }).setLngLat([at.longitude, at.latitude]).addTo(map);
         }
         away(true);
-        fit(at ? [...spiders, at] : spiders, 10);
+        fit(at ? [...spiders, at] : spiders, 11.5);
       },
       zoom: (by) => { away(true); map.easeTo({ zoom: Math.max(1, Math.min(12, map.getZoom() + by)), duration: calm ? 0 : 300 }); },
     };
