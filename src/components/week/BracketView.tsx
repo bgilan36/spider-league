@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Check } from "lucide-react";
 import { TOURNAMENT, roundLabels, type Bracket, type Match } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
+import MatchRecap from "@/components/week/MatchRecap";
 
 interface Props {
   bracket: Bracket;
@@ -13,8 +13,6 @@ interface Props {
   playback?: boolean;
   onFinished?: () => void;
 }
-
-const NAMES: Record<string, string> = { hit_points: "HP", damage: "Damage", speed: "Speed", defense: "Defense", venom: "Venom", webcraft: "Webcraft" };
 
 export default function BracketView({ bracket, matches, myUserId, playback = true, onFinished }: Props) {
   const totalRounds = Math.log2(bracket.size);
@@ -68,6 +66,7 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
                 <>
                   {p.image_url ? <img src={p.image_url} alt="" loading="lazy" className={cn("h-10 w-10 shrink-0 rounded-lg object-cover", lost && "opacity-40")} /> : <span className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />}
                   <span className={cn("min-w-0 flex-1 truncate", won && "font-semibold", lost && "text-muted-foreground")}>{p.name}</span>
+                  {revealed && !isBye && <span className={cn("font-score text-lg font-bold", won ? "text-foreground" : "text-muted-foreground")}>{m.rounds.filter((r) => r.winner === (i === 0 ? "a" : "b")).length}</span>}
                   {won && <Check className="h-4 w-4 shrink-0 text-success" aria-label="Won" />}
                 </>
               )}
@@ -106,6 +105,8 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
         </div>
       </div>
 
+      {!playing && <p className="text-sm text-muted-foreground">Tap any match to see how it went and why.</p>}
+
       {focusFrom > 1 && (
         <Button variant="ghost" size="sm" className="w-full" onClick={() => setFull((f) => !f)}>
           {full ? "Show highlights only" : "View full bracket"}
@@ -119,34 +120,10 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
         </button>
       )}
 
-      <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent>
-          {open && (() => {
-            const a = open.spider_a_id ? byId.get(open.spider_a_id) : undefined;
-            const b = open.spider_b_id ? byId.get(open.spider_b_id) : undefined;
-            return (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="font-display text-xl font-bold">{a?.name} vs {b?.name}</DialogTitle>
-                  <DialogDescription>{labels[open.round_number - 1]}, best of three</DialogDescription>
-                </DialogHeader>
-                {open.round_number <= shown ? (
-                  <div className="space-y-2">
-                    {open.rounds.map((r, i) => (
-                      <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg bg-secondary/60 px-3 py-2.5 text-sm">
-                          <span className={cn("truncate", r.winner === "a" ? "font-semibold" : "text-muted-foreground")}>{a?.name}</span>
-                          <span className="text-center"><span className="block text-xs text-muted-foreground">{NAMES[r.attribute] ?? r.attribute}</span><span className="font-score text-base font-semibold">{Math.round(r.a_value)} to {Math.round(r.b_value)}</span></span>
-                          <span className={cn("truncate text-right", r.winner === "b" ? "font-semibold" : "text-muted-foreground")}>{b?.name}</span>
-                        </div>
-                    ))}
-                    {open.commentary && <p className="pt-1 text-sm text-muted-foreground">{open.commentary}</p>}
-                  </div>
-                ) : <p className="text-sm text-muted-foreground">This match hasn't been played yet.</p>}
-              </>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
+      {open && (() => {
+        const a = byId.get(open.spider_a_id ?? ""), b = byId.get(open.spider_b_id ?? "");
+        return a && b ? <MatchRecap match={open} a={a} b={b} stage={labels[open.round_number - 1]} played={open.round_number <= shown} onClose={() => setOpen(null)} /> : null;
+      })()}
     </div>
   );
 }

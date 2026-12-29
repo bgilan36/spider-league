@@ -3,8 +3,17 @@ import confetti from 'canvas-confetti';
 
 type ConfettiType = 'victory' | 'badge' | 'milestone' | 'streak';
 
+/** While something needs reading, such as a match recap, confetti is cleared and held back. */
+let held = 0;
+export const holdConfetti = () => {
+  held++;
+  confetti.reset();
+  return () => { held--; };
+};
+
 export const useConfetti = () => {
   const fireConfetti = useCallback((type: ConfettiType = 'victory') => {
+    if (held) return;
     const defaults = {
       origin: { y: 0.6 },
       zIndex: 9999,
@@ -17,6 +26,7 @@ export const useConfetti = () => {
         const end = Date.now() + duration;
 
         const frame = () => {
+          if (held) return;
           confetti({
             ...defaults,
             particleCount: 3,

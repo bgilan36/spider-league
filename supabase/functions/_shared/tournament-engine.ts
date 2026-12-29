@@ -1,4 +1,5 @@
 // Pure, deterministic weekly tournament engine. No I/O here — tested in tournament-engine.test.ts.
+import { playMatch, whyItWon, type Bout } from "./cup-fight.ts";
 import { STAT_KEYS, STAT_LABELS, TOURNAMENT, WILD_SPECIES, type StatKey } from "./tournament-config.ts";
 
 export type Stats = Record<StatKey, number>;
@@ -34,7 +35,8 @@ export interface MatchResult {
   b: string | null;
   winner: string;
   is_upset: boolean;
-  rounds: RoundResult[];
+  /** The bouts of the match. Weeks before the dice fights stored attribute comparisons here instead. */
+  rounds: (Bout | RoundResult)[];
   score: [number, number];
   commentary: string;
 }
@@ -284,6 +286,7 @@ export function roundWinProbability(a: number, b: number): number {
   return ak / (ak + bk);
 }
 
+/** The attribute comparison the Cup used before the dice fights. Only old sparring pages still ask for it. */
 export function simulateMatch(a: Participant, b: Participant, n: Normalizer, rngSeed: string) {
   const rng = makeRng(rngSeed);
   const pool = [...STAT_KEYS] as StatKey[];
@@ -305,10 +308,10 @@ export function simulateMatch(a: Participant, b: Participant, n: Normalizer, rng
 }
 
 const TEMPLATES = [
-  "{W}'s {attr} took round {r} to finish off {L} {s}.",
+  "{W}'s {attr} took bout {r} to finish off {L} {s}.",
   "{W} leaned on {attr} and closed out {L} {s}.",
   "{attr} decided it: {W} over {L}, {s}.",
-  "{L} had no answer for {W}'s {attr} in round {r} — {s}.",
+  "{L} had no answer for {W}'s {attr} in bout {r}, {s}.",
 ];
 const SWEEP_TEMPLATES = [
   "{W} swept {L} {s}, sealed with {attr}.",
@@ -319,7 +322,7 @@ const UPSET_TEMPLATES = [
   "Nobody saw it coming — {W} stunned {L} {s} with {attr}.",
 ];
 
-export function commentaryFor(winner: Participant, loser: Participant, rounds: RoundResult[], score: [number, number], upset: boolean, seed: string): string {
+export function commentaryFor(winner: Participant, loser: Participant, rounds: Pick<RoundResult, "attribute">[], score: [number, number], upset: boolean, seed: string): string {
   const rng = makeRng(`c:${seed}`);
   const last = rounds[rounds.length - 1];
   const s = `${Math.max(...score)}–${Math.min(...score)}`;
@@ -342,7 +345,6 @@ export interface BracketResult {
 export function simulateBracket(participants: Participant[], size: number, seedKey: string, avoidSameOwner: boolean): BracketResult {
   const slots = layoutBracket(participants, size, avoidSameOwner);
   const seeded = slots.filter(Boolean) as Participant[];
-  const n = buildNormalizer(seeded);
   const matches: MatchResult[] = [];
   let current = slots;
   let round = 1;
@@ -358,13 +360,13 @@ export function simulateBracket(participants: Participant[], size: number, seedK
         continue;
       }
       const key = `${seedKey}:r${round}s${slot}`;
-      const sim = simulateMatch(a, b, n, key);
-      const w = sim.winner, l = w === a ? b : a;
+      const sim = playMatch(a.stats, b.stats, makeRng(key), TOURNAMENT.ROUNDS_TO_WIN);
+      const w = sim.score[0] > sim.score[1] ? a : b, l = w === a ? b : a;
       const upset = (w.seed ?? 0) > (l.seed ?? 0);
       matches.push({
         round_number: round, slot, a: a.id, b: b.id, winner: w.id, is_upset: upset,
-        rounds: sim.rounds, score: sim.score,
-        commentary: commentaryFor(w, l, sim.rounds, sim.score, upset, key),
+        rounds: sim.bouts, score: sim.score,
+        commentary: commentaryFor(w, l, sim.bouts, sim.score, upset, key),
       });
       next.push(w);
     }
@@ -381,6 +383,14 @@ export function simulateBracket(participants: Participant[], size: number, seedK
     if (g > gap) { gap = g; upset = m; }
   }
   return { participants: seeded, matches, champion, upset, size };
+}
+
+/** The final in a few sentences, straight from the rolls. */
+export function recapOfFinal(result: BracketResult): string | null {
+  const final = result.matches[result.matches.length - 1];
+  if (!final?.b || !("log" in (final.rounds[0] ?? {}))) return null;
+  const by = new Map(result.participants.map((p) => [p.id, p]));
+  return [final.commentary, ...whyItWon(by.get(final.a!)!, by.get(final.b)!, final.rounds as Bout[]).slice(0, 2)].join(" ");
 }
 
 /** How many rounds each participant won through (0 = lost first match). */

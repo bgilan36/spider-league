@@ -3,6 +3,7 @@ export {
   TOURNAMENT, SPARRING, STAT_KEYS, STAT_LABELS, STARTER_IMAGE_PATTERN, isStarterSpider, roundName,
 } from "../../supabase/functions/_shared/tournament-config.ts";
 export type { StatKey } from "../../supabase/functions/_shared/tournament-config.ts";
+import type { Bout } from "../../supabase/functions/_shared/cup-fight.ts";
 import { TOURNAMENT } from "../../supabase/functions/_shared/tournament-config.ts";
 
 export interface GameWeek {
@@ -53,7 +54,8 @@ export interface Match {
   spider_b_id: string | null;
   winner_id: string | null;
   is_upset: boolean;
-  rounds: { attribute: string; a_value: number; b_value: number; winner: "a" | "b" }[];
+  /** Dice-fight bouts, or attribute comparisons for weeks before those began. */
+  rounds: ({ attribute: string; a_value: number; b_value: number; winner: "a" | "b" } & Partial<Pick<Bout, "first" | "max" | "hp" | "turns" | "log">>)[];
   commentary: string | null;
 }
 
