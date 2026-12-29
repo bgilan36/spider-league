@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { cluesFrom, combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
 import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
+import { comparisonRow, inBackground, lookQuietly, outsideUS } from "../_shared/quiet-look.ts";
 import { chooseReaders, readPhoto, settleByCutoff, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
 
@@ -248,7 +249,19 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
     const month = new Date(existing?.created_at ?? Date.now()).toLocaleString("en-US", { month: "long", timeZone: "America/Los_Angeles" });
     const context = `Identify the spider in this photo.\nWhere: ${formatLocation(existing ? { latitude: existing.latitude, longitude: existing.longitude, name: existing.location_name } : location)}\nMonth: ${month}`;
 
+    // Our own identifier sees the same photo in the background. Its answer is kept for comparison and never shown.
+    const service = admin ?? createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const quiet = lookQuietly(service, photo);
+    const started = Date.now();
     const { verdict, readers } = await identify(photo, context, speciesMin, tell);
+    const answerMs = Date.now() - started;
+    inBackground(quiet.then(async (look) => {
+      if (!look) return;
+      const row = comparisonRow(verdict, readers, answerMs, look, outsideUS(existing ?? location));
+      const { error } = await service.from("species_model_comparisons").insert({ ...row, user_id: userId, source: existing ? "recheck" : "upload" });
+      if (error) console.warn("Quiet look not saved:", error.message);
+      else console.log("Quiet look", { ok: row.bioclip_ok, error: row.bioclip_error, ms: row.bioclip_ms, picked: row.picked, p: row.picked_p, same: [row.same_species, row.same_genus, row.same_family] });
+    }));
     console.log("Identification", { outcome: verdict.outcome, level: verdict.level, name: verdict.scientificName, confidence: verdict.confidence, agreement: verdict.agreement, readers });
     if (verdict.outcome === "not_spider") {
       return json({ error: "We couldn't see a spider in this photo. Try a clearer shot with the spider filling more of the frame.", isSpider: false, code: "NOT_A_SPIDER" }, 422);
