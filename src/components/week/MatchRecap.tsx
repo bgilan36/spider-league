@@ -13,7 +13,7 @@ function Face({ p, won }: { p: Participant; won: boolean }) {
   return (
     <div className="min-w-0 text-center">
       {p.image_url ? <img src={p.image_url} alt="" className={cn("mx-auto aspect-square w-full max-w-36 rounded-xl object-cover", !won && "opacity-45")} /> : <span className="mx-auto block aspect-square w-full max-w-36 rounded-xl bg-secondary" />}
-      <p className={cn("mt-2 break-words font-semibold leading-snug", !won && "text-muted-foreground")}>{p.name}</p>
+      <p className={cn("mt-2 -mx-2 break-words text-sm font-semibold leading-snug sm:mx-0 sm:text-base", !won && "text-muted-foreground")}>{p.name}</p>
       <p className="truncate text-sm text-muted-foreground">{p.owner_name ?? "Wild"}</p>
     </div>
   );
@@ -89,7 +89,7 @@ export default function MatchRecap({ match, a, b, stage, played, onClose }: { ma
           <DialogDescription>{stage}, best of three</DialogDescription>
         </div>
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
           <Face p={a} won={!played || aWon} />
           <p className="font-score pb-12 text-5xl font-extrabold leading-none">{played ? `${score[0]}–${score[1]}` : "vs"}</p>
           <Face p={b} won={!played || !aWon} />

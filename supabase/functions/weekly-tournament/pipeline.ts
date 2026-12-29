@@ -119,8 +119,7 @@ async function writeRecap(result: BracketResult, label: string): Promise<string 
   const by = new Map(result.participants.map((p) => [p.id, p]));
   const a = by.get(final.a!)!, b = by.get(final.b)!;
   const w = by.get(final.winner)!;
-  const facts = [`Best of three dice fights to zero HP, ${final.score[0]}–${final.score[1]}.`, ...whyItWon(a, b, final.rounds as Bout[])].join("
-");
+  const facts = [`Best of three dice fights to zero HP, ${final.score[0]}–${final.score[1]}.`, ...whyItWon(a, b, final.rounds as Bout[])].join("\n");
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
