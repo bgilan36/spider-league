@@ -66,7 +66,8 @@ Rules:
 - Any species in the world is allowed. Use currently accepted scientific names and the family in current use.
 - Give 1 to 3 candidates, best first. Add an alternative only if it is a real possibility.
 - confidence (0-100) is your honest chance that the candidate is right at the rank you gave.
-- evidence: one short plain sentence naming the visible features that support it.
+- commonName: the everyday name, singular, like "Wolf spider".
+- evidence: one short sentence naming the visible features that support it, in words a curious child knows. Say "front body" and "fangs", not "cephalothorax" and "chelicerae".
 - Location and season are weak evidence. They can break a tie. They never override what you see.
 - Do not call a brown spider a recluse, or a dark shiny one a widow, without the diagnostic features in view. Say genus or family instead.
 - Blurry, distant, dead or young spiders still count as spiders. Harvestmen, ticks, mites and insects do not: set isSpider false and leave candidates empty.
