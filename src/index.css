@@ -211,10 +211,19 @@ All colors MUST be HSL.
     }
   }
 
+  .spinning-web path {
+    fill: none; stroke: hsl(0 0% 100% / 0.8); stroke-width: 0.36; stroke-linecap: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; animation: spin-thread 0.5s ease-out forwards;
+  }
+  /* Quick at the start, then slower, so it's still being spun if a check runs long. */
+  .spinning-web .spiral { animation: spin-thread 16s cubic-bezier(0.2, 0.55, 0.45, 1) 1.2s forwards; }
+  @keyframes spin-thread { to { stroke-dashoffset: 0; } }
+
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }

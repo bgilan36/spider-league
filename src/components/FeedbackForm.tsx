@@ -37,7 +37,7 @@ export default function FeedbackForm() {
       if (!data?.ok) throw new Error(data?.error ?? "Couldn't send feedback. Please retry.");
       setMessage("");
       submission.current = null;
-      setStatus("Sent to Brian. Thank you.");
+      setStatus("Sent. Thank you.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn't send feedback. Please retry.");
     } finally {
@@ -49,7 +49,7 @@ export default function FeedbackForm() {
   if (!open && !status) {
     return (
       <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-8">
-        <p className="text-muted-foreground">Something missing or not working? It goes straight to Brian, who makes the league.</p>
+        <p className="text-muted-foreground">Something missing or not working?</p>
         <Button variant="outline" onClick={() => setOpen(true)}>Send feedback</Button>
       </section>
     );

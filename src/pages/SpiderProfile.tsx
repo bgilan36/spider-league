@@ -2,7 +2,7 @@ import * as React from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Crown, Loader2 } from "lucide-react";
+import { Crown, Loader2, Swords } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import SpiderPhoto from "@/components/visual/SpiderPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar, { type StatKey } from "@/components/visual/StatBar";
 import PowerLabel from "@/components/visual/PowerLabel";
+import { WaitingFacts } from "@/components/upload/GuessWhileWaiting";
+import { NO_IDEA } from "@/components/upload/guesses";
 import { isStarterSpider, roundLabels, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
@@ -133,6 +135,7 @@ export default function SpiderProfile() {
     return acc;
   }, {});
   const name = splitSpecies(spider.species);
+  const canSpar = user?.id === spider.owner_id && spider.is_approved && !isStarterSpider(spider);
   const losses = Math.max(0, totalMatches - totalWins);
   const mine = user?.id === spider.owner_id;
   const facts: [string, React.ReactNode][] = [
@@ -198,8 +201,8 @@ export default function SpiderProfile() {
           )}
         </section>
         <section aria-labelledby="matches-title">
-          <SectionHeading id="matches-title" title="Sparring and battles" />
-          {battles.length === 0 && skirmishes.length === 0 ? <p className="text-muted-foreground">No matches yet.</p> : (
+          <SectionHeading id="matches-title" title="Sparring and battles" action={canSpar ? <Button asChild><Link to="/" state={{ sparWith: spider.id }}><Swords />Spar now</Link></Button> : undefined} />
+          {battles.length === 0 && skirmishes.length === 0 ? <p className="text-muted-foreground">{canSpar ? "No matches yet. Win one and its attributes go up." : "No matches yet."}</p> : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {[
                 ...skirmishes.map((sk) => {
@@ -242,7 +245,7 @@ function Reidentify({ spiderId, level, onDone }: { spiderId: string; level: stri
   };
   return (
     <div className="mt-4 rounded-xl bg-card p-4">
-      <p className="text-sm">{level === "family" ? "We only know the family so far. Another look might settle the species, and its attributes will be set to match." : "We couldn't name this one when it was uploaded. Trying again also sets its attributes to match the species."}</p>
+      {busy ? <div className="min-h-10 text-sm"><WaitingFacts facts={NO_IDEA.facts} /></div> : <p className="text-sm">{level === "family" ? "We only know the family so far. Another look might settle the species, and its attributes will be set to match." : "We couldn't name this one when it was uploaded. Trying again also sets its attributes to match the species."}</p>}
       <Button className="mt-3" size="sm" onClick={run} disabled={busy}>{busy && <Loader2 className="animate-spin" />}{busy ? "Looking closely…" : "Identify this spider"}</Button>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
     </div>

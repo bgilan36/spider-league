@@ -13,7 +13,10 @@ import PowerLabel from "@/components/visual/PowerLabel";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar from "@/components/visual/StatBar";
 import { identify, IdentifyError, KINDS, statsFor, type Identification, type Match } from "@/components/upload/identify";
+import GuessWhileWaiting, { type WaitProgress } from "@/components/upload/GuessWhileWaiting";
+import { guessedRight, type Guess } from "@/components/upload/guesses";
 import { ensureJpeg, toDataUrl } from "@/components/upload/photo";
+import SpinningWeb from "@/components/upload/SpinningWeb";
 import { useCatchLocation } from "@/components/upload/useCatchLocation";
 import { useAuth } from "@/auth/AuthProvider";
 import { useBadgeSystem } from "@/hooks/useBadgeSystem";
@@ -57,6 +60,8 @@ const SpiderUpload = () => {
   const [match, setMatch] = useState<Match | null>(null);
   const [failure, setFailure] = useState<IdentifyError | null>(null);
   const [nickname, setNickname] = useState("");
+  const [guess, setGuess] = useState<Guess | null>(null);
+  const [progress, setProgress] = useState<WaitProgress>({ clues: [], tieBreak: false });
   const [saving, setSaving] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const [newSpecies, setNewSpecies] = useState<null | { commonName: string; scientificName?: string; imageUrl: string; xpAwarded: number; badgeUnlocked?: string | null; distinctSpecies: number; spiderId: string }>(null);
@@ -66,13 +71,17 @@ const SpiderUpload = () => {
 
   const look = async (file: File, seed: string) => {
     const id = ++run.current;
-    setStage("looking"); setFailure(null); setFound(null); setMatch(null);
+    setStage("looking"); setFailure(null); setFound(null); setMatch(null); setGuess(null); setProgress({ clues: [], tieBreak: false });
+    const started = performance.now();
     try {
       const where = place.latitude !== null && place.longitude !== null ? { latitude: place.latitude, longitude: place.longitude, name: place.locationName || undefined } : place.locationName ? { name: place.locationName } : null;
-      const result = await identify(await toDataUrl(file), seed, where);
+      const result = await identify(await toDataUrl(file), seed, where, (step) => {
+        if (id !== run.current) return;
+        setProgress((p) => step.stage === "clues" ? { ...p, clues: step.clues } : { ...p, tieBreak: true });
+      });
       if (id !== run.current) return;
       setFound(result); setMatch(result.matches[0]); setNickname((n) => n || result.nickname); setStage("found");
-      window.__lovableEvents?.track?.("project.identification_succeeded", { account_type: isDemo ? "demo" : "real", source: "server", tier: result.tier, confidence_bucket: result.quality });
+      window.__lovableEvents?.track?.("project.identification_succeeded", { account_type: isDemo ? "demo" : "real", source: "server", tier: result.tier, confidence_bucket: result.quality, seconds: Math.round((performance.now() - started) / 1000) });
     } catch (e) {
       if (id !== run.current) return;
       const err = e instanceof IdentifyError ? e : new IdentifyError("We couldn't read that photo. Try another one.", "OTHER");
@@ -204,29 +213,24 @@ const SpiderUpload = () => {
         <form onSubmit={save} className="grid gap-8 md:grid-cols-2 md:gap-12">
           <div className="md:sticky md:top-24 md:self-start">
             <div className="relative overflow-hidden rounded-2xl bg-secondary">
-              {previewUrl && <img src={previewUrl} alt="Your spider" className={cn("aspect-square w-full object-cover transition-opacity", stage === "looking" && "opacity-60")} />}
-              {stage === "looking" && <Loader2 className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 animate-spin" aria-hidden />}
+              {previewUrl && <img src={previewUrl} alt="Your spider" className={cn("aspect-square w-full object-cover transition-opacity duration-500", stage === "looking" && "opacity-60 max-md:aspect-[4/3]")} />}
+              {(stage === "looking" || stage === "found") && <SpinningWeb key={run.current} done={stage === "found"} />}
             </div>
-            <div className="mt-3 flex gap-2">
+            <div className={cn("mt-3 flex gap-2", stage === "looking" && "max-md:hidden")}>
               <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setCropFile(original ?? photo)}><Crop />Crop</Button>
               <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={pick}>Use another photo</Button>
             </div>
           </div>
 
-          <div className="min-w-0" aria-live="polite">
-            {stage === "looking" && (
-              <div role="status">
-                <h1 className="font-display text-3xl font-extrabold leading-tight">Taking a close look</h1>
-                <p className="mt-3 leading-relaxed text-muted-foreground">Checking the markings, legs and shape against known species. This can take up to a minute.</p>
-              </div>
-            )}
+          <div className="min-w-0" aria-live={stage === "looking" ? "off" : "polite"}>
+            {stage === "looking" && <GuessWhileWaiting guess={guess} onGuess={setGuess} progress={progress} />}
 
             {stage === "failed" && failure && (
               <div role="alert">
-                <h1 className="font-display text-3xl font-extrabold leading-tight">{failure.code === "NOT_A_SPIDER" ? "We don't see a spider" : "We couldn't identify it"}</h1>
+                <h1 className="font-display text-3xl font-extrabold leading-tight">{failure.code === "NOT_A_SPIDER" ? "We don't see a spider" : failure.code === "UNCLEAR" ? "Too hard to see" : "We couldn't identify it"}</h1>
                 <p className="mt-3 leading-relaxed text-muted-foreground">{failure.message}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  {failure.code === "NOT_A_SPIDER" ? <Button type="button" onClick={pick}>Choose another photo</Button> : <Button type="button" onClick={() => photo && look(photo, hash)}>Try again</Button>}
+                  {failure.code === "NOT_A_SPIDER" || failure.code === "UNCLEAR" ? <Button type="button" onClick={pick}>Choose another photo</Button> : <Button type="button" onClick={() => photo && look(photo, hash)}>Try again</Button>}
                   <Button type="button" variant="outline" onClick={() => { setMatch(null); setStage("manual"); }}>Name the kind myself</Button>
                 </div>
               </div>
@@ -246,6 +250,7 @@ const SpiderUpload = () => {
                   </div>
                 ) : match && found && (
                   <div>
+                    {guess?.name && <p className={cn("mb-2 font-semibold", guessedRight(guess, match.family) ? "text-success" : "text-muted-foreground")}>{guessedRight(guess, match.family) ? "You called it" : `You said ${guess.name.toLowerCase()}. Not this time.`}</p>}
                     <h1 className="font-display break-words text-3xl font-extrabold leading-tight sm:text-4xl">{name.common}</h1>
                     {name.scientific && <p className="mt-1 text-lg italic text-muted-foreground">{name.scientific}</p>}
                     <p className="mt-3 text-sm font-medium">{certainty(found, match)}</p>

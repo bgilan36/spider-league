@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/components/ui/use-toast";
@@ -71,6 +72,7 @@ function PlayerHome({ userId }: { userId: string }) {
   const tw = useThisWeek();
   const client = useQueryClient();
   const isMobile = useIsMobile();
+  const sparWith = (useLocation().state as { sparWith?: string } | null)?.sparWith;
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   const refresh = useCallback(async () => { await Promise.all([tw.reload(), client.invalidateQueries()]); }, [tw.reload, client]);
@@ -92,7 +94,7 @@ function PlayerHome({ userId }: { userId: string }) {
       <PublishErrorPanel />
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-4 sm:space-y-16 sm:px-6 sm:py-8">
         <ThisWeekCard tw={tw} />
-        <SparPanel onChanged={tw.reload} />
+        <SparPanel onChanged={tw.reload} startWith={sparWith} />
         <PastChampions hideWinnerOf={tw.unwatched?.id} />
         <NewCatches />
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-8">

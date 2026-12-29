@@ -17,7 +17,7 @@ export async function ensureJpeg(file: File): Promise<File> {
 }
 
 /** Big enough to show eye pattern and leg spines, small enough to send quickly. */
-export const toDataUrl = (file: File, maxDim = 1568, quality = 0.9) =>
+export const toDataUrl = (file: File, maxDim = 1280, quality = 0.86) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

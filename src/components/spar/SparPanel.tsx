@@ -21,11 +21,12 @@ function untilReset(iso: string) {
 }
 
 /** Weekday sparring: pick a spider, pick one of three opponents, win small gains. */
-export default function SparPanel({ onChanged }: { onChanged?: () => void }) {
+export default function SparPanel({ onChanged, startWith }: { onChanged?: () => void; startWith?: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { data, isPending, isError, refresh, refetch } = useSparring(user?.id);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const { data, isPending, isError, refresh, refetch } = useSparring(user?.id, startWith);
+  const [chosen, setChosen] = useState<string | null>(startWith ?? null);
+  const top = useRef<HTMLElement>(null);
   const [fighting, setFighting] = useState<string | null>(null);
   const [match, setMatch] = useState<{ mine: SparringSpider; result: SparResult } | null>(null);
   const requestId = useRef<{ key: string; id: string } | null>(null);
@@ -33,6 +34,16 @@ export default function SparPanel({ onChanged }: { onChanged?: () => void }) {
   const spiders = data?.spiders ?? [];
   const mine = spiders.find((s) => s.id === chosen) ?? spiders[0];
   useEffect(() => { if (!chosen && spiders[0]) setChosen(spiders[0].id); }, [chosen, spiders]);
+
+  // Arriving from a spider's "Spar now" button: go straight to the opponents once they can be shown.
+  const ready = !!data;
+  useEffect(() => {
+    if (!startWith || !ready) return;
+    const go = () => top.current?.scrollIntoView({ block: "start" });
+    go();
+    const again = window.setTimeout(go, 450); // the card above may still be settling
+    return () => window.clearTimeout(again);
+  }, [startWith, ready]);
 
   const offer = useQuery({
     enabled: !!mine && !!data && data.left > 0,
@@ -93,7 +104,7 @@ export default function SparPanel({ onChanged }: { onChanged?: () => void }) {
   );
 
   return (
-    <section aria-labelledby="spar-title">
+    <section ref={top} aria-labelledby="spar-title" className="scroll-mt-24">
       {heading}
       <div className="rounded-2xl bg-card p-4 sm:p-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
         <div className="min-w-0">

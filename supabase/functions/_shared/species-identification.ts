@@ -24,7 +24,7 @@ export interface Reading {
   candidates: Candidate[];
 }
 export interface Verdict {
-  outcome: "identified" | "not_spider" | "disagree" | "unreadable";
+  outcome: "identified" | "not_spider" | "disagree" | "unclear" | "unreadable";
   level: Rank | "unknown";
   scientificName: string;
   commonName: string;
@@ -39,6 +39,8 @@ export interface Verdict {
 /** A lone reading needs at least this much confidence before we name a species or a genus. */
 export const SPECIES_MIN = 70;
 export const GENUS_MIN = 55;
+/** Below this, a lone reading isn't even sure of the family, so we say the photo is unclear. */
+export const FAMILY_MIN = 40;
 
 /** Plain names for the families, used when we can't go further than the family. */
 export const FAMILY_COMMON: Record<string, string> = {
@@ -82,7 +84,7 @@ export function parseReading(raw: string): Reading | null {
     if (rank === "genus" && !genus) rank = "family";
     candidates.push({
       scientificName: rank === "species" ? `${genus} ${epithet}` : rank === "genus" ? `${genus} sp.` : `${family} sp.`,
-      commonName: sentence(text(c?.commonName, 60)) || FAMILY_COMMON[family] || "Spider",
+      commonName: (rank === "family" ? FAMILY_COMMON[family] : "") || sentence(text(c?.commonName, 60)) || FAMILY_COMMON[family] || "Spider",
       genus: rank === "family" ? "" : genus, family, rank, confidence,
       evidence: text(c?.evidence, 200),
     });
@@ -138,6 +140,8 @@ export function combineReadings(readings: Reading[], final = false, speciesMin =
     candidates: unique([top, ...rest]).slice(0, 4),
   });
   const all = unique(usable.flatMap((r) => r.candidates)).sort((a, b) => b.confidence - a.confidence);
+  const unclear: Verdict = { ...blank, outcome: "unclear", observedFeatures: observed, imageQuality: quality };
+  if (usable.length === 1 && usable[0].candidates[0].confidence < FAMILY_MIN) return unclear;
   if (usable.length === 1) return done(settle(usable[0].candidates[0], usable[0].imageQuality, speciesMin), "single", all);
 
   const [a, b] = [usable[0].candidates[0], usable[1].candidates[0]];
@@ -150,8 +154,18 @@ export function combineReadings(readings: Reading[], final = false, speciesMin =
     return done(atRank(a.confidence >= b.confidence ? a : b, "genus", mean, "Both readings agree on the genus. The photo doesn't separate the species."), "genus", all);
   }
   if (a.family === b.family) return done(atRank(a, "family", mean, "Both readings agree on the family. The photo doesn't show enough to go further."), "family", all);
+  if (final && all[0].confidence < FAMILY_MIN) return unclear;
   if (final) return done(settle(all[0], quality, speciesMin), "single", all.slice(1));
   return { ...blank, outcome: "disagree", candidates: all.slice(0, 4), observedFeatures: observed, imageQuality: quality };
+}
+
+const GIVEAWAY = new RegExp(`idae\\b|widow|recluse|${[...new Set(Object.values(FAMILY_COMMON).map((n) => n.toLowerCase().replace(/ spider$/, "").replace(/ /g, "[ -]?")))].join("|")}`, "i");
+
+/** Up to three things one reading noticed, for a waiting player. Leaves out anything that names a kind of spider. */
+export function cluesFrom(reading: Reading): string[] {
+  return reading.observedFeatures.split(/[;.\n]+/).map((c) => sentence(c.trim()))
+    .filter((c) => c.length >= 6 && c.length <= 90 && !GIVEAWAY.test(c) && !reading.candidates.some((k) => k.genus && c.toLowerCase().includes(k.genus.toLowerCase())))
+    .slice(0, 3);
 }
 
 /** "Kukulcania hibernalis (Southern house spider)" */
