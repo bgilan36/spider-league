@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
 import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
-import { chooseReaders, readPhoto, VisionError, type Reader } from "../_shared/vision.ts";
+import { chooseReaders, readPhoto, settleWithGrace, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
 
 const corsHeaders = {
@@ -99,6 +99,9 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
   return `data:${mime};base64,${btoa(bin)}`;
 }
 
+/** Once one model has answered, how much longer to wait for the other. */
+const SECOND_OPINION_GRACE_MS = 15_000;
+
 /** Two models look at the photo separately. A third look settles it only when they clash. */
 async function identify(image: string, context: string, speciesMin: number): Promise<{ verdict: Verdict; readers: string[] }> {
   const env = { gemini: Deno.env.get("GEMINI_API_KEY"), openai: Deno.env.get("OPENAI_API_KEY"), lovable: Deno.env.get("LOVABLE_API_KEY") };
@@ -111,7 +114,14 @@ async function identify(image: string, context: string, speciesMin: number): Pro
 
   let lastError: VisionError | null = null;
   for (const readers of plans) {
-    const settled = await Promise.allSettled(readers.map((r) => readPhoto(r, keyFor(r), image, context)));
+    const started = Date.now();
+    const seconds = new Map<string, number>();
+    const settled = await settleWithGrace(readers.map(async (r) => {
+      const answer = await readPhoto(r, keyFor(r), image, context);
+      seconds.set(r.id, Math.round((Date.now() - started) / 1000));
+      return answer;
+    }), SECOND_OPINION_GRACE_MS);
+    console.log("Reader seconds", Object.fromEntries(seconds));
     const readings: Reading[] = [];
     const used: string[] = [];
     settled.forEach((s, i) => {
@@ -132,7 +142,8 @@ async function identify(image: string, context: string, speciesMin: number): Pro
         const ref = REF_BY_SCI.get(c.scientificName.toLowerCase());
         return `- ${speciesLabel(c)}, ${c.family}${ref ? `. Field marks: ${ref.diagnostic_features}` : ""}`;
       }).join("\n");
-      const judge = readers.find((r) => used.includes(r.id)) ?? readers[0];
+      // Whoever answered fastest takes the second look: the player is still waiting.
+      const judge = readers.filter((r) => used.includes(r.id)).sort((a, b) => (seconds.get(a.id) ?? 999) - (seconds.get(b.id) ?? 999))[0] ?? readers[0];
       try {
         const third = parseReading(await readPhoto(judge, keyFor(judge), image, context,
           `Two earlier looks at this photo did not agree. Their suggestions, in no particular order:\n${options || "- one look saw no spider at all"}\nCheck each against what you can actually see. You may reject all of them.`, 45_000));

@@ -129,7 +129,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
 
       <section aria-labelledby="cup-title" className="overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="relative aspect-[16/11] bg-secondary md:aspect-auto md:min-h-[27rem]">
-          <img src={lead?.image_url ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" />
+          <img src={lead?.image_url ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className={cn("absolute inset-0 h-full w-full object-cover", !lead && "object-[88%_50%]")} fetchPriority="high" />
         </div>
         <div className="flex flex-col gap-6 p-5 sm:p-7 lg:p-9">
           <div>
