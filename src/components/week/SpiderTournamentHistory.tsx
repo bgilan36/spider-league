@@ -26,7 +26,7 @@ export default function SpiderTournamentHistory({ spiderId }: { spiderId: string
         return {
           key: b.id, weekId: b.week_id, label: weekLabel(b.game_weeks),
           where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
-          result: champ ? "🏆 Champion" : `Out in the ${labels[maxRound - 1] ?? "first round"}`,
+          result: champ ? "Champion" : `Out in the ${labels[maxRound - 1] ?? "first round"}`,
         };
       }).sort((a, b) => b.weekId.localeCompare(a.weekId)));
     })();
@@ -34,11 +34,11 @@ export default function SpiderTournamentHistory({ spiderId }: { spiderId: string
   if (!rows.length) return null;
   return (
     <div className="space-y-1.5">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tournament history</div>
+      <div className="font-semibold">Tournament history</div>
       {rows.map((r) => (
-        <Link key={r.key} to={`/week/${r.weekId}`} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
-          <span className="min-w-0 truncate">{r.label} · {r.where}</span>
-          <span className="shrink-0 text-xs font-semibold">{r.result}</span>
+        <Link key={r.key} to={`/week/${r.weekId}`} className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2.5 text-sm">
+          <span className="min-w-0 truncate">{r.label}</span>
+          <span className="shrink-0 font-medium">{r.result}</span>
         </Link>
       ))}
     </div>

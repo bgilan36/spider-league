@@ -1,12 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { Loader2, Send } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
 export default function FeedbackForm() {
+  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState("");
@@ -36,7 +37,7 @@ export default function FeedbackForm() {
       if (!data?.ok) throw new Error(data?.error ?? "Couldn't send feedback. Please retry.");
       setMessage("");
       submission.current = null;
-      setStatus("Feedback emailed to Brian. Thank you!");
+      setStatus("Sent to Brian. Thank you.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn't send feedback. Please retry.");
     } finally {
@@ -45,17 +46,21 @@ export default function FeedbackForm() {
     }
   };
 
+  if (!open && !status) {
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-8">
+        <p className="text-muted-foreground">Something missing or not working? It goes straight to Brian, who makes the league.</p>
+        <Button variant="outline" onClick={() => setOpen(true)}>Send feedback</Button>
+      </section>
+    );
+  }
   return (
-    <section className="border-t border-border py-6">
-      <h2 className="text-lg font-semibold">Help Shape Spider League</h2>
-      <form onSubmit={send} className="mt-4 max-w-2xl space-y-3">
-        <Label htmlFor="player-feedback">Your feedback</Label>
-        <Textarea id="player-feedback" placeholder="What's on your mind?" value={message} maxLength={5000} disabled={sending} onChange={(event) => { setMessage(event.target.value); setStatus(""); setError(""); }} className="min-h-32 text-base" />
-        <Button type="submit" disabled={sending || !message.trim()} className="min-h-11 w-full sm:w-auto">
-          {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-          {sending ? "Sending…" : "Send feedback"}
-        </Button>
-        {status && <p role="status" className="text-sm text-primary">{status}</p>}
+    <section className="border-t border-border pt-8">
+      <form onSubmit={send} className="max-w-2xl space-y-3">
+        <Label htmlFor="player-feedback" className="text-base font-semibold">Your feedback</Label>
+        <Textarea id="player-feedback" autoFocus={open} value={message} maxLength={5000} disabled={sending} onChange={(event) => { setMessage(event.target.value); setStatus(""); setError(""); }} className="min-h-28 text-base" />
+        <Button type="submit" disabled={sending || !message.trim()} className="w-full sm:w-auto">{sending && <Loader2 className="animate-spin" />}{sending ? "Sending…" : "Send feedback"}</Button>
+        {status && <p role="status" className="text-sm text-success">{status}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </form>
     </section>

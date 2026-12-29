@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Camera, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Page, PageTitle } from "@/components/ui/page";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
@@ -10,7 +11,7 @@ import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import { ensureCupCard } from "@/lib/cupShareImage";
-import { TOURNAMENT, cupShareUrl, logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import { cupShareUrl, logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 
 const db = supabase as any;
 
@@ -53,7 +54,7 @@ export default function PublicCup() {
     if (user && champ && week && !week.is_test) await ensureCupCard(weekId, { name: champ.name, species: champ.species, imageUrl: champ.image_url, weekLabel: weekLabel(week), owner: champ.owner_name });
     const url = cupShareUrl(weekId);
     try {
-      if (navigator.share) await navigator.share({ title: `Spider Cup Champion · ${label}`, url });
+      if (navigator.share) await navigator.share({ title: `Spider Cup, ${label}`, url });
       else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
     } catch { /* cancelled */ }
   };
@@ -64,45 +65,40 @@ export default function PublicCup() {
     if (week?.status === "published" && week.is_test === false && !bracket) {
       const reason = week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week.";
       return (
-        <div className="container mx-auto max-w-xl px-4 py-12 text-center space-y-3">
-          <Helmet>
-            <title>{`Spider Cup · ${label} — Spider League`}</title>
-            <meta name="description" content={reason} />
-          </Helmet>
-          <div className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Spider League</div>
-          <h1 className="text-3xl font-black">Spider Cup · {label}</h1>
-          <p className="text-muted-foreground max-w-md mx-auto">{reason}</p>
-          <Button asChild size="lg" className="w-full max-w-xs mx-auto"><Link to="/auth"><Camera className="mr-2 h-5 w-5" />Catch your first spider</Link></Button>
-        </div>
+        <Page className="max-w-xl py-20 text-center">
+          <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title><meta name="description" content={reason} /></Helmet>
+          <h1 className="font-display text-3xl font-extrabold">No Cup that week</h1>
+          <p className="mt-3 text-muted-foreground">{reason}</p>
+          <Button asChild size="lg" className="mt-6"><Link to={user ? "/upload" : "/"}>{user ? "Upload a spider" : "Join the league"}</Link></Button>
+        </Page>
       );
     }
-    return <div className="container mx-auto px-4 py-12 text-center space-y-3">
-      <h1 className="text-2xl font-bold">This Spider Cup isn't public yet</h1>
-      <Button asChild><Link to="/">Go to Spider League</Link></Button>
-    </div>;
+    return (
+      <Page className="max-w-xl py-20 text-center">
+        <h1 className="font-display text-3xl font-extrabold">Results aren't out yet</h1>
+        <p className="mt-3 text-muted-foreground">They come out shortly after 5 pm Pacific on Sunday.</p>
+        <Button asChild className="mt-6"><Link to="/">Go to Spider League</Link></Button>
+      </Page>
+    );
   }
 
   return (
-    <div className="container mx-auto max-w-3xl px-3 py-4 sm:py-6 space-y-5">
+    <Page className="max-w-5xl">
       <Helmet>
-        <title>{`Spider Cup Champion · ${label} — Spider League`}</title>
+        <title>{`${champ.name} won the Spider Cup, ${label} | Spider League`}</title>
         <meta name="description" content={`${champ.name} won the Spider League Spider Cup for the ${label}.`} />
       </Helmet>
-      <div className="text-center">
-        <div className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Spider League</div>
-        <h1 className="text-3xl font-black">Spider Cup · {label}</h1>
+      <PageTitle title="Spider Cup" action={<Button variant="outline" onClick={share}><Share2 />Share</Button>}>{label}</PageTitle>
+      <div className="space-y-12">
+        <ChampionReveal champion={champ} title={`Champion, ${label.replace(/^W/, "w")}`} recap={bracket.final_recap} />
+        {!user && (
+          <div className="flex flex-col items-start justify-between gap-5 rounded-2xl bg-card p-6 sm:flex-row sm:items-center sm:p-8">
+            <div><h2 className="font-display text-xl font-bold">Think you can find a better one?</h2><p className="mt-1.5 text-muted-foreground">Photograph a real spider this week and it's in Sunday's Cup.</p></div>
+            <Button asChild size="lg"><Link to="/">Join the league</Link></Button>
+          </div>
+        )}
+        <BracketView bracket={bracket} matches={matches} myUserId={user?.id} playback={false} />
       </div>
-      <ChampionReveal champion={champ} title={`Spider Cup Champion · ${label}`} recap={bracket.final_recap} onShare={share} />
-      {!user && (
-        <div className="rounded-xl border-2 border-primary bg-primary/10 p-4 text-center space-y-2">
-          <div className="text-lg font-black">Think you can find a better spider?</div>
-          <p className="text-sm text-muted-foreground">Photograph real spiders all week. Entries lock {TOURNAMENT.LOCK_LABEL}, and results drop Sunday night.</p>
-          <Button asChild size="lg" className="w-full h-12"><Link to="/auth"><Camera className="mr-2 h-5 w-5" />Catch your first spider</Link></Button>
-        </div>
-      )}
-      <h2 className="text-lg font-bold">The bracket</h2>
-      <BracketView bracket={bracket} matches={matches} myUserId={user?.id} playback={false} />
-      <Button variant="outline" className="w-full" onClick={share}><Share2 className="mr-2 h-4 w-4" />Share this Cup</Button>
-    </div>
+    </Page>
   );
 }

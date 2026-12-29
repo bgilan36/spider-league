@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Share2, Trophy } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Crown, Share2 } from "lucide-react";
+import { ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
+import SectionHeading from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,7 @@ export default function TrophyShelf({ userId }: { userId: string }) {
       setRows(list.map((t) => ({ ...t, spiders: sm.get(t.spider_id), private_leagues: pm.get(t.pod_id) })));
     })();
   }, [userId]);
+  const row = useScrollRow({ count: rows.length });
   if (!rows.length) return null;
 
   const share = async (weekId: string) => {
@@ -41,25 +43,20 @@ export default function TrophyShelf({ userId }: { userId: string }) {
   };
 
   return (
-    <Card className="border-amber-400/40">
-      <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-amber-300" />Trophies</CardTitle></CardHeader>
-      <CardContent className="grid gap-2 sm:grid-cols-2">
+    <section aria-labelledby="trophies-title">
+      <SectionHeading id="trophies-title" title="Trophies" />
+      <ScrollRow row={row} label="Trophies">
         {rows.map((t) => (
-          <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border bg-card/60 p-2">
-            {t.spiders?.image_url ? <img src={t.spiders.image_url} alt="" className="h-12 w-12 rounded-md object-cover" /> : <div className="h-12 w-12 rounded-md bg-muted" />}
-            <Link to={`/week/${t.week_id}`} className="min-w-0 flex-1">
-              <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                {t.kind === "global_cup" ? "🏆 Spider Cup" : `🥇 ${t.private_leagues?.name ?? "Pod"} champion`}
-              </div>
-              <div className="font-semibold truncate">{t.spiders?.nickname ?? "Spider"}</div>
-              <div className="text-xs text-muted-foreground">{weekLabel(t.game_weeks)}</div>
+          <div key={t.id} className="flex w-[17rem] shrink-0 snap-start items-center gap-3 rounded-xl bg-card p-2.5">
+            {t.spiders?.image_url ? <img src={t.spiders.image_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="h-14 w-14 rounded-lg bg-secondary" />}
+            <Link to={`/week/${t.week_id}`} className="min-w-0 flex-1 hover:underline">
+              <span className="flex items-center gap-1.5 truncate font-semibold"><Crown className="h-4 w-4 shrink-0 text-champion" aria-hidden />{t.spiders?.nickname ?? "Spider"}</span>
+              <span className="block truncate text-sm text-muted-foreground">{t.kind === "global_cup" ? "" : `${t.private_leagues?.name ?? "Pod"}, `}{weekLabel(t.game_weeks)}</span>
             </Link>
-            {t.kind === "global_cup" && (
-              <Button size="icon" variant="ghost" aria-label="Share trophy" onClick={() => share(t.week_id)}><Share2 className="h-4 w-4" /></Button>
-            )}
+            {t.kind === "global_cup" && <Button size="icon" variant="ghost" aria-label="Share this trophy" onClick={() => share(t.week_id)}><Share2 /></Button>}
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </ScrollRow>
+    </section>
   );
 }

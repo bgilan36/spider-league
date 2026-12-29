@@ -47,7 +47,7 @@ All colors MUST be HSL.
     --overlay: 220 16% 4%;
 
     /* Modern Radius */
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
     /* Enhanced Sidebar System */
     --sidebar-background: 210 20% 98% / 0.8;
@@ -79,7 +79,9 @@ All colors MUST be HSL.
     --rarity-epic: 270 76% 62%;         /* purple */
     --rarity-legendary: 43 96% 56%;     /* gold */
 
-    /* Champion accent (Global Cup / pod champions) */
+    --success: 146 60% 34%;
+
+    /* Champion accent */
     --champion: 40 74% 42%;
     --champion-foreground: 0 0% 100%;
 
@@ -93,82 +95,69 @@ All colors MUST be HSL.
   }
 
   .dark {
-    /* Dark Glass-morphism Background */
-    --background: 220 16% 8%;
-    --foreground: 210 20% 96%;
+    /* Night field: deep ink blue, so photos carry the colour. */
+    --background: 224 32% 9%;
+    --foreground: 220 30% 97%;
+    --card: 223 26% 13%;
+    --card-foreground: 220 30% 97%;
+    --popover: 223 26% 14%;
+    --popover-foreground: 220 30% 97%;
 
-    /* Dark Glass Cards */
-    --card: 220 13% 12%;
-    --card-foreground: 210 40% 98%;
+    /* Blue means "you can act on this". Gold belongs to champions. */
+    --primary: 218 100% 69%;
+    --primary-foreground: 224 60% 8%;
+    --primary-glow: 218 100% 80%;
 
-    --popover: 220 13% 12%;
-    --popover-foreground: 210 40% 98%;
+    --secondary: 222 21% 20%;
+    --secondary-foreground: 220 30% 97%;
+    --muted: 222 21% 18%;
+    --muted-foreground: 219 17% 71%;
+    --accent: 222 21% 22%;
+    --accent-foreground: 220 30% 97%;
 
-    /* Dark Primary System */
-    --primary: 221 100% 70%;
-    --primary-foreground: 222 84% 5%;
-    --primary-glow: 221 100% 80%;
+    --destructive: 356 86% 68%;
+    --destructive-foreground: 224 60% 8%;
 
-    /* Dark Secondary */
-    --secondary: 220 12% 18%;
-    --secondary-foreground: 210 40% 98%;
+    --border: 222 18% 23%;
+    --input: 222 16% 34%;
+    --ring: 218 100% 69%;
+    --overlay: 224 40% 4%;
 
-    /* Dark Muted */
-    --muted: 220 12% 16%;
-    --muted-foreground: 215 12% 72%;
+    --sidebar-background: 224 32% 9%;
+    --sidebar-foreground: 220 30% 97%;
+    --sidebar-primary: 218 100% 69%;
+    --sidebar-primary-foreground: 224 60% 8%;
+    --sidebar-accent: 222 21% 20%;
+    --sidebar-accent-foreground: 220 30% 97%;
+    --sidebar-border: 222 18% 23%;
+    --sidebar-ring: 218 100% 69%;
 
-    /* Dark Accent */
-    --accent: 220 12% 20%;
-    --accent-foreground: 210 40% 98%;
+    --gradient-primary: linear-gradient(hsl(218 100% 69%), hsl(218 100% 69%));
+    --gradient-shimmer: none;
+    --gradient-glass: none;
 
-    /* Dark Destructive */
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --shadow-sm: none;
+    --shadow-md: 0 6px 20px -8px hsl(224 60% 3% / 0.6);
+    --shadow-lg: 0 16px 40px -12px hsl(224 60% 3% / 0.7);
+    --shadow-xl: 0 28px 60px -16px hsl(224 60% 3% / 0.8);
+    --shadow-glow: none;
 
-    /* Dark Borders */
-    --border: 220 10% 25%;
-    --input: 220 10% 34%;
-    --ring: 221 100% 70%;
+    --rarity-common: 219 17% 71%;
+    --rarity-uncommon: 146 58% 58%;
+    --rarity-rare: 204 94% 66%;
+    --rarity-epic: 276 80% 76%;
+    --rarity-legendary: 20 96% 66%;
 
-    /* Dark Sidebar */
-    --sidebar-background: 222 84% 4% / 0.9;
-    --sidebar-foreground: 240 5% 96%;
-    --sidebar-primary: 221 100% 70%;
-    --sidebar-primary-foreground: 222 84% 5%;
-    --sidebar-accent: 217 33% 17% / 0.8;
-    --sidebar-accent-foreground: 240 5% 96%;
-    --sidebar-border: 217 33% 17% / 0.4;
-    --sidebar-ring: 221 100% 70%;
+    --champion: 43 92% 63%;
+    --champion-foreground: 224 60% 8%;
+    --success: 146 58% 58%;
 
-    /* Dark Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(221 100% 70%), hsl(221 100% 80%));
-    --gradient-shimmer: linear-gradient(90deg, transparent, hsl(221 100% 70% / 0.4), transparent);
-    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.05), hsl(0 0% 100% / 0.02));
-    
-    /* Dark Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.3);
-    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.4), 0 2px 4px -1px hsl(0 0% 0% / 0.3);
-    --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.4), 0 4px 6px -2px hsl(0 0% 0% / 0.3);
-    --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.4), 0 10px 10px -5px hsl(0 0% 0% / 0.3);
-    --shadow-glow: 0 0 0 1px hsl(221 100% 70% / 0.2), 0 0 30px hsl(221 100% 80% / 0.4);
-
-    /* Rarity — slightly brighter in dark mode for contrast */
-    --rarity-common: 215 20% 65%;
-    --rarity-uncommon: 142 71% 55%;
-    --rarity-rare: 217 91% 70%;
-    --rarity-epic: 270 76% 72%;
-    --rarity-legendary: 43 96% 64%;
-
-    /* Champion — brighter gold for dark mode */
-    --champion: 43 82% 62%;
-    --champion-foreground: 222 84% 5%;
-
-    --stat-hp: 142 71% 55%;
-    --stat-damage: 0 84% 65%;
-    --stat-speed: 48 96% 60%;
-    --stat-defense: 217 91% 70%;
-    --stat-venom: 270 76% 72%;
-    --stat-webcraft: 188 86% 60%;
+    --stat-hp: 146 58% 58%;
+    --stat-damage: 354 84% 69%;
+    --stat-speed: 48 92% 64%;
+    --stat-defense: 204 94% 66%;
+    --stat-venom: 276 80% 76%;
+    --stat-webcraft: 178 58% 60%;
   }
 }
 
@@ -179,11 +168,6 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    background-image: url('/lovable-uploads/218cca6b-fdab-43a0-9a30-c4defe401691.png');
-    background-size: cover;
-    background-position: center;
-    background-attachment: scroll; /* Changed from fixed for mobile performance */
-    background-repeat: no-repeat;
     position: relative;
     overflow-x: hidden;
     overflow-y: auto;
@@ -207,27 +191,6 @@ All colors MUST be HSL.
     body {
       min-height: -webkit-fill-available;
     }
-  }
-
-  /* Ensure mobile keyboard doesn't break layout */
-  @media screen and (max-width: 768px) {
-    body {
-      background-attachment: scroll;
-    }
-  }
-
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: var(--gradient-glass);
-    backdrop-filter: blur(20px) saturate(120%);
-    -webkit-backdrop-filter: blur(20px) saturate(120%);
-    z-index: -1;
-    pointer-events: none;
   }
 
   html, body, #root {
@@ -270,8 +233,7 @@ All colors MUST be HSL.
     height: revert;
   }
   p, h1, h2, h3, h4, h5, h6, span, a, li, dd, dt, label, button {
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    overflow-wrap: break-word;
   }
   pre, code {
     overflow-wrap: anywhere;
@@ -476,136 +438,41 @@ All colors MUST be HSL.
     animation: pulse-glow-slow 6s ease-in-out infinite;
   }
 
-  /* ===== Unified spider photo treatment =====
-     Square crop, subtle vignette, slight contrast/sat boost,
-     rarity-colored frame, soft inner shadow so photos feel mounted. */
+  /* ===== Spider photos =====
+     The photo is the evidence, so it is shown as taken: no filters, no vignette.
+     Epic and Legendary spiders get a coloured edge. */
   .spider-photo {
-    @apply relative overflow-hidden;
+    @apply relative overflow-hidden bg-muted;
     aspect-ratio: 1 / 1;
     border-radius: calc(var(--radius) - 2px);
-    box-shadow:
-      inset 0 0 0 1px hsl(0 0% 0% / 0.25),
-      inset 0 8px 24px hsl(0 0% 0% / 0.35);
   }
-  .spider-photo > img {
-    @apply absolute inset-0 h-full w-full object-cover;
-    filter: contrast(1.06) saturate(1.12);
-  }
-  .spider-photo::after {
-    /* vignette */
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      ellipse at center,
-      transparent 55%,
-      hsl(0 0% 0% / 0.45) 100%
-    );
-  }
-
-  .rarity-frame {
-    box-shadow:
-      inset 0 0 0 2px hsl(var(--rarity-tier, var(--rarity-common))),
-      inset 0 0 0 3px hsl(0 0% 0% / 0.3),
-      inset 0 8px 24px hsl(0 0% 0% / 0.35),
-      0 0 18px hsl(var(--rarity-tier, var(--rarity-common)) / 0.25);
-  }
-
-  /* Legendary gets an animated shimmer border on top of the frame */
-  .rarity-legendary-shimmer::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 2px;
-    background: linear-gradient(
-      110deg,
-      hsl(43 96% 56%) 0%,
-      hsl(48 100% 75%) 25%,
-      hsl(43 96% 56%) 50%,
-      hsl(36 90% 50%) 75%,
-      hsl(43 96% 56%) 100%
-    );
-    background-size: 200% 100%;
-    animation: legendary-shimmer 3.5s linear infinite;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-            mask-composite: exclude;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  /* Epic — subtle shimmering border */
-  .rarity-epic-shimmer::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 2px;
-    background: linear-gradient(
-      110deg,
-      hsl(270 76% 62%) 0%,
-      hsl(290 90% 78%) 50%,
-      hsl(270 76% 62%) 100%
-    );
-    background-size: 200% 100%;
-    animation: legendary-shimmer 5s linear infinite;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-            mask-composite: exclude;
-    pointer-events: none;
-    opacity: 0.7;
-    z-index: 1;
-  }
-
-  @keyframes legendary-shimmer {
-    0%   { background-position: 0% 50%; }
-    100% { background-position: 200% 50%; }
-  }
-
-  /* Legendary full-card halo glow */
-  .rarity-legendary-glow {
-    box-shadow:
-      0 0 24px hsl(43 96% 56% / 0.55),
-      0 0 48px hsl(43 96% 56% / 0.35),
-      0 0 96px hsl(48 100% 75% / 0.25);
-    animation: legendary-pulse 2.4s ease-in-out infinite;
-  }
-  @keyframes legendary-pulse {
-    0%, 100% { box-shadow: 0 0 24px hsl(43 96% 56% / 0.55), 0 0 48px hsl(43 96% 56% / 0.35); }
-    50%      { box-shadow: 0 0 36px hsl(43 96% 56% / 0.8),  0 0 80px hsl(48 100% 75% / 0.55); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rarity-epic-shimmer::before { animation: none; }
-    .rarity-legendary-glow { animation: none; }
-  }
+  .spider-photo > img { @apply absolute inset-0 h-full w-full object-cover; }
+  .rarity-frame { box-shadow: 0 0 0 2px hsl(var(--rarity-tier, var(--rarity-common))); }
 
   /* Display font helper */
   .font-display {
-    font-family: 'Oswald', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-stretch: 116%;
+    letter-spacing: -0.015em;
+  }
+
+  /* Scoreboard numerals: narrow, lined up in columns */
+  .font-score {
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums;
     letter-spacing: 0;
   }
 
-  /* Latin species name treatment */
-  .species-name {
-    @apply text-xs italic text-muted-foreground;
-    letter-spacing: 0;
+  /* One row that scrolls sideways */
+  .scroll-row {
+    @apply flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain sm:gap-4;
+    scrollbar-width: none;
   }
+  .scroll-row::-webkit-scrollbar { display: none; }
 
-  /* Metadata label — small caps, tracked */
-  .meta-label {
-    @apply text-xs font-medium uppercase text-muted-foreground;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rarity-legendary-shimmer::before { animation: none; }
-  }
+  .species-name { @apply text-sm italic text-muted-foreground; }
+  .meta-label { @apply text-xs font-medium text-muted-foreground; }
 
   /* Modern scrollbar */
   .custom-scrollbar::-webkit-scrollbar {

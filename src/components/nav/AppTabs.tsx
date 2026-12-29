@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Home, Camera, Plus, BookOpen, Trophy, Bug, type LucideIcon } from "lucide-react";
+import { Home, Camera, BookOpen, Trophy, Bug, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = {
@@ -12,7 +12,7 @@ type Tab = {
 };
 
 const TABS: Tab[] = [
-  { to: "/", label: "This Week", icon: Home, match: (p) => p === "/" || p.startsWith("/week/") },
+  { to: "/", label: "This week", icon: Home, match: (p) => p === "/" || p.startsWith("/week/") },
   {
     to: "/upload",
     label: "Upload spider",
@@ -21,7 +21,7 @@ const TABS: Tab[] = [
   },
   {
     to: "/collection",
-    label: "Spiders",
+    label: "My spiders",
     icon: Bug,
     match: (p) => p.startsWith("/collection") || p.startsWith("/spiders/"),
   },
@@ -48,25 +48,21 @@ function useShouldHide(pathname: string) {
 export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) => {
   if (useShouldHide(pathname)) return null;
   return (
-    <nav aria-label="Primary" className="hidden md:block">
-      <ul className="flex items-center gap-0.5">
-        {TABS.map((tab) => {
+    <nav aria-label="Primary" className="hidden h-full md:block">
+      <ul className="flex h-full items-stretch gap-1 lg:ml-4">
+        {TABS.filter((t) => t.to !== "/upload").map((tab) => {
           const active = tab.match ? tab.match(pathname) : pathname === tab.to;
-          const Icon = tab.icon;
           return (
-            <li key={tab.to}>
+            <li key={tab.to} className="flex">
               <NavLink
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-11 items-center gap-2 rounded-md px-2.5 text-xs font-medium transition-colors xl:px-3 xl:text-sm",
-                  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active && "bg-primary/10 text-primary",
-                  tab.to === "/upload" && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                  "relative inline-flex items-center px-3 text-sm font-medium transition-colors",
+                  active ? "text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="hidden h-4 w-4 xl:block" />
-                <span>{tab.label}</span>
+                {tab.label}
               </NavLink>
             </li>
           );
@@ -76,52 +72,19 @@ export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) =>
   );
 };
 
+/** Phone tab bar: docked to the bottom edge, with uploading in the middle. */
 export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
   if (useShouldHide(pathname)) return null;
   return (
-    <nav
-      aria-label="Primary"
-      className={cn(
-        "md:hidden fixed bottom-3 left-3 right-3 z-50",
-        "pb-[env(safe-area-inset-bottom)]"
-      )}
-    >
-      <div
-        className={cn(
-          "grid grid-cols-5 items-center gap-0.5 rounded-full border border-border px-1.5 py-2",
-          "bg-background/90 supports-[backdrop-filter]:bg-background/75",
-          "backdrop-blur-2xl backdrop-saturate-150 shadow-xl"
-        )}
-      >
-        {[TABS[0], TABS[2], TABS[1], TABS[3], TABS[4]].map((tab, i) => {
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
+      <div className="mx-auto grid h-16 max-w-md grid-cols-5">
+        {[TABS[0], TABS[2], TABS[1], TABS[3], TABS[4]].map((tab) => {
           const active = tab.match ? tab.match(pathname) : pathname === tab.to;
           const Icon = tab.icon;
-          const isHome = i === 0;
-          const isCatch = tab.to === "/upload";
-          if (isCatch) {
+          if (tab.to === "/upload") {
             return (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                aria-label="Upload a spider"
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group relative -top-2.5 flex min-w-0 flex-col items-center justify-center justify-self-center -my-1 transition-transform",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform",
-                    "group-hover:scale-105 group-active:scale-95",
-                    active && "ring-2 ring-ring ring-offset-2 ring-offset-background"
-                  )}
-                >
-                  <Plus className="h-6 w-6" strokeWidth={2.5} />
-                </span>
-                <span className="mt-0.5 text-[11px] font-semibold leading-none text-foreground">
-                  Upload
-                </span>
+              <NavLink key={tab.to} to={tab.to} aria-label="Upload a spider" aria-current={active ? "page" : undefined} className="grid place-items-center">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95"><Camera className="h-6 w-6" /></span>
               </NavLink>
             );
           }
@@ -129,18 +92,11 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
             <NavLink
               key={tab.to}
               to={tab.to}
-              aria-label={tab.label}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex min-w-0 flex-col items-center justify-center gap-1 h-12 rounded-full text-[11px] font-medium transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isHome && active && "bg-primary text-primary-foreground",
-                !isHome && active && "text-primary bg-primary/10",
-                !active && "text-muted-foreground hover:text-foreground"
-              )}
+              className={cn("flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-primary" : "text-muted-foreground")}
             >
-              <Icon className="h-5 w-5" />
-              <span className="w-full truncate text-center">{tab.to === "/leaderboard" ? "Ranks" : tab.label}</span>
+              <Icon className="h-5 w-5" aria-hidden />
+              <span className="w-full truncate text-center">{tab.to === "/leaderboard" ? "Ranks" : tab.to === "/collection" ? "Spiders" : tab.label}</span>
             </NavLink>
           );
         })}
@@ -149,8 +105,6 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
   );
 };
 
-export const AppTabs: React.FC<{ pathname: string }> = ({ pathname }) => {
-  return <MobileTabBar pathname={pathname} />;
-};
+export const AppTabs: React.FC<{ pathname: string }> = ({ pathname }) => <MobileTabBar pathname={pathname} />;
 
 export default AppTabs;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Globe, Loader2, Send, Trash2 } from "lucide-react";
+import { Loader2, Send, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import SectionHeading from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -307,18 +307,12 @@ const GlobalChat = () => {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-          <Globe className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-          Global Chat
-          <span className="ml-auto text-xs font-normal text-muted-foreground">League-wide</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <section aria-labelledby="chat-title" className="flex min-w-0 flex-col">
+      <SectionHeading id="chat-title" title="League chat" />
+      <div className="flex flex-1 flex-col gap-3">
         <div
           ref={scrollRef}
-          className="h-64 sm:h-72 overflow-y-auto rounded-md border bg-muted/30 p-3 space-y-3"
+          className="h-72 flex-1 space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-4 lg:h-0 lg:min-h-72"
         >
           {loading ? (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -346,7 +340,7 @@ const GlobalChat = () => {
                         displayName={name}
                         className="text-sm"
                       />
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}
                       </span>
                       {isMine && (
@@ -397,7 +391,7 @@ const GlobalChat = () => {
                 value={draft}
                 onChange={handleDraftChange}
                 onKeyDown={onKeyDown}
-                placeholder="Message the league…"
+                placeholder="Message the league. Use @ to tag someone."
                 rows={2}
                 className="resize-none"
               />
@@ -405,18 +399,15 @@ const GlobalChat = () => {
                 {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground px-1">
-              <span>Enter to send · Shift+Enter for newline · @ to tag</span>
-              <span className={remaining < 40 ? "text-destructive" : ""}>{remaining}</span>
-            </div>
+            {remaining < 40 && <p className="px-1 text-right text-sm text-muted-foreground">{remaining} characters left</p>}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground text-center py-2">
             Sign in to join the conversation.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };
 

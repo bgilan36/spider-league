@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, Camera, Globe, Share2 } from "lucide-react";
+import { Camera, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Page, PageTitle } from "@/components/ui/page";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
@@ -96,58 +97,40 @@ export default function WeekResults() {
 
   if (week?.status === "open") {
     return (
-      <div className="container mx-auto max-w-3xl px-3 py-6 space-y-4">
-        <Helmet><title>{label} bracket preview — Spider League</title></Helmet>
-        <Button variant="ghost" asChild><Link to="/"><ArrowLeft className="mr-2 h-4 w-4" />Home</Link></Button>
-        <h1 className="text-2xl font-black">{label} · Spider Cup</h1>
+      <Page className="max-w-5xl">
+        <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
+        <PageTitle title="Spider Cup">{label}. Entries lock Sunday at 5 pm Pacific.</PageTitle>
         <LiveBracketPreview weekId={weekId} myUserId={user?.id} />
-      </div>
+      </Page>
     );
   }
 
   if (!week || week.status !== "published") {
     return (
-      <div className="container mx-auto px-4 py-10 text-center space-y-3">
-        <h1 className="text-2xl font-bold">Results aren't out yet</h1>
-        <p className="text-muted-foreground">Brackets are revealed Sunday night after entries lock.</p>
-        <Button asChild><Link to="/">Back to This Week</Link></Button>
-      </div>
+      <Page className="max-w-xl py-20 text-center sm:py-28">
+        <h1 className="font-display text-3xl font-extrabold">Results aren't out yet</h1>
+        <p className="mt-3 text-muted-foreground">They come out shortly after 5 pm Pacific on Sunday.</p>
+        <Button asChild className="mt-6"><Link to="/">Back to this week</Link></Button>
+      </Page>
     );
   }
 
   return (
-    <div className="container mx-auto max-w-3xl px-3 py-4 sm:py-6 space-y-4">
-      <Helmet><title>{label} results — Spider League</title></Helmet>
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" asChild><Link to="/"><ArrowLeft className="h-4 w-4 mr-1" />Home</Link></Button>
-        <Button variant="outline" size="sm" className="ml-auto" onClick={share}><Share2 className="h-4 w-4 mr-1" />Share</Button>
-      </div>
-      <div className="text-center">
-        <div className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Results reveal</div>
-        <h1 className="text-3xl font-black">{label}</h1>
-      </div>
-
-      <div className="space-y-4 pt-2">
-        {!global ? (
-          <div className="rounded-xl border border-dashed border-border p-6 text-center space-y-3">
-            <Globe className="h-10 w-10 mx-auto text-muted-foreground" />
-            <h2 className="text-lg font-black">No Spider Cup this week</h2>
-            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              {week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week."}
-            </p>
-            <Button asChild size="lg" className="w-full max-w-xs mx-auto font-bold">
-              <Link to="/upload"><Camera className="mr-2 h-5 w-5" />Catch a contender for next week</Link>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <BracketView key={global.id} bracket={global} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
-            {finished.global && gChamp && (
-              <ChampionReveal champion={gChamp} title={`Spider Cup Champion · ${label}`} recap={global.final_recap} onShare={share} />
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    <Page className="max-w-5xl">
+      <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
+      <PageTitle title="Spider Cup" action={global ? <Button variant="outline" onClick={share}><Share2 />Share</Button> : undefined}>{label}</PageTitle>
+      {!global ? (
+        <div className="rounded-2xl bg-card p-8 text-center sm:p-12">
+          <h2 className="text-xl font-semibold">There was no Cup this week</h2>
+          <p className="mx-auto mt-2 max-w-md text-muted-foreground">It takes at least two real spiders to run one, and not enough were entered.</p>
+          <Button asChild className="mt-6"><Link to="/upload"><Camera />Upload a spider for this week</Link></Button>
+        </div>
+      ) : (
+        <div className="space-y-10">
+          {finished.global && gChamp && <ChampionReveal champion={gChamp} title={`Champion, ${label.replace(/^W/, "w")}`} recap={global.final_recap} onShare={share} />}
+          <BracketView key={global.id} bracket={global} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
+        </div>
+      )}
+    </Page>
   );
 }

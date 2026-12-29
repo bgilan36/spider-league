@@ -122,34 +122,21 @@ const Auth = () => {
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Spider League — Sign In</title>
-        <meta name="description" content="Sign in to Spider League to upload spiders and battle." />
+        <title>Log in | Spider League</title>
+        <meta name="description" content="Log in to Spider League to upload spiders and enter the weekly Cup." />
         <link rel="canonical" href={`${window.location.origin}/auth`} />
       </Helmet>
-      <main className="mx-auto max-w-md px-6 py-12">
-        <div className="flex flex-col items-center mb-8">
-          <img 
-            src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png"
-            alt="Spider League Logo" 
-            className="h-24 w-auto mb-4"
-          />
-          <h1 className="text-3xl font-bold">Sign in to Spider League</h1>
-        </div>
-        
-        <div className="mb-8 p-4 rounded-lg bg-muted/50 border">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Upload photos of spiders you find, let our AI identify and score them, then battle other players in turn-based combat. Challenge friends or accept challenges from the community to see whose spider reigns supreme!
-          </p>
-        </div>
-        
+      <main className="mx-auto max-w-md px-6 py-12 sm:py-20">
+        <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{mode === "signin" ? "Log in" : "Join the league"}</h1>
+        <p className="mb-8 mt-3 text-muted-foreground">Photograph real spiders, find out what they are and enter them in the Spider Cup every Sunday.</p>
         <div className="space-y-4">
           <Button className="w-full" onClick={handleGoogle}>Continue with Google</Button>
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-muted"></div>
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">or sign in with email</span>
+            <div className="relative flex justify-center text-sm">
+              <span className="bg-background px-2 text-muted-foreground">or use your email</span>
             </div>
           </div>
           <form onSubmit={handleEmail} className="space-y-4">
@@ -174,7 +161,7 @@ const Auth = () => {
               </div>
             )}
             <Button type="submit" className="w-full" disabled={!email || !password}>
-              {mode === "signin" ? "Sign In with Email" : "Create Account with Email"}
+              {mode === "signin" ? "Log in" : "Create an account"}
             </Button>
           </form>
           <div className="text-sm text-center space-y-2">

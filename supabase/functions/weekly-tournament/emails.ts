@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
-import { STARTER_IMAGE_PATTERN, TOURNAMENT, roundName } from "../_shared/tournament-config.ts";
-import { finishDepth, isLastWeekOfSeason, seasonIdFor, weekLabel, type Participant } from "../_shared/tournament-engine.ts";
+import { STARTER_IMAGE_PATTERN, TOURNAMENT } from "../_shared/tournament-config.ts";
+import { finishDepth, type Participant } from "../_shared/tournament-engine.ts";
 import { log } from "./pipeline.ts";
 
 type DB = SupabaseClient<any, "public", any>;
@@ -35,17 +35,40 @@ function unsubLink(token: string, kind: string) {
   return base;
 }
 
-function shell(body: string, footer: string) {
-  return `<!doctype html><html><body style="margin:0;background:#0b0f14;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#e8eef5">
-<div style="max-width:560px;margin:0 auto;padding:24px 16px">
-<div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#7dd3a8;font-weight:700">🕷️ Spider League</div>
+// ---------- Look and feel ----------
+// Light body for the widest support (mail apps recolour dark emails unpredictably), dark brand bar, one blue action.
+const INK = "#10151e", SOFT = "#5b6676", LINE = "#e3e7ee", BLUE = "#1f5fe0", PAGE = "#eef1f6";
+const FONT = "Archivo,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const LOGO = `${TOURNAMENT.SITE_URL}/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png`;
+export const LOCKS = "Sunday at 5 pm Pacific";
+
+function shell(preheader: string, body: string, footer: string) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>Spider League</title></head>
+<body style="margin:0;padding:0;background:${PAGE};font-family:${FONT};color:${INK};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}${"&#8199;&#65279;&#847; ".repeat(40)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:${INK};padding:16px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${LOGO}" width="28" height="28" alt="" style="display:block"></td><td style="font-size:16px;font-weight:700;color:#ffffff">Spider League</td></tr></table></td></tr>
 ${body}
-<div style="margin-top:32px;padding-top:16px;border-top:1px solid #1f2933;font-size:12px;color:#7b8794;line-height:1.5">${footer}</div>
-</div></body></html>`;
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:20px 28px;font-size:13px;line-height:20px;color:${SOFT}">${footer}</td></tr></table>
+</td></tr></table></body></html>`;
 }
-const h2 = (t: string) => `<h2 style="font-size:17px;margin:28px 0 10px;color:#fff">${t}</h2>`;
+const row = (html: string, pad = "0 28px") => `<tr><td style="padding:${pad}">${html}</td></tr>`;
+const h1 = (t: string) => `<h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-0.3px;color:${INK}">${esc(t)}</h1>`;
+const p = (html: string, top = 12) => `<p style="margin:${top}px 0 0;font-size:16px;line-height:25px;color:${INK}">${html}</p>`;
 const button = (href: string, label: string) =>
-  `<div style="margin:22px 0"><a href="${href}" style="display:block;text-align:center;background:#22c55e;color:#06210f;font-weight:800;font-size:16px;padding:14px 18px;border-radius:12px;text-decoration:none">${esc(label)}</a></div>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:10px;background:${BLUE}"><a href="${esc(href)}" style="display:inline-block;padding:14px 26px;font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none">${esc(label)}</a></td></tr></table>`;
+const wide = (src: string, alt: string) => `<img src="${esc(src)}" width="560" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0">`;
+const square = (src: string | null, alt: string, width: number) => src
+  ? `<img src="${esc(src)}" width="${width}" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0;border-radius:12px">`
+  : `<div style="border-radius:12px;background:${PAGE};padding:50% 0"></div>`;
+const textLink = (href: string, label: string) => `<a href="${esc(href)}" style="color:${BLUE};font-weight:700;text-decoration:none">${esc(label)}</a>`;
+const listNames = (names: string[]) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+const footerFor = (token: string, kind: "weekly_results" | "friday_nudge") => {
+  const a = `color:${SOFT};text-decoration:underline`;
+  return `You're getting this because you play Spider League. <a href="${esc(unsubLink(token, kind))}" style="${a}">${kind === "weekly_results" ? "Stop Sunday results" : "Stop Friday reminders"}</a> or <a href="${esc(unsubLink(token, "all"))}" style="${a}">stop all email</a>.`;
+};
 
 async function emailsFor(db: DB, ids: string[]) {
   const want = new Set(ids);
@@ -61,173 +84,137 @@ async function emailsFor(db: DB, ids: string[]) {
 
 async function settingsFor(db: DB, ids: string[]) {
   if (!ids.length) return new Map<string, any>();
-  const { data } = await db.from("profile_settings").select("id, weekly_results_email, friday_reminder_email, unsubscribe_token").in("id", ids);
+  const { data } = await db.from("profile_settings").select("id, email_communications_enabled, weekly_results_email, friday_reminder_email, unsubscribe_token").in("id", ids);
   const have = new Set((data ?? []).map((r: any) => r.id));
   const missing = ids.filter((i) => !have.has(i));
   let extra: any[] = [];
   if (missing.length) {
     const { data: ins } = await db.from("profile_settings").upsert(missing.map((id) => ({ id })), { onConflict: "id" })
-      .select("id, weekly_results_email, friday_reminder_email, unsubscribe_token");
+      .select("id, email_communications_enabled, weekly_results_email, friday_reminder_email, unsubscribe_token");
     extra = ins ?? [];
   }
   return new Map([...(data ?? []), ...extra].map((r: any) => [r.id, r]));
 }
 
-/** Build one user's weekly results email. */
-export async function buildResultsEmail(db: DB, week: any, userId: string, token: string) {
-  const { data: brackets } = await db.from("brackets").select("id, type, pod_id, size, participants, champion_participant_id, upset_match_id").eq("week_id", week.id);
-  const label = weekLabel(week.starts_at, week.display_name);
-  const resultsUrl = utm(`/week/${week.id}?tab=global`, `weekly_results_${week.id}`);
-  const global = (brackets ?? []).find((b) => b.type === "global");
-  const myPods = TOURNAMENT.PODS_ENABLED ? (brackets ?? []).filter((b) => b.type === "pod") : [];
-  const { data: memberRows } = TOURNAMENT.PODS_ENABLED ? await db.from("private_league_members").select("league_id").eq("user_id", userId) : { data: [] };
-  const mine = new Set((memberRows ?? []).map((m: any) => m.league_id));
-  const pods = myPods.filter((b) => mine.has(b.pod_id));
+/** "the final", "the semifinals"... for a round with `n` spiders left in it. */
+export function stageName(n: number): string {
+  return n <= 2 ? "the final" : n === 4 ? "the semifinals" : n === 8 ? "the quarterfinals" : `the round of ${n}`;
+}
 
-  const allMatches = new Map<string, any[]>();
-  for (const b of [global, ...pods].filter(Boolean)) {
-    const { data } = await db.from("matches").select("id, round_number, slot, spider_a_id, spider_b_id, winner_id, is_upset, commentary").eq("bracket_id", b!.id).order("round_number");
-    allMatches.set(b!.id, data ?? []);
+/**
+ * Sunday results for one player. Leads with their own spider, then the final as a matchup.
+ * Never says who won the Cup: that is what the button is for.
+ * Returns null when no Cup ran, because "nothing happened" isn't worth an email.
+ */
+export async function buildResultsEmail(db: DB, week: any, userId: string, token: string) {
+  const { data: brackets } = await db.from("brackets").select("id, type, size, participants, champion_participant_id").eq("week_id", week.id).eq("type", "global");
+  const cup = (brackets ?? [])[0];
+  if (!cup) return null;
+  const { data: rows } = await db.from("matches").select("id, round_number, slot, spider_a_id, spider_b_id, winner_id, is_upset, commentary").eq("bracket_id", cup.id).order("round_number");
+  const matches = rows ?? [];
+  const field = cup.participants as Participant[];
+  const byId = new Map(field.map((x) => [x.id, x]));
+  const last = Math.log2(cup.size);
+  const final = matches.find((m: any) => m.round_number === last);
+  const [fa, fb] = [byId.get(final?.spider_a_id), byId.get(final?.spider_b_id)];
+  const campaign = `weekly_results_${week.id}`;
+  const watch = utm(`/week/${week.id}`, campaign);
+
+  const depth = finishDepth(matches.map((m: any) => ({ round_number: m.round_number, slot: m.slot, a: m.spider_a_id, b: m.spider_b_id, winner: m.winner_id, is_upset: m.is_upset, rounds: [], score: [0, 0], commentary: "" })));
+  const mine = field.filter((x) => x.owner_id === userId).map((x) => {
+    const left = Math.max(2, cup.size / Math.pow(2, depth.get(x.id) ?? 0));
+    const lost = left > 2 ? matches.find((m: any) => m.winner_id !== x.id && (m.spider_a_id === x.id || m.spider_b_id === x.id) && m.spider_b_id) : null;
+    return { x, left, note: lost?.commentary as string | undefined };
+  }).sort((a, b) => a.left - b.left || b.x.power - a.x.power);
+
+  const best = mine[0];
+  const finalists = [fa, fb].filter(Boolean) as Participant[];
+  const matchup = finalists.length === 2
+    ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${finalists.map((f, i) => `<td width="50%" valign="top" style="padding-${i ? "left" : "right"}:8px">${square(f.image_url, f.name, 244)}<div style="padding-top:10px;font-size:16px;line-height:22px;font-weight:700">${esc(f.name)}</div>${f.owner_name ? `<div style="font-size:14px;line-height:20px;color:${SOFT}">${f.owner_id === userId ? "Yours" : esc(f.owner_name)}</div>` : ""}</td>`).join("")}</tr></table>`, "24px 28px 0")
+    : "";
+  const others = mine.slice(1);
+  const otherLine = others.length ? p(others.map((o) => `${o.x.name === best.x.name ? "Your other " : ""}<b>${esc(o.x.name)}</b> ${o.left <= 2 ? "made" : "went out in"} ${stageName(o.left)}.`).join(" ")) : "";
+  const names = finalists.map((f) => f.name);
+
+  let subject: string, preheader: string, top: string;
+  if (best && best.left <= 2) {
+    const both = mine.filter((m) => m.left <= 2).length === 2;
+    subject = both ? "Both of your spiders made the final" : `${best.x.name} made the final`;
+    preheader = both ? "One of them is the champion. Watch to see which." : "Watch the match to see if it won the Cup.";
+    top = row(h1(subject), "28px 28px 0") + row(p(both ? "All that's left is to find out which one took the Cup." : `Your spider is one of the last two out of ${field.length}. We'll let you see for yourself how it ended.`) + (both ? "" : otherLine));
+  } else if (best) {
+    subject = `How ${best.x.name} did in the Cup`;
+    preheader = `Out in ${stageName(best.left)}. The final is ready to watch.`;
+    top = row(h1(`${best.x.name} went out in ${stageName(best.left)}`), "28px 28px 0") + row(p(best.note ? esc(best.note) : "A tough draw this time.") + otherLine + (names.length === 2 ? p(`It came down to ${esc(listNames(names))}.`) : ""));
+  } else {
+    subject = names.length === 2 ? `${names[0]} or ${names[1]}?` : "This week's Spider Cup results";
+    preheader = `${field.length} spiders entered. One of them won the Cup.`;
+    top = row(h1(names.length === 2 ? "Two spiders left. One Cup." : "The Cup has a champion"), "28px 28px 0") + row(p(`${field.length} spiders entered this week${names.length === 2 ? `, and it came down to ${esc(listNames(names))}` : ""}. Watch the final to see who took it.`));
   }
 
-  // 1. My spiders
-  const spiderLines: string[] = [];
-  let bestStory: { score: number; subject: string } = { score: -1, subject: "This week's Spider League results are in" };
-  const seen = new Set<string>();
-  const describe = (b: any, isGlobal: boolean) => {
-    const parts = b.participants as Participant[];
-    const ms = allMatches.get(b.id) ?? [];
-    const depth = finishDepth(ms.map((m: any) => ({ round_number: m.round_number, slot: m.slot, a: m.spider_a_id, b: m.spider_b_id, winner: m.winner_id, is_upset: m.is_upset, rounds: [], score: [0, 0], commentary: "" })));
-    for (const p of parts.filter((x) => x.owner_id === userId)) {
-      if (seen.has(p.id)) continue;
-      seen.add(p.id);
-      const d = depth.get(p.id) ?? 0;
-      const reached = b.size / Math.pow(2, d);
-      const isChamp = b.champion_participant_id === p.id;
-      let status: string;
-      if (isGlobal && reached <= 2) status = "reached the Global Cup Final";
-      else if (isChamp) status = "won the pod 🏆";
-      else if (d === 0) status = `fell in the ${roundName(b.size)}`;
-      else status = `made the ${roundName(reached)}`;
-      const myMatches = ms.filter((m: any) => m.spider_a_id === p.id || m.spider_b_id === p.id);
-      const last = myMatches[myMatches.length - 1];
-      const hideLine = isGlobal && reached <= 2; // never reveal the Global Cup winner
-      spiderLines.push(`<tr><td style="padding:8px 0;vertical-align:top;width:64px">${p.image_url ? `<img src="${esc(p.image_url)}" width="56" height="56" style="border-radius:10px;object-fit:cover;display:block" alt="">` : ""}</td>
-<td style="padding:8px 0 8px 12px;vertical-align:top"><div style="font-weight:700;color:#fff">${esc(p.name)} <span style="font-weight:400;color:#9aa5b1">${esc(status)}${isGlobal ? " · Global Cup" : ""}</span></div>
-${last?.commentary && !hideLine ? `<div style="font-size:14px;color:#cbd2d9;margin-top:4px">${esc(last.commentary)}</div>` : ""}</td></tr>`);
-      const score = isChamp && !isGlobal ? 1000 : isGlobal ? 100 + d * 10 : d * 10;
-      const subj = isChamp && !isGlobal ? "You won your pod! 🏆" : d === 0 ? bestStory.subject : `${p.name} made the ${isGlobal && reached <= 2 ? "Global Cup Final" : roundName(reached)} 🕷️`;
-      if (score > bestStory.score && (d > 0 || (isChamp && !isGlobal))) bestStory = { score, subject: subj };
+  const body = `${top}${matchup}${row(button(watch, "Watch the final"), "24px 28px 0")}
+${row(`<div style="border-top:1px solid ${LINE};padding-top:20px;font-size:15px;line-height:23px;color:${SOFT}">The next Cup is open until ${LOCKS}. ${textLink(utm("/upload", campaign), best ? "Upload a spider" : "Enter a spider")}</div>`, "28px 28px 28px")}`;
+  return { subject, html: shell(preheader, body, footerFor(token, "weekly_results")), unsub: unsubLink(token, "weekly_results") };
+}
+
+/** Friday reminder. Goes only to recent players who haven't caught anything this week. */
+export async function buildNudgeEmail(db: DB, week: any, _userId: string, token: string) {
+  const { data } = await db.from("spiders").select("nickname, image_url, owner_id").eq("is_approved", true).gte("created_at", week.starts_at).lt("created_at", week.locks_at)
+    .not("image_url", "like", STARTER_IMAGE_PATTERN).order("power_score", { ascending: false }).limit(200);
+  const inSoFar = (data ?? []) as { nickname: string; image_url: string; owner_id: string }[];
+  const campaign = `friday_nudge_${week.id}`;
+  const shown = inSoFar.slice(0, 3);
+  const strip = shown.length === 3
+    ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${shown.map((s, i) => `<td width="33%" valign="top" style="padding:0 ${[8, 4, 0][i]}px 0 ${[0, 4, 8][i]}px">${square(s.image_url, s.nickname, 160)}<div style="padding-top:8px;font-size:14px;line-height:19px;font-weight:700">${esc(s.nickname)}</div></td>`).join("")}</tr></table>`, "24px 28px 0")
+    : shown.length ? row(wide(shown[0].image_url, shown[0].nickname), "24px 0 0") : "";
+  const who = inSoFar.length === 0 ? "Nobody has entered yet, so the field is wide open." : inSoFar.length === 1 ? `Only <b>${esc(inSoFar[0].nickname)}</b> is in so far.` : `${inSoFar.length} spiders are in so far${shown.length === 3 ? ", including these three" : ""}.`;
+  const body = `${row(h1("Two days left to get in the Cup"), "28px 28px 0")}
+${row(p(`You haven't caught a spider this week. One photo of a real one gets you in, and entries lock ${LOCKS}.`) + p(who))}
+${strip}${row(button(utm("/upload", campaign), "Upload a spider"), "24px 28px 0")}
+${row(`<div style="border-top:1px solid ${LINE};padding-top:20px;font-size:15px;line-height:23px;color:${SOFT}">Good places to look: porch lights after dark, window corners, the garage, and any shrub with a web in it.</div>`, "28px 28px 28px")}`;
+  return { subject: "Two days left to get in the Cup", html: shell(inSoFar.length > 1 ? `${inSoFar.length} spiders are in. Yours could be next.` : "One photo of a real spider is all it takes.", body, footerFor(token, "friday_nudge")), unsub: unsubLink(token, "friday_nudge") };
+}
+
+/** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
+export async function activeUserIds(db: DB, now = new Date()): Promise<string[]> {
+  const cutoff = new Date(now.getTime() - TOURNAMENT.RESULTS_ACTIVE_DAYS * 86400000).toISOString();
+  const active = new Set<string>();
+  for (let page = 1; page < 50; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const u of data.users) if ((u.last_sign_in_at ?? "") >= cutoff || u.created_at >= cutoff) active.add(u.id);
+    if (data.users.length < 1000) break;
+  }
+  const collect = async (table: string, col: string) => {
+    for (let from = 0; from < 100000; from += 1000) {
+      let q = db.from(table).select(col).gte("created_at", cutoff).not(col, "is", null);
+      if (table === "spiders") q = q.not("image_url", "like", STARTER_IMAGE_PATTERN);
+      const { data, error } = await q.order("created_at").range(from, from + 999);
+      if (error) throw error;
+      for (const r of (data ?? []) as any[]) active.add(r[col]);
+      if (!data || data.length < 1000) break;
     }
   };
-  for (const b of pods) describe(b, false);
-  if (global) describe(global, true);
-
-  // 2. Pods
-  const seasonId = seasonIdFor(new Date(week.locks_at));
-  const lastOfSeason = isLastWeekOfSeason(new Date(week.locks_at));
-  const podBlocks: string[] = [];
-  if (pods.length) {
-    const podIds = pods.map((p) => p.pod_id);
-    const [{ data: names }, { data: standings }] = await Promise.all([
-      db.from("private_leagues").select("id, name").in("id", podIds),
-      db.from("pod_season_standings").select("pod_id, user_id, points").eq("season_id", seasonId).in("pod_id", podIds),
-    ]);
-    const uids = [...new Set((standings ?? []).map((s: any) => s.user_id))];
-    const { data: profs } = uids.length ? await db.from("profiles").select("id, display_name").in("id", uids) : { data: [] };
-    const pname = new Map((profs ?? []).map((p: any) => [p.id, p.display_name ?? "Player"]));
-    for (const b of pods) {
-      const champ = (b.participants as Participant[]).find((p) => p.id === b.champion_participant_id);
-      const rows = (standings ?? []).filter((s: any) => s.pod_id === b.pod_id).sort((a: any, c: any) => c.points - a.points);
-      const myPos = rows.findIndex((r: any) => r.user_id === userId) + 1;
-      const top = rows.slice(0, 3).map((r: any, i: number) => `${i + 1}. ${esc(pname.get(r.user_id))} · ${r.points} pts`).join("<br>");
-      podBlocks.push(`<div style="background:#111821;border:1px solid #1f2933;border-radius:12px;padding:14px;margin-bottom:10px">
-<div style="font-weight:800;color:#fff">${esc(names?.find((n: any) => n.id === b.pod_id)?.name ?? "Your pod")}</div>
-<div style="font-size:14px;margin-top:6px">Champion: <b>${esc(champ?.name ?? "—")}</b>${champ?.owner_name ? ` (${esc(champ.owner_name)})` : champ?.is_wild ? " (Wild)" : ""}</div>
-<div style="font-size:13px;color:#cbd2d9;margin-top:8px;line-height:1.6">${top || "No standings yet"}</div>
-${myPos ? `<div style="font-size:13px;color:#7dd3a8;margin-top:6px">You're #${myPos} this season</div>` : ""}
-${lastOfSeason && rows[0] ? `<div style="font-size:13px;color:#fbbf24;margin-top:6px">🏆 Season champion: ${esc(pname.get(rows[0].user_id))}</div>` : ""}
-</div>`);
-    }
+  await collect("spiders", "owner_id");
+  await collect("app_events", "user_id");
+  const real: string[] = [], ids = [...active];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db.from("profiles").select("id").eq("is_demo", false).in("id", ids.slice(i, i + 200));
+    if (error) throw error;
+    real.push(...(data ?? []).map((r: any) => r.id));
   }
-
-  // 3. Upset of the Week (never from the Global Cup final)
-  let upsetHtml = "";
-  for (const b of [global, ...pods].filter(Boolean)) {
-    if (!b!.upset_match_id) continue;
-    const m = (allMatches.get(b!.id) ?? []).find((x: any) => x.id === b!.upset_match_id);
-    if (!m || (b!.type === "global" && m.round_number === Math.log2(b!.size))) continue;
-    upsetHtml = `${h2("⚡ Upset of the Week")}<div style="font-size:15px;color:#e8eef5">${esc(m.commentary)}</div>`;
-    break;
-  }
-
-  const hasGames = spiderLines.length > 0 || pods.length > 0;
-  const cupReason = week.no_cup_reason ?? "The Global Cup didn't run this week — at least two spiders need to be entered.";
-  const cup = global
-    ? `${h2("🏆 The Global Cup")}<div style="font-size:15px;line-height:1.5">${global.participants.length} spiders battled. A champion has been crowned — and we're not telling you who.</div>${button(resultsUrl, "See who won the Global Cup →")}`
-    : `${h2("🏆 The Global Cup")}<div style="font-size:15px;line-height:1.5">${esc(cupReason)}</div>${button(utm("/upload", `weekly_results_${week.id}`), "Catch a contender for next week →")}`;
-  const next = `<div style="font-size:15px;line-height:1.5;margin-top:20px">Next week is open. Entries lock ${TOURNAMENT.LOCK_LABEL}. <a href="${utm("/upload", `weekly_results_${week.id}`)}" style="color:#7dd3a8;font-weight:700">Go catch a contender.</a></div>`;
-
-  const body = hasGames
-    ? `<h1 style="font-size:24px;margin:10px 0 4px;color:#fff">${esc(label)} results</h1>
-${spiderLines.length ? `${h2("Your spiders")}<table style="width:100%;border-collapse:collapse">${spiderLines.join("")}</table>` : ""}
-${podBlocks.length ? `${h2("Your pods")}${podBlocks.join("")}` : ""}
-${upsetHtml}${cup}${next}`
-    : `<h1 style="font-size:24px;margin:10px 0 4px;color:#fff">${esc(label)}${global ? ": the Global Cup is decided" : " results"}</h1>${cup}
-<div style="font-size:15px;line-height:1.5">${global ? "You didn't have a spider in this week's Global Cup." : esc(cupReason)} Next week is open — entries lock ${TOURNAMENT.LOCK_LABEL}.</div>
-${button(utm("/upload", `weekly_results_${week.id}`), "Catch a spider")}`;
-
-  const unsub = unsubLink(token, "weekly_results");
-  const footer = `You're getting this because weekly results emails are on. <a href="${unsub}" style="color:#9aa5b1">Unsubscribe from weekly results</a> · <a href="${unsubLink(token, "all")}" style="color:#9aa5b1">Unsubscribe from all</a>`;
-  return { subject: hasGames ? bestStory.subject : "This week's Spider League results are in", html: shell(body, footer), unsub };
+  return real;
 }
 
-/** Friday nudge for one user. */
-export async function buildNudgeEmail(db: DB, week: any, userId: string, token: string) {
-  const { data: memberRows } = TOURNAMENT.PODS_ENABLED ? await db.from("private_league_members").select("league_id").eq("user_id", userId) : { data: [] };
-  const podIds = (memberRows ?? []).map((m: any) => m.league_id);
-  let lines = "";
-  if (podIds.length) {
-    const [{ data: mates }, { data: pods }] = await Promise.all([
-      db.from("private_league_members").select("league_id, user_id").in("league_id", podIds).neq("user_id", userId),
-      db.from("private_leagues").select("id, name").in("id", podIds),
-    ]);
-    const mateIds = [...new Set((mates ?? []).map((m: any) => m.user_id))];
-    if (mateIds.length) {
-      const { data: fresh } = await db.from("spiders").select("owner_id").in("owner_id", mateIds).gte("created_at", week.starts_at).lt("created_at", week.locks_at).not("image_url", "like", STARTER_IMAGE_PATTERN);
-      const counts = new Map<string, number>();
-      for (const s of fresh ?? []) counts.set(s.owner_id, Math.min(TOURNAMENT.MAX_ENTRIES_PER_USER, (counts.get(s.owner_id) ?? 0) + 1));
-      for (const p of pods ?? []) {
-        const total = (mates ?? []).filter((m: any) => m.league_id === p.id).reduce((n: number, m: any) => n + (counts.get(m.user_id) ?? 0), 0);
-        lines += `<div style="font-size:15px;margin:6px 0"><b>${esc(p.name)}</b>: your pod mates have entered ${total} spider${total === 1 ? "" : "s"}.</div>`;
-      }
-    }
-  }
-  const unsub = unsubLink(token, "friday_nudge");
-  const body = `<h1 style="font-size:24px;margin:10px 0 8px;color:#fff">2 days left to catch a contender</h1>
-<div style="font-size:15px;line-height:1.5">You haven't entered a spider this week. Entries lock ${TOURNAMENT.LOCK_LABEL}, and only this week's catches can enter the Global Cup.</div>
-${lines}${button(utm("/upload", `friday_nudge_${week.id}`), "Catch a spider")}`;
-  const footer = `You're getting this because Friday reminders are on. <a href="${unsub}" style="color:#9aa5b1">Turn off Friday reminders</a> · <a href="${unsubLink(token, "all")}" style="color:#9aa5b1">Unsubscribe from all</a>`;
-  return { subject: "2 days left to catch a contender 🕷️", html: shell(body, footer), unsub };
-}
-
-async function realUserIds(db: DB): Promise<string[]> {
-  const ids: string[] = [];
-  for (let from = 0; from < 100000; from += 1000) {
-    const { data } = await db.from("profiles").select("id").eq("is_demo", false).range(from, from + 999);
-    ids.push(...(data ?? []).map((r: any) => r.id));
-    if (!data || data.length < 1000) break;
-  }
-  return ids;
-}
-
-async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "friday_nudge", candidates: string[], build: (uid: string, token: string) => Promise<{ subject: string; html: string; unsub: string }>) {
+async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "friday_nudge", candidates: string[], build: (uid: string, token: string) => Promise<{ subject: string; html: string; unsub: string } | null>) {
   const { data: logged } = await db.from("email_log").select("user_id").eq("week_id", weekId).eq("kind", kind);
   const done = new Set((logged ?? []).map((r: any) => r.user_id));
   const pending = candidates.filter((id) => !done.has(id));
   const settings = await settingsFor(db, pending);
   const prefKey = kind === "weekly_results" ? "weekly_results_email" : "friday_reminder_email";
-  const eligible = pending.filter((id) => settings.get(id)?.[prefKey] !== false).slice(0, BATCH);
+  // Players who once switched off all email stay switched off.
+  const wants = (id: string) => settings.get(id)?.email_communications_enabled !== false && settings.get(id)?.[prefKey] !== false;
+  const eligible = pending.filter(wants).slice(0, BATCH);
   const emails = await emailsFor(db, eligible);
   let sent = 0, failed = 0;
   for (const uid of eligible) {
@@ -238,6 +225,7 @@ async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "frida
     if (claimErr) continue;
     try {
       const msg = await build(uid, settings.get(uid).unsubscribe_token);
+      if (!msg) throw new Error("Nothing to send");
       await sendEmail(email, msg.subject, msg.html, msg.unsub);
       await db.from("email_log").update({ status: "sent", subject: msg.subject }).eq("user_id", uid).eq("week_id", weekId).eq("kind", kind);
       sent++;
@@ -254,7 +242,9 @@ async function sendBatch(db: DB, weekId: string, kind: "weekly_results" | "frida
 
 export async function sendWeeklyResults(db: DB, week: any) {
   if (!emailConfigured()) { await log(db, week.id, "email_weekly_results", "skipped", { reason: "Resend not connected" }); return; }
-  const ids = await realUserIds(db);
+  const { count } = await db.from("brackets").select("id", { count: "exact", head: true }).eq("week_id", week.id).eq("type", "global");
+  if (!count) return; // No Cup ran, so there is nothing to report.
+  const ids = await activeUserIds(db);
   return sendBatch(db, week.id, "weekly_results", ids, (uid, tok) => buildResultsEmail(db, week, uid, tok));
 }
 
@@ -289,6 +279,7 @@ export async function sendTest(db: DB, kind: "weekly_results" | "friday_nudge", 
   const email = (await emailsFor(db, [userId])).get(userId);
   if (!email) throw new Error("No email on your account");
   const msg = kind === "weekly_results" ? await buildResultsEmail(db, week, userId, s.unsubscribe_token) : await buildNudgeEmail(db, week, userId, s.unsubscribe_token);
+  if (!msg) throw new Error("No Cup ran that week, so there is no results email");
   await sendEmail(email, `[Test] ${msg.subject}`, msg.html, msg.unsub);
   return { to: email, subject: msg.subject };
 }

@@ -1,6 +1,5 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Heart, Sword, Zap, Shield, Skull, Activity, type LucideIcon } from "lucide-react";
 
 export type StatKey =
   | "hp"
@@ -12,59 +11,43 @@ export type StatKey =
 
 const META: Record<
   StatKey,
-  { label: string; cssVar: string; Icon: LucideIcon }
+  { label: string; cssVar: string }
 > = {
-  hp:       { label: "HP",       cssVar: "stat-hp",       Icon: Heart    },
-  damage:   { label: "Damage",   cssVar: "stat-damage",   Icon: Sword    },
-  speed:    { label: "Speed",    cssVar: "stat-speed",    Icon: Zap      },
-  defense:  { label: "Defense",  cssVar: "stat-defense",  Icon: Shield   },
-  venom:    { label: "Venom",    cssVar: "stat-venom",    Icon: Skull    },
-  webcraft: { label: "Webcraft", cssVar: "stat-webcraft", Icon: Activity },
+  hp:       { label: "HP",       cssVar: "stat-hp" },
+  damage:   { label: "Damage",   cssVar: "stat-damage" },
+  speed:    { label: "Speed",    cssVar: "stat-speed" },
+  defense:  { label: "Defense",  cssVar: "stat-defense" },
+  venom:    { label: "Venom",    cssVar: "stat-venom" },
+  webcraft: { label: "Webcraft", cssVar: "stat-webcraft" },
 };
 
 interface Props {
   stat: StatKey;
   value: number;
   max?: number;
-  /** Animation delay in ms — stagger bars when opening a modal */
+  /** Points of this value that came from sparring. */
+  gain?: number;
+  /** Kept so older callers still compile. */
   delay?: number;
   className?: string;
 }
 
-/** Color-coded, icon-prefixed, animated stat bar. Fills on mount. */
-const StatBar: React.FC<Props> = ({ stat, value, max = 100, delay = 0, className }) => {
+/** One attribute: name, number and a bar. `gain` marks points earned by sparring. */
+const StatBar: React.FC<Props> = ({ stat, value, max = 100, gain = 0, className }) => {
   const meta = META[stat];
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
-  const Icon = meta.Icon;
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
+  const color = `hsl(var(--${meta.cssVar}))`;
   return (
-    <div className={cn("space-y-1", className)}>
-      <div className="flex items-center justify-between">
-        <span className="meta-label flex items-center gap-1.5">
-          <Icon
-            className="h-3 w-3"
-            style={{ color: `hsl(var(--${meta.cssVar}))` }}
-          />
-          {meta.label}
-        </span>
-        <span
-          className="font-display text-sm tabular-nums"
-          style={{ color: `hsl(var(--${meta.cssVar}))` }}
-        >
-          {value}
-          <span className="text-muted-foreground text-[10px] ml-0.5">/{max}</span>
-        </span>
-      </div>
-      <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/60">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full animate-stat-fill"
-          style={{
-            ["--stat-target" as any]: `${pct}%`,
-            background: `linear-gradient(90deg, hsl(var(--${meta.cssVar}) / 0.6), hsl(var(--${meta.cssVar})))`,
-            boxShadow: `0 0 8px hsl(var(--${meta.cssVar}) / 0.45)`,
-            animationDelay: `${delay}ms`,
-          }}
-        />
-      </div>
+    <div className={cn("grid grid-cols-[5.25rem_minmax(0,1fr)_auto] items-center gap-3 text-sm", className)}>
+      <span className="text-muted-foreground">{meta.label}</span>
+      <span className="relative h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(value), background: color }} />
+        {gain > 0 && <span className="absolute inset-y-0 bg-foreground" style={{ left: pct(value - gain), width: pct(gain) }} />}
+      </span>
+      <span className="font-score min-w-6 text-right text-base font-semibold leading-none">
+        {value}
+        {gain > 0 && <span className="ml-1 text-sm text-success">+{gain}</span>}
+      </span>
     </div>
   );
 };

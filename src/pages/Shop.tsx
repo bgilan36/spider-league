@@ -1,9 +1,6 @@
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft } from "lucide-react";
+import { Page, PageTitle } from "@/components/ui/page";
+import Segmented from "@/components/ui/segmented";
 import { useState } from "react";
 
 interface Product {
@@ -94,110 +91,25 @@ const Shop = () => {
               "@type": "Offer",
               price: p.price.toFixed(2),
               priceCurrency: "USD",
-              availability: "https://schema.org/InStock"
+              availability: "https://schema.org/OutOfStock"
             }
           }))
         })}</script>
       </Helmet>
       
-      {/* Header */}
-      <header className="glass-card border-b border-border/30 sticky top-0 z-40 backdrop-blur-xl">
-        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <Link to="/" className="floating">
-                <img 
-                  src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" 
-                  alt="Spider League Logo" 
-                  className="h-10 sm:h-14 w-auto flex-shrink-0 drop-shadow-lg hover:scale-105 transition-transform cursor-pointer"
-                />
-              </Link>
-              <div>
-                <h1 className="text-xl sm:text-3xl font-bold bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">
-                  Spider League Shop
-                </h1>
-                <p className="text-sm sm:text-base text-muted-foreground font-medium">
-                  Official merchandise and gear 🕷️🛍️
-                </p>
-              </div>
-            </div>
-            
-            <Button variant="ghost" asChild className="flex items-center gap-2">
-              <Link to="/">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back to Home</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 sm:px-6 py-4 sm:py-8">
-        {/* Coming Soon Banner */}
-        <div className="mb-8">
-          <Card className="bg-gradient-to-r from-primary/10 to-primary-glow/10 border-primary/20">
-            <CardContent className="py-6">
-              <div className="text-center">
-                <h2 className="text-2xl sm:text-3xl font-bold text-primary mb-2">
-                  Coming Soon! 🚧
-                </h2>
-                <p className="text-muted-foreground">
-                  Our Spider League merchandise store is currently under construction. 
-                  Stay tuned for awesome gear featuring the official Spider League logo!
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-        {/* Category Filter */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {categories.map((category) => (
-            <Button
-              key={category.id}
-              variant={selectedCategory === category.id ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedCategory(category.id)}
-              className="transition-all"
-            >
-              {category.name}
-            </Button>
-          ))}
-        </div>
-
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <Page>
+        <PageTitle title="Shop">Spider League gear is on the way. Here's what's planned. Nothing is for sale yet.</PageTitle>
+        <Segmented label="Category" value={selectedCategory} onChange={setSelectedCategory} options={categories.map((c) => ({ value: c.id, label: c.name }))} className="mb-8" />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-6">
           {filteredProducts.map((product) => (
-            <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-              <div className="aspect-square relative bg-muted">
-                <img 
-                  src={product.image} 
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    // Fallback to placeholder if image fails to load
-                    e.currentTarget.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDQwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yMDAgMTAwTDI1MCAyMDBIMTUwTDIwMCAxMDBaIiBmaWxsPSIjOUNBM0FGIi8+CjwvZ3N2Zz4=";
-                  }}
-                />
-                <Badge 
-                  className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm"
-                  variant="secondary"
-                >
-                  ${product.price}
-                </Badge>
-              </div>
-              
-              <CardHeader>
-                <CardTitle className="text-lg">{product.name}</CardTitle>
-                <CardDescription className="line-clamp-2">
-                  {product.description}
-                </CardDescription>
-              </CardHeader>
-              
-            </Card>
+            <article key={product.id}>
+              <img src={product.image} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-secondary object-cover" />
+              <div className="mt-3 flex items-baseline justify-between gap-3"><h2 className="font-semibold leading-snug">{product.name.replace(/^Spider League /, "")}</h2><span className="font-score text-lg font-semibold">${product.price}</span></div>
+              <p className="mt-1 text-sm text-muted-foreground">{product.description}</p>
+            </article>
           ))}
         </div>
-
-      </main>
+      </Page>
     </div>
   );
 };
