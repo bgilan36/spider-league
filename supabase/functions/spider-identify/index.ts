@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
 import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
-import { chooseReaders, readPhoto, settleWithGrace, VisionError, type Reader } from "../_shared/vision.ts";
+import { chooseReaders, readPhoto, settleByCutoff, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
 
 const corsHeaders = {
@@ -99,8 +99,8 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
   return `data:${mime};base64,${btoa(bin)}`;
 }
 
-/** Once one model has answered, how much longer to wait for the other. */
-const SECOND_OPINION_GRACE_MS = 15_000;
+/** How long to hold out for both models before going ahead with whichever has answered. */
+const BOTH_BY_MS = 35_000;
 
 /** Two models look at the photo separately. A third look settles it only when they clash. */
 async function identify(image: string, context: string, speciesMin: number): Promise<{ verdict: Verdict; readers: string[] }> {
@@ -116,11 +116,11 @@ async function identify(image: string, context: string, speciesMin: number): Pro
   for (const readers of plans) {
     const started = Date.now();
     const seconds = new Map<string, number>();
-    const settled = await settleWithGrace(readers.map(async (r) => {
+    const settled = await settleByCutoff(readers.map(async (r) => {
       const answer = await readPhoto(r, keyFor(r), image, context);
       seconds.set(r.id, Math.round((Date.now() - started) / 1000));
       return answer;
-    }), SECOND_OPINION_GRACE_MS);
+    }), BOTH_BY_MS);
     console.log("Reader seconds", Object.fromEntries(seconds));
     const readings: Reading[] = [];
     const used: string[] = [];

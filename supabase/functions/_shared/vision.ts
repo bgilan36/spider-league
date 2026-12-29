@@ -85,8 +85,8 @@ const ENDPOINT = {
 export function buildRequest(reader: Reader, image: string, context: string, hint?: string) {
   const body: Record<string, unknown> = {
     model: reader.model,
-    // Carbon thinks far longer than the others at the same setting (over a minute at medium), and a player is waiting.
-    reasoning_effort: reader.model === MODELS.google ? "low" : "high",
+    // A player is waiting. Carbon can take over a minute at medium but about 7s at low; Flash takes 25s or more at high.
+    reasoning_effort: reader.model === MODELS.google ? "low" : "medium",
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: [
@@ -143,17 +143,20 @@ export async function readPhoto(reader: Reader, key: string, image: string, cont
 }
 
 /**
- * Waits for every reader, but once one has answered the rest get only `graceMs` more,
+ * Waits for every reader until `cutoffMs`. After that, goes ahead as soon as at least one has answered,
  * so one slow model can't keep a player waiting. Results stay in the readers' order.
  */
-export async function settleWithGrace<T>(jobs: Promise<T>[], graceMs: number): Promise<PromiseSettledResult<T>[]> {
+export async function settleByCutoff<T>(jobs: Promise<T>[], cutoffMs: number): Promise<PromiseSettledResult<T>[]> {
   const out: PromiseSettledResult<T>[] = jobs.map(() => ({ status: "rejected", reason: new VisionError("timeout", "Too slow to wait for") }));
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let late = false;
   await new Promise<void>((done) => {
     let open = jobs.length;
     if (!open) return done();
+    const answered = () => out.some((o) => o.status === "fulfilled");
+    timer = setTimeout(() => { late = true; if (answered()) done(); }, cutoffMs);
     jobs.forEach((job, i) => job.then(
-      (value) => { out[i] = { status: "fulfilled", value }; timer ??= setTimeout(done, graceMs); },
+      (value) => { out[i] = { status: "fulfilled", value }; if (late) done(); },
       (reason) => { out[i] = { status: "rejected", reason }; },
     ).finally(() => { if (--open === 0) done(); }));
   });
