@@ -82,6 +82,7 @@ All colors MUST be HSL.
     --success: 146 60% 34%;
 
     /* Champion accent */
+    --logo-eight: 223 100% 59%;
     --champion: 40 74% 42%;
     --champion-foreground: 0 0% 100%;
 
@@ -148,6 +149,7 @@ All colors MUST be HSL.
     --rarity-epic: 276 80% 76%;
     --rarity-legendary: 20 96% 66%;
 
+    --logo-eight: 43 100% 59%;
     --champion: 43 92% 63%;
     --champion-foreground: 224 60% 8%;
     --success: 146 58% 58%;

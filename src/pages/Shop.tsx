@@ -21,7 +21,7 @@ const Shop = () => {
       name: "Spider League Short Sleeve T-Shirt",
       description: "Premium cotton t-shirt featuring the iconic Spider League logo. Perfect for everyday wear or showing your spider battle pride.",
       price: 24.99,
-      image: "/images/shop/shop-short-sleeve.png",
+      image: "/images/shop/shop-short-sleeve.jpg",
       category: "apparel"
     },
     {
@@ -29,7 +29,7 @@ const Shop = () => {
       name: "Spider League Long Sleeve T-Shirt", 
       description: "Comfortable long sleeve tee with Spider League branding. Great for cooler weather or layering.",
       price: 29.99,
-      image: "/images/shop/shop-long-sleeve.png",
+      image: "/images/shop/shop-long-sleeve.jpg",
       category: "apparel"
     },
     {
@@ -37,7 +37,7 @@ const Shop = () => {
       name: "Spider League Full-Zip Hoodie",
       description: "Premium fleece hoodie with full zip and Spider League embroidered logo. The ultimate in comfort and style.",
       price: 54.99,
-      image: "/images/shop/shop-hoodie.png",
+      image: "/images/shop/shop-hoodie.jpg",
       category: "apparel"
     },
     {
@@ -45,7 +45,7 @@ const Shop = () => {
       name: "Spider League Beer Can Koozie",
       description: "Keep your drinks cold while representing the Spider League. Fits standard 12oz cans perfectly.",
       price: 9.99,
-      image: "/images/shop/shop-koozie.png",
+      image: "/images/shop/shop-koozie.jpg",
       category: "accessories"
     },
     {
@@ -53,7 +53,7 @@ const Shop = () => {
       name: "Spider League Sticker Pack",
       description: "High-quality vinyl sticker pack featuring various Spider League designs. Weather-resistant and perfect for laptops, water bottles, and more.",
       price: 7.99,
-      image: "/images/shop/shop-stickers.png",
+      image: "/images/shop/shop-stickers.jpg",
       category: "accessories"
     }
   ];

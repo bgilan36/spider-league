@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { LogoMark, LogoWordmark } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import PastChampions from "@/components/week/PastChampions";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
@@ -27,8 +28,8 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
       <header className="absolute inset-x-0 top-0 z-10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <Link to="/" aria-label="Spider League home" className="flex items-center gap-2.5 rounded-lg">
-            <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="" className="h-9 w-9 object-contain" />
-            <span className="font-display text-base font-bold sm:text-lg">Spider League</span>
+            <LogoMark className="h-10 w-auto" />
+            <LogoWordmark className="h-4 w-auto sm:h-[18px]" />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to="/species">Field guide</Link></Button>

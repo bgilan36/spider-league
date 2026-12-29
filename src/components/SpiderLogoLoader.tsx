@@ -1,4 +1,4 @@
-const spiderLogo = "/lovable-uploads/72396214-19a6-4e47-b07c-6dd315d94727.png";
+import { LogoMark } from "@/components/Logo";
 
 const SpiderLogoLoader = () => {
   return (
@@ -9,11 +9,7 @@ const SpiderLogoLoader = () => {
           <div className="w-32 h-32 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
           {/* Logo in center */}
           <div className="absolute inset-4 flex items-center justify-center">
-            <img 
-              src={spiderLogo} 
-              alt="Spider League"
-              className="h-16 w-auto max-w-full object-contain animate-pulse"
-            />
+            <LogoMark className="h-16 w-auto animate-pulse" />
           </div>
           {/* Inner pulsing glow */}
           <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping"></div>

@@ -39,7 +39,7 @@ function unsubLink(token: string, kind: string) {
 // Light body for the widest support (mail apps recolour dark emails unpredictably), dark brand bar, one blue action.
 const INK = "#10151e", SOFT = "#5b6676", LINE = "#e3e7ee", BLUE = "#1f5fe0", PAGE = "#eef1f6";
 const FONT = "Archivo,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const LOGO = `${TOURNAMENT.SITE_URL}/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png`;
+const LOGO = `${TOURNAMENT.SITE_URL}/icon-192.png`;
 export const LOCKS = "Sunday at 5 pm Pacific";
 
 function shell(preheader: string, body: string, footer: string) {

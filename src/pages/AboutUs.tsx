@@ -30,9 +30,9 @@ const AboutUs = () => {
           <div className="text-center mb-12">
             <div className="mb-8">
               <img 
-                src="/lovable-uploads/1c9720f5-76a7-4e52-9f7b-757b5ebc5a12.png" 
-                alt="Spider League Logo" 
-                className="mx-auto max-w-md w-full h-auto"
+                src="/brand/crest.svg" 
+                alt="The Spider League crest" 
+                className="mx-auto h-64 w-auto"
               />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
