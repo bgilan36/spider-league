@@ -20,7 +20,7 @@ import SparPanel from "@/components/spar/SparPanel";
 import OnboardingModal from "@/components/OnboardingModal";
 import PublishErrorPanel from "@/components/PublishErrorPanel";
 import GlobalChat from "@/components/GlobalChat";
-import SpiderUploadHeatmap from "@/components/SpiderUploadHeatmap";
+import SightingsMap from "@/components/map/SightingsMap";
 import FeedbackForm from "@/components/FeedbackForm";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 
@@ -101,7 +101,7 @@ function PlayerHome({ userId }: { userId: string }) {
           <LeaderboardPreview />
           <GlobalChat />
         </div>
-        <SpiderUploadHeatmap />
+        <SightingsMap />
         <FeedbackForm />
       </div>
       <SiteFooter />

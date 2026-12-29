@@ -2745,6 +2745,23 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_spider_sightings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          image_url: string
+          latitude: number
+          longitude: number
+          nickname: string
+          owner_id: string
+          owner_name: string
+          place: string
+          power_score: number
+          rarity: string
+          species: string
+        }[]
+      }
       get_spider_upload_heatmap: {
         Args: { days_back?: number }
         Returns: {

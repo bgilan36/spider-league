@@ -6,6 +6,4 @@
   <url><loc>https://www.spiderleague.app/collection</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.spiderleague.app/leaderboard</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.spiderleague.app/battle-history</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://www.spiderleague.app/roadmap</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://www.spiderleague.app/shop</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

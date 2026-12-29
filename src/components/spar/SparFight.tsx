@@ -185,7 +185,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
                   <p className="mt-1.5 text-sm text-muted-foreground">{at.result.gains.hit_points ? "HP for hanging on by a thread, the rest for doing the most work." : "These did the most work in the fight."}</p>
                 </div>
               ) : (
-                <p className="rounded-xl bg-card px-4 py-3 text-sm">{won ? `${names.me} has already earned all it can for now.` : `${names.me} keeps every point. Losing a spar costs nothing.`}</p>
+                <p className="rounded-xl bg-card px-4 py-3 text-sm">{won ? (at.result.no_points ? `${names.foe} was too far below ${names.me} for a win to earn points.` : `${names.me} has already earned all it can for now.`) : `${names.me} keeps every point. Losing a spar costs nothing.`}</p>
               )}
               <Button size="lg" className="w-full" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
             </div>

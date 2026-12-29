@@ -1,8 +1,8 @@
 import * as React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Crown, Loader2, Swords } from "lucide-react";
+import { Crown, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { splitSpecies } from "@/lib/species.js";
 import { cn } from "@/lib/utils";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import SparButton from "@/components/spar/SparButton";
 import SpiderPhoto from "@/components/visual/SpiderPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar, { type StatKey } from "@/components/visual/StatBar";
@@ -42,13 +43,17 @@ export default function SpiderProfile() {
   const [skirmishes, setSkirmishes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activePhoto, setActivePhoto] = useState<string | null>(null);
+  const shown = useRef<string | null>(null);
+  const [matchesPlayed, setMatchesPlayed] = useState(0);
 
   useEffect(() => {
     if (!spiderId) return;
+    let stale = false;
     (async () => {
-      setLoading(true);
+      // After a spar the page refreshes in place, so it doesn't flash back to the loader.
+      if (shown.current !== spiderId) setLoading(true);
       const [spiderRes, trophyRes, matchRes, battleRes, skirmishRes] = await Promise.all([
-        db.from("spiders").select("*, owner:profiles!spiders_owner_id_fkey(id, display_name, avatar_url)").eq("id", spiderId).maybeSingle(),
+        db.from("spiders").select("*, owner:profiles!spiders_owner_id_fkey(id, display_name, avatar_url, is_demo)").eq("id", spiderId).maybeSingle(),
         db.from("trophies").select("id, kind, week_id, pod_id, created_at, game_weeks(starts_at, display_name)").eq("spider_id", spiderId).order("created_at", { ascending: false }),
         db.from("matches")
           .select("id, round_number, winner_id, spider_a_id, spider_b_id, is_upset, brackets!inner(id, type, size, champion_participant_id, week_id, pod_id, game_weeks!inner(starts_at, display_name, status, is_test), private_leagues(name))")
@@ -68,6 +73,8 @@ export default function SpiderProfile() {
           .limit(60),
       ]);
 
+      if (stale) return;
+      shown.current = spiderId;
       setSpider(spiderRes.data ?? null);
       setActivePhoto(spiderRes.data?.image_url ?? null);
       setTrophies(trophyRes.data ?? []);
@@ -105,7 +112,8 @@ export default function SpiderProfile() {
       setTournaments(tourneyRows);
       setLoading(false);
     })();
-  }, [spiderId]);
+    return () => { stale = true; };
+  }, [spiderId, matchesPlayed]);
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
 
@@ -171,6 +179,8 @@ export default function SpiderProfile() {
           {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => { setSpider((old: any) => ({ ...old, ...row })); }} />}
           {trophies.length > 0 && <p className="mt-4 flex items-center gap-2 font-semibold"><Crown className="h-5 w-5 text-champion" aria-hidden />{trophies.length === 1 ? "Spider Cup champion" : `${trophies.length}-time champion`}</p>}
 
+          {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" className="mt-6 w-full sm:w-auto" onDone={() => setMatchesPlayed((n) => n + 1)} />}
+
           <div className="mt-7 border-t border-border pt-6">
             <div className="mb-5 flex items-end justify-between">
               <h2 className="text-lg font-semibold">Attributes</h2>
@@ -201,7 +211,7 @@ export default function SpiderProfile() {
           )}
         </section>
         <section aria-labelledby="matches-title">
-          <SectionHeading id="matches-title" title="Sparring and battles" action={canSpar ? <Button asChild><Link to="/" state={{ sparWith: spider.id }}><Swords />Spar now</Link></Button> : undefined} />
+          <SectionHeading id="matches-title" title="Sparring and battles" action={canSpar ? <SparButton spider={spider} /> : undefined} />
           {battles.length === 0 && skirmishes.length === 0 ? <p className="text-muted-foreground">{canSpar ? "No matches yet. Win one and its attributes go up." : "No matches yet."}</p> : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {[

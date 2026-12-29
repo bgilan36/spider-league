@@ -1,5 +1,6 @@
 /** Opponents, limits and rewards for weekday sparring. The fight itself is in spar-fight.ts. Tested in sparring.test.ts. */
 import { SPARRING, STAT_KEYS, type StatKey } from "./tournament-config.ts";
+import { difficultyOf, type Difficulty } from "./matchup.ts";
 import type { FightState } from "./spar-fight.ts";
 import { buildNormalizer, commentaryFor, makeRng, openWeekFor, simulateMatch, zonedToUtc, localParts, type Participant, type RoundResult, type Stats } from "./tournament-engine.ts";
 
@@ -8,7 +9,7 @@ export interface SparSpider {
   power_score: number; hit_points: number; damage: number; speed: number; defense: number; venom: number; webcraft: number;
 }
 export type Gains = Partial<Record<StatKey, number>>;
-export type Difficulty = "easier" | "even" | "tougher";
+export { difficultyOf, earnsPoints, type Difficulty } from "./matchup.ts";
 
 export const statsOf = (s: SparSpider): Stats => Object.fromEntries(STAT_KEYS.map((k) => [k, s[k] ?? 0])) as Stats;
 export const totalGain = (g: Gains | null | undefined) => STAT_KEYS.reduce((n, k) => n + (Number(g?.[k]) || 0), 0);
@@ -29,11 +30,6 @@ export function sparringClock(now: Date) {
   const week = openWeekFor(now);
   // The previous Cup locked seven days before this one does. Sparring since then counts toward this Cup.
   return { day, resetsAt, weekId: week.id, weekFrom: new Date(week.locksAt.getTime() - 7 * 86400000) };
-}
-
-export function difficultyOf(mine: number, theirs: number): Difficulty {
-  const r = theirs / Math.max(1, mine);
-  return r >= SPARRING.TOUGH_RATIO ? "tougher" : r <= 0.94 ? "easier" : "even";
 }
 
 const kind = (species: string) => species.trim().toLowerCase().split(/[\s(]+/).slice(0, 2).join(" ");

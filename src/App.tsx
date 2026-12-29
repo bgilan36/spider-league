@@ -11,9 +11,7 @@ import Auth from "./pages/Auth";
 import SpiderUpload from "./pages/SpiderUpload";
 import SpiderCollection from "./pages/SpiderCollection";
 import Leaderboard from "./pages/Leaderboard";
-import Roadmap from "./pages/Roadmap";
 import AboutUs from "./pages/AboutUs";
-import Shop from "./pages/Shop";
 import UserCollection from "./pages/UserCollection";
 import AdminDashboard from "./pages/AdminDashboard";
 import SpiderDex from "./pages/SpiderDex";
@@ -59,9 +57,9 @@ const App = () => (
                 <Route path="/species" element={<SpeciesGuide />} />
                 <Route path="/battle-history" element={<Navigate to="/" replace />} />
                 <Route path="/battle/:battleId" element={<Navigate to="/" replace />} />
-                <Route path="/roadmap" element={<Roadmap />} />
+                <Route path="/roadmap" element={<Navigate to="/" replace />} />
                 <Route path="/collection/:userId" element={<UserCollection />} />
-                <Route path="/shop" element={<Shop />} />
+                <Route path="/shop" element={<Navigate to="/" replace />} />
                 <Route path="/pods" element={<Navigate to="/" replace />} />
                 <Route path="/pods/browse" element={<Navigate to="/" replace />} />
                 <Route path="/skirmish" element={<Navigate to="/" replace />} />

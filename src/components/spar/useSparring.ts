@@ -8,7 +8,8 @@ export interface SparringSpider {
   hit_points: number; damage: number; speed: number; defense: number; venom: number; webcraft: number; created_at: string;
   gained: number; room: number;
 }
-export interface SparringState { perDay: number; left: number; resetsAt: string; weekFrom: string; maxPerWeek: number; spiders: SparringSpider[]; live?: LiveFight | null }
+export interface TodaysMatch { id: string; won: boolean; gained: number; opponent: { id: string; nickname: string; image_url: string } | null }
+export interface SparringState { perDay: number; left: number; resetsAt: string; weekFrom: string; maxPerWeek: number; spiders: SparringSpider[]; live?: LiveFight | null; today?: TodaysMatch[] }
 export interface Opponent extends Omit<SparringSpider, "gained" | "room"> { difficulty: "easier" | "even" | "tougher"; owner_name: string }
 export class SparError extends Error { constructor(message: string, public code?: string) { super(message); } }
 
@@ -19,6 +20,11 @@ export async function callSpar<T>(body: Record<string, unknown>): Promise<T> {
     throw new SparError(details?.error ?? "Sparring isn't available right now. Try again in a minute.", details?.code);
   }
   return data as T;
+}
+
+export function untilReset(iso: string) {
+  const mins = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+  return mins >= 90 ? `${Math.round(mins / 60)} hours` : mins > 1 ? `${mins} minutes` : "a minute";
 }
 
 /** `include` makes sure one older spider is on the list, for players who come from its page. */

@@ -8,8 +8,8 @@ export const GUARD_NAME: Record<Guard, string> = { dodge: "Dodge", brace: "Brace
 export const STAT_NAME: Record<StatKey, string> = { hit_points: "HP", damage: "Damage", speed: "Speed", defense: "Defense", venom: "Venom", webcraft: "Webcraft" };
 
 export interface SparCorner { id: string; nickname: string; species: string; image_url: string; power_score: number; owner_name?: string }
-export interface FightResult { won: boolean; gains: Partial<Record<StatKey, number>>; rounds: number; power_before: number; power_after: number; room: number }
-export interface LiveFight { fight_id: string; turn: number; fight: FightState; mine: SparCorner; opponent: SparCorner; difficulty: "easier" | "even" | "tougher"; result?: FightResult | null }
+export interface FightResult { won: boolean; gains: Partial<Record<StatKey, number>>; rounds: number; power_before: number; power_after: number; room: number; no_points?: boolean }
+export interface LiveFight { fight_id: string; turn: number; fight: FightState; mine: SparCorner; opponent: SparCorner; difficulty: "easier" | "even" | "tougher"; no_points?: boolean; result?: FightResult | null }
 export interface TurnResult extends LiveFight { events: FightEvent[] }
 
 /** One plain sentence for what just happened. */
