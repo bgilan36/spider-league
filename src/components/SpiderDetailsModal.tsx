@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import ShareButton from "@/components/ShareButton";
+import SparButton from "@/components/spar/SparButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import PowerLabel from "@/components/visual/PowerLabel";
@@ -43,7 +44,8 @@ export default function SpiderDetailsModal({ spider, isOpen, onClose }: { spider
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild className="flex-1"><Link to={`/spiders/${spider.id}`} onClick={onClose}>Open its page</Link></Button>
+          <SparButton spider={spider} className="w-full sm:w-auto sm:flex-1" onNavigate={onClose} />
+          <Button asChild variant="outline" className="flex-1"><Link to={`/spiders/${spider.id}`} onClick={onClose}>Open its page</Link></Button>
           <ShareButton
             title={`Meet ${spider.nickname}`}
             text={`${spider.nickname}, a ${splitSpecies(spider.species).common.toLowerCase()} with ${spider.power_score} Power in Spider League.`}

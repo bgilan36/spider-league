@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { difficultyOf, gainsFor, pickOpponents, roomToGrow, spar, sparringClock, totalGain, type SparSpider } from "./sparring.ts";
+import { difficultyOf, earnsPoints, gainsFor, pickOpponents, roomToGrow, spar, sparringClock, totalGain, type SparSpider } from "./sparring.ts";
 import { SPARRING } from "./tournament-config.ts";
 
 const mk = (id: string, power: number, over: Partial<SparSpider> = {}): SparSpider => {
@@ -52,6 +52,7 @@ Deno.test("caps and clock", () => {
   assertEquals(roomToGrow(0, 17), 1);
   assertEquals(roomToGrow(9, 9), 0);
   assertEquals(difficultyOf(300, 330), "tougher");
+  assertEquals([earnsPoints(300, 240), earnsPoints(300, 239), earnsPoints(300, 500)], [true, false, true]);
   const c = sparringClock(new Date("2026-12-29T06:30:00Z")); // 10:30pm Monday, Pacific
   assertEquals([c.day, c.resetsAt.toISOString(), c.weekFrom.toISOString()], ["2026-12-28", "2026-12-29T08:00:00.000Z", "2026-12-28T01:00:00.000Z"]);
 });

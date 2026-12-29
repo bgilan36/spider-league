@@ -11,15 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { LiveFight } from "./fight";
 import SparFight from "./SparFight";
-import { callSpar, SparError, useSparring, type Opponent, type SparringSpider } from "./useSparring";
+import { callSpar, SparError, untilReset, useSparring, type Opponent, type SparringSpider } from "./useSparring";
 
 const BARS: [BarKey, keyof SparringSpider][] = [["hp", "hit_points"], ["damage", "damage"], ["speed", "speed"], ["defense", "defense"], ["venom", "venom"], ["webcraft", "webcraft"]];
 const DIFFICULTY = { easier: "A little weaker", even: "Even match", tougher: "Tougher, worth 1 more" } as const;
-
-function untilReset(iso: string) {
-  const mins = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
-  return mins >= 90 ? `${Math.round(mins / 60)} hours` : mins > 1 ? `${mins} minutes` : "a minute";
-}
 
 /** Weekday sparring: pick a spider, pick one of three opponents, fight it out, win small gains. */
 export default function SparPanel({ onChanged, startWith }: { onChanged?: () => void; startWith?: string }) {
@@ -53,6 +48,17 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     staleTime: Infinity, retry: 1,
   });
 
+  // A page left open overnight picks up the new day's matches by itself.
+  const resetsAt = data?.resetsAt;
+  useEffect(() => {
+    if (!resetsAt) return;
+    const wait = new Date(resetsAt).getTime() - Date.now() + 3000;
+    if (wait <= 0 || wait > 2 ** 31 - 1) return;
+    const t = window.setTimeout(refresh, wait);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetsAt]);
+
   // Nothing to show until the feature answers, and nothing at all if it can't.
   if (isPending) return <section aria-label="Sparring"><div className="h-72 animate-pulse rounded-2xl bg-card" /></section>;
 
@@ -76,8 +82,8 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     <SectionHeading
       id="spar-title"
       title="Sparring"
-      hint="Pick your attacks, time your rolls, and take its HP to zero. A win makes your spider stronger."
-      action={data && spiders.length > 0 ? (
+      hint={data && data.left === 0 ? undefined : "Pick your attacks, time your rolls, and take its HP to zero. A win makes your spider stronger."}
+      action={data && spiders.length > 0 && (data.left > 0 || data.live) ? (
         <span className="text-right text-sm text-muted-foreground"><span className="font-score block text-2xl font-bold leading-none text-foreground">{data.left}/{data.perDay}</span>left today</span>
       ) : undefined}
     />
@@ -90,7 +96,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6"><p className="max-w-[48ch] text-muted-foreground">You need a spider of your own to spar. Starter spiders stay on the bench.</p><Button asChild><Link to="/upload">Upload a spider</Link></Button></div></section>;
   }
 
-  const picker = spiders.length > 1 && !data.live && (
+  const picker = spiders.length > 1 && (
     <div className="mt-4">
       <p className="mb-2 text-sm text-muted-foreground">Switch spider</p>
       <div className="scroll-row -mx-1 !gap-2 px-1 py-1" role="group" aria-label="Choose your spider">
@@ -102,6 +108,43 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
       </div>
     </div>
   );
+
+  const ring = match && <SparFight key={match.fight_id} live={match} left={Math.max(0, data.left - (data.live?.fight_id === match.fight_id ? 0 : 1))} onClose={() => { setMatch(null); refresh(); onChanged?.(); }} />;
+
+  // Nothing to choose right now: one short row says why, instead of a whole panel.
+  if (data.live || data.left === 0) {
+    return (
+      <section ref={top} aria-labelledby="spar-title" className="scroll-mt-24">
+        {heading}
+        <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          {data.live ? (
+            <>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex shrink-0 -space-x-2">{[data.live.mine, data.live.opponent].map((s) => <img key={s.id} src={s.image_url} alt="" className="h-11 w-11 rounded-full border-2 border-card object-cover" />)}</div>
+                <p className="min-w-0 text-sm text-muted-foreground"><span className="block text-base font-semibold text-foreground">{data.live.mine.nickname} is still in the ring</span>{data.live.fight.me.hp} HP left against {data.live.opponent.nickname}'s {data.live.fight.foe.hp}. It's a loss if you don't finish today.</p>
+              </div>
+              <Button className="shrink-0" onClick={() => setMatch(data.live!)}>Back to the match</Button>
+            </>
+          ) : (
+            <>
+              <p className="shrink-0 text-sm text-muted-foreground"><span className="block text-base font-semibold text-foreground">Done sparring for today</span>{data.perDay} more matches in {untilReset(data.resetsAt)}</p>
+              {!!data.today?.length && (
+                <ul className="grid grid-cols-3 gap-3 sm:flex sm:gap-6" aria-label="Today's results">
+                  {data.today.map((m) => (
+                    <li key={m.id} className="flex min-w-0 items-center gap-2.5">
+                      {m.opponent?.image_url && <img src={m.opponent.image_url} alt="" className={cn("h-10 w-10 shrink-0 rounded-lg object-cover", !m.won && "opacity-60")} />}
+                      <p className="min-w-0 text-sm leading-tight"><span className={cn("block font-semibold", m.won ? "text-success" : "text-foreground")}>{m.won ? `Won${m.gained ? ` +${m.gained}` : ""}` : "Lost"}</span><span className="block truncate text-muted-foreground sm:max-w-32">{m.opponent?.nickname ?? "Opponent"}</span></p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+        {ring}
+      </section>
+    );
+  }
 
   return (
     <section ref={top} aria-labelledby="spar-title" className="scroll-mt-24">
@@ -129,46 +172,30 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
         </div>
 
         <div className="mt-6 min-w-0 lg:mt-0 lg:flex lg:flex-col">
-          {data.live ? (
-            <div className="grid min-h-48 flex-1 place-items-center rounded-xl border border-dashed border-input p-6 text-center">
-              <div>
-                <p className="font-semibold">{data.live.mine.nickname} is still in the ring</p>
-                <p className="mt-1 text-sm text-muted-foreground">{data.live.fight.me.hp} HP left against {data.live.opponent.nickname}'s {data.live.fight.foe.hp}. It counts as a loss if you don't finish today.</p>
-                <Button className="mt-4" onClick={() => setMatch(data.live!)}>Back to the match</Button>
-              </div>
-            </div>
-          ) : data.left === 0 ? (
-            <div className="grid min-h-48 flex-1 place-items-center rounded-xl border border-dashed border-input p-6 text-center">
-              <div><p className="font-semibold">That's all three for today</p><p className="mt-1 text-sm text-muted-foreground">You get {data.perDay} more in {untilReset(data.resetsAt)}.</p></div>
-            </div>
+          <h3 className="mb-3 font-semibold">Choose an opponent</h3>
+          {offer.isError ? (
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-input p-5"><p className="text-sm text-muted-foreground">Opponents didn't load.</p><Button variant="outline" size="sm" onClick={() => offer.refetch()}>Try again</Button></div>
           ) : (
-            <>
-              <h3 className="mb-3 font-semibold">Choose an opponent</h3>
-              {offer.isError ? (
-                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-input p-5"><p className="text-sm text-muted-foreground">Opponents didn't load.</p><Button variant="outline" size="sm" onClick={() => offer.refetch()}>Try again</Button></div>
-              ) : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-                  {(offer.data?.opponents ?? [null, null, null]).map((o, i) => o ? (
-                    <li key={o.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border p-2.5 sm:block sm:p-3">
-                      <img src={o.image_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover sm:aspect-square sm:h-auto sm:w-full" />
-                      <div className="min-w-0 flex-1 sm:mt-3">
-                        <div className="flex items-baseline justify-between gap-2"><p className="truncate font-semibold">{o.nickname}</p><span className="font-score text-xl font-bold">{o.power_score}</span></div>
-                        <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />
-                        <p className="hidden truncate text-sm text-muted-foreground sm:block">Caught by {o.owner_name}</p>
-                        <p className={cn("mt-1 text-sm font-medium sm:mt-2", o.difficulty === "tougher" ? "text-champion" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</p>
-                      </div>
-                      <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
-                    </li>
-                  ) : <li key={i} className="h-24 animate-pulse rounded-xl bg-secondary/60 sm:h-80" />)}
-                </ul>
-              )}
-              <p className="mt-4 text-sm text-muted-foreground">Losing costs nothing. A spider can earn up to {data.maxPerWeek} points a week.</p>
-            </>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+              {(offer.data?.opponents ?? [null, null, null]).map((o, i) => o ? (
+                <li key={o.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border p-2.5 sm:block sm:p-3">
+                  <img src={o.image_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover sm:aspect-square sm:h-auto sm:w-full" />
+                  <div className="min-w-0 flex-1 sm:mt-3">
+                    <div className="flex items-baseline justify-between gap-2"><p className="truncate font-semibold">{o.nickname}</p><span className="font-score text-xl font-bold">{o.power_score}</span></div>
+                    <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />
+                    <p className="hidden truncate text-sm text-muted-foreground sm:block">Caught by {o.owner_name}</p>
+                    <p className={cn("mt-1 text-sm font-medium sm:mt-2", o.difficulty === "tougher" ? "text-champion" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</p>
+                  </div>
+                  <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
+                </li>
+              ) : <li key={i} className="h-24 animate-pulse rounded-xl bg-secondary/60 sm:h-80" />)}
+            </ul>
           )}
+          <p className="mt-4 text-sm text-muted-foreground">Losing costs nothing. A spider can earn up to {data.maxPerWeek} points a week.</p>
           {picker && <div className="hidden border-t border-border pt-1 lg:mt-5 lg:block">{picker}</div>}
         </div>
       </div>
-      {match && <SparFight key={match.fight_id} live={match} left={Math.max(0, data.left - (data.live?.fight_id === match.fight_id ? 0 : 1))} onClose={() => { setMatch(null); refresh(); onChanged?.(); }} />}
+      {ring}
     </section>
   );
 }

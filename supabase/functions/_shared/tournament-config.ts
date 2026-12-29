@@ -70,6 +70,8 @@ export const SPARRING = {
   /** Extra point on the hardest-working attribute for beating a clearly stronger spider. */
   TOUGH_BONUS: 1,
   TOUGH_RATIO: 1.08,
+  /** An opponent a player picks for themselves has to have at least this share of their spider's Power for a win to earn points. */
+  FAIR_RATIO: 0.8,
   MAX_GAIN_PER_WEEK: 6,
   MAX_GAIN_EVER: 18,
 } as const;

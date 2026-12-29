@@ -6,7 +6,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import { SPARRING, STARTER_IMAGE_PATTERN, STAT_KEYS, isStarterSpider } from "../_shared/tournament-config.ts";
 import { act, startFight, GUARDS, MOVES, type FightState, type Guard, type Move, type Timing } from "../_shared/spar-fight.ts";
-import { difficultyOf, gainsFromFight, pickOpponents, roomToGrow, spar, sparringClock, statsOf, totalGain, type Gains, type SparSpider } from "../_shared/sparring.ts";
+import { difficultyOf, earnsPoints, gainsFromFight, pickOpponents, roomToGrow, spar, sparringClock, statsOf, totalGain, type Gains, type SparSpider } from "../_shared/sparring.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +23,7 @@ const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 type Row = SparSpider & { rarity: string; created_at: string; updated_at: string; is_approved: boolean };
 
 /** What the match screen needs. Dice come back only after they've been rolled. */
-const liveView = (row: any) => ({ fight_id: row.id, turn: row.rewards.turn, fight: row.rewards.fight as FightState, mine: row.rewards.mine, opponent: row.rewards.opponent, difficulty: row.rewards.difficulty });
+const liveView = (row: any) => ({ fight_id: row.id, turn: row.rewards.turn, fight: row.rewards.fight as FightState, mine: row.rewards.mine, opponent: row.rewards.opponent, difficulty: row.rewards.difficulty, no_points: !!row.rewards.no_points });
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -90,6 +90,10 @@ serve(async (req) => {
         live: open ? liveView(open) : null,
         perDay: SPARRING.PER_DAY, left: Math.max(0, SPARRING.PER_DAY - usedToday), resetsAt: clock.resetsAt.toISOString(),
         weekFrom: clock.weekFrom.toISOString(), maxPerWeek: SPARRING.MAX_GAIN_PER_WEEK,
+        today: (todayRows ?? []).filter((r: any) => r.rewards?.status !== "live").sort((a: any, b: any) => a.idempotency_key.localeCompare(b.idempotency_key)).map((r: any) => {
+          const w = r.rewards, opp = w?.opponent ?? w?.result?.opponent;
+          return { id: r.id, won: !!w?.result?.won, gained: totalGain(w?.gains as Gains), opponent: opp ? { id: opp.id, nickname: opp.nickname, image_url: opp.image_url } : null };
+        }),
         spiders: (mine ?? []).map((s: any) => ({ ...s, gained: points.get(s.id)!.week, room: roomToGrow(points.get(s.id)!.week, points.get(s.id)!.ever) })),
       });
     }
@@ -119,11 +123,11 @@ serve(async (req) => {
         const won = state.foe.hp <= 0;
         const { data: now } = await db.from("spiders").select(COLS).eq("id", row.player_spider_id).maybeSingle();
         const e = (await earned([row.player_spider_id])).get(row.player_spider_id)!;
-        const gains: Gains = won && now ? gainsFromFight(now as Row, state, r.difficulty === "tougher", roomToGrow(e.week, e.ever)) : {};
+        const gains: Gains = won && now && !r.no_points ? gainsFromFight(now as Row, state, r.difficulty === "tougher", roomToGrow(e.week, e.ever)) : {};
         gained = totalGain(gains);
         next.status = "done";
         next.gains = gains;
-        next.result = { won, gains, rounds: state.round, power_before: (now as any)?.power_score ?? r.mine.power_score, power_after: ((now as any)?.power_score ?? r.mine.power_score) + gained, room: roomToGrow(e.week + gained, e.ever + gained) };
+        next.result = { won, gains, rounds: state.round, power_before: (now as any)?.power_score ?? r.mine.power_score, power_after: ((now as any)?.power_score ?? r.mine.power_score) + gained, room: roomToGrow(e.week + gained, e.ever + gained), no_points: !!r.no_points };
         change.winner_side = won ? "A" : "B";
         change.winner_spider_id = won ? row.player_spider_id : r.opponent.id;
       }
@@ -167,6 +171,16 @@ serve(async (req) => {
       return pickOpponents(mine, pool, `${userId}:${mine.id}:${clock.day}:${usedToday}`).map((o) => ({ ...o, owner: names.get(o.spider.owner_id)! }));
     };
 
+    /** Someone else's spider, picked from its own page. Any approved catch by a real player will do. */
+    const challenge = async (id: string) => {
+      const { data } = await db.from("spiders").select(COLS).eq("id", id).eq("is_approved", true).neq("owner_id", userId).gt("power_score", 0).maybeSingle();
+      const spider = data as Row | null;
+      if (!spider || isStarterSpider(spider)) return undefined;
+      const { data: p } = await db.from("profiles").select("display_name, is_demo").eq("id", spider.owner_id).maybeSingle();
+      if (!p || p.is_demo) return undefined;
+      return { spider, difficulty: difficultyOf(mine.power_score, spider.power_score), owner: p.display_name || "A player", noPoints: !earnsPoints(mine.power_score, spider.power_score) };
+    };
+
     if (body.action === "opponents") {
       return json({ left: Math.max(0, SPARRING.PER_DAY - usedToday), opponents: (await offer()).map((o) => ({ ...o.spider, difficulty: o.difficulty, owner_name: o.owner })) });
     }
@@ -179,12 +193,13 @@ serve(async (req) => {
       const open = todayRows?.find((r: any) => r.rewards?.request_id === requestId || r.rewards?.status === "live");
       if (open) return json({ ...liveView(open), result: (open.rewards as any).result ?? null });
       if (usedToday >= SPARRING.PER_DAY) return json({ error: "That's all your sparring for today. You get three more after midnight Pacific.", code: "NONE_LEFT", resetsAt: clock.resetsAt.toISOString() }, 429);
-      const choice = (await offer()).find((o) => o.spider.id === opponentId);
-      if (!choice) return json({ error: "That opponent has moved on. Here are your current options.", code: "STALE" }, 409);
+      // Either one of the three on offer, or a spider the player went and found (`direct`).
+      const choice: { spider: SparSpider; difficulty: string; owner: string; noPoints?: boolean } | undefined = (await offer()).find((o) => o.spider.id === opponentId) ?? (body.direct === true ? await challenge(opponentId) : undefined);
+      if (!choice) return json({ error: body.direct === true ? "That spider can't spar right now." : "That opponent has moved on. Here are your current options.", code: "STALE" }, 409);
       const theirs = choice.spider as Row;
       const brief = (s: Row) => ({ id: s.id, nickname: s.nickname, species: s.species, image_url: s.image_url, power_score: s.power_score });
       const rewards = {
-        status: "live", request_id: requestId, turn: 0, gains: {}, difficulty: choice.difficulty,
+        status: "live", request_id: requestId, turn: 0, gains: {}, difficulty: choice.difficulty, no_points: !!choice.noPoints,
         fight: startFight(statsOf(mine), statsOf(theirs), dice), mine: brief(mine), opponent: { ...brief(theirs), owner_name: choice.owner },
       };
       // The unique (player, key) index is what enforces three a day, even for simultaneous taps.

@@ -11,8 +11,6 @@ Spider League is a web app where players photograph real spiders, get them ident
 - [My Collection](/collection): Manage your roster of spider fighters.
 - [Leaderboard](/leaderboard): Top-ranked trainers by Power and XP.
 - [Battle History](/battle-history): Past battles, statistics, and challenge records.
-- [Roadmap](/roadmap): Upcoming features and ideas under consideration.
-- [Shop](/shop): Official Spider League merchandise.
 
 ## Optional
 
