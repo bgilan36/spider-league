@@ -56,6 +56,11 @@ serve(async (req) => {
       const { data: mine, error } = await db.from("spiders").select(COLS).eq("owner_id", userId).eq("is_approved", true)
         .not("image_url", "like", STARTER_IMAGE_PATTERN).order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
+      // Someone arriving from an older spider's page expects to find that spider here.
+      if (UUID.test(String(body.include ?? "")) && !mine?.some((s: any) => s.id === body.include)) {
+        const { data: extra } = await db.from("spiders").select(COLS).eq("id", body.include).eq("owner_id", userId).eq("is_approved", true).not("image_url", "like", STARTER_IMAGE_PATTERN).maybeSingle();
+        if (extra) mine?.unshift(extra);
+      }
       const points = await earned((mine ?? []).map((s: any) => s.id));
       return json({
         perDay: SPARRING.PER_DAY, left: Math.max(0, SPARRING.PER_DAY - usedToday), resetsAt: clock.resetsAt.toISOString(),

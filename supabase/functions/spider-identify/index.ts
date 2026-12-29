@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
-import { combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
+import { cluesFrom, combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
 import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
 import { chooseReaders, readPhoto, settleByCutoff, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
@@ -100,10 +100,14 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
 }
 
 /** How long to hold out for both models before going ahead with whichever has answered. */
-const BOTH_BY_MS = 35_000;
+const BOTH_BY_MS = 13_000;
+const TIE_BREAK_MS = 10_000;
+
+/** Told to a waiting player as it happens. */
+type Progress = { stage: "clues"; clues: string[] } | { stage: "tie_break" };
 
 /** Two models look at the photo separately. A third look settles it only when they clash. */
-async function identify(image: string, context: string, speciesMin: number): Promise<{ verdict: Verdict; readers: string[] }> {
+async function identify(image: string, context: string, speciesMin: number, tell: (p: Progress) => void): Promise<{ verdict: Verdict; readers: string[] }> {
   const env = { gemini: Deno.env.get("GEMINI_API_KEY"), openai: Deno.env.get("OPENAI_API_KEY"), lovable: Deno.env.get("LOVABLE_API_KEY") };
   const keyFor = (r: Reader) => (r.provider === "google" ? env.gemini : r.provider === "openai" ? env.openai : env.lovable) ?? "";
   const plans = [
@@ -118,7 +122,10 @@ async function identify(image: string, context: string, speciesMin: number): Pro
     const seconds = new Map<string, number>();
     const settled = await settleByCutoff(readers.map(async (r) => {
       const answer = await readPhoto(r, keyFor(r), image, context);
-      seconds.set(r.id, Math.round((Date.now() - started) / 1000));
+      seconds.set(r.id, Math.round((Date.now() - started) / 100) / 10);
+      const early = seconds.size === 1 ? parseReading(answer) : null;
+      const clues = early?.isSpider ? cluesFrom(early) : [];
+      if (clues.length) tell({ stage: "clues", clues });
       return answer;
     }), BOTH_BY_MS);
     console.log("Reader seconds", Object.fromEntries(seconds));
@@ -138,6 +145,7 @@ async function identify(image: string, context: string, speciesMin: number): Pro
 
     let verdict = combineReadings(readings, false, speciesMin);
     if (verdict.outcome === "disagree") {
+      tell({ stage: "tie_break" });
       const options = verdict.candidates.map((c) => {
         const ref = REF_BY_SCI.get(c.scientificName.toLowerCase());
         return `- ${speciesLabel(c)}, ${c.family}${ref ? `. Field marks: ${ref.diagnostic_features}` : ""}`;
@@ -146,7 +154,7 @@ async function identify(image: string, context: string, speciesMin: number): Pro
       const judge = readers.filter((r) => used.includes(r.id)).sort((a, b) => (seconds.get(a.id) ?? 999) - (seconds.get(b.id) ?? 999))[0] ?? readers[0];
       try {
         const third = parseReading(await readPhoto(judge, keyFor(judge), image, context,
-          `Two earlier looks at this photo did not agree. Their suggestions, in no particular order:\n${options || "- one look saw no spider at all"}\nCheck each against what you can actually see. You may reject all of them.`, 45_000));
+          `Two earlier looks at this photo did not agree. Their suggestions, in no particular order:\n${options || "- one look saw no spider at all"}\nCheck each against what you can actually see. You may reject all of them.`, TIE_BREAK_MS));
         if (third) { verdict = combineReadings([third], true, speciesMin); used.push("tie-break"); }
         else verdict = combineReadings(readings, true, speciesMin);
       } catch (e) {
@@ -193,10 +201,8 @@ function buildPayload(verdict: Verdict, readers: string[], seed: string, nicknam
 /** Saved without an identification, or only as a family (which is as far as players can go by hand). */
 const NEEDS_ID = /unverified|unidentified|unknown|^[a-z]+idae (sp\.|family)/i;
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+async function handle(authHeader: string | null, payload: any, tell: (p: Progress) => void): Promise<Response> {
   try {
-    const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
     const url = Deno.env.get("SUPABASE_URL") ?? "";
     const supabase = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: authHeader } } });
@@ -204,7 +210,7 @@ serve(async (req) => {
     const userId = claims?.claims?.sub as string | undefined;
     if (claimsError || !userId) return json({ error: "Unauthorized" }, 401);
 
-    const { image, location, reidentify_spider_id: spiderId } = await req.json();
+    const { image, location, reidentify_spider_id: spiderId } = payload ?? {};
     let photo = image as string;
     let seed = "";
     let existing: any = null;
@@ -214,7 +220,7 @@ serve(async (req) => {
       // Second chance for a spider saved while identification was down. Owner or admin only.
       if (typeof spiderId !== "string" || !/^[0-9a-f-]{36}$/i.test(spiderId)) return json({ error: "Unknown spider." }, 400);
       admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-      const { data: row } = await admin.from("spiders").select("id, owner_id, nickname, species, image_url").eq("id", spiderId).maybeSingle();
+      const { data: row } = await admin.from("spiders").select("id, owner_id, nickname, species, image_url, latitude, longitude, location_name, created_at").eq("id", spiderId).maybeSingle();
       const { data: isAdmin } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
       if (!row || (row.owner_id !== userId && !isAdmin)) return json({ error: "Unknown spider." }, 404);
       if (!NEEDS_ID.test(row.species)) return json({ error: "This spider already has a species." }, 409);
@@ -239,13 +245,16 @@ serve(async (req) => {
 
     const { data: cfg } = await supabase.from("species_id_config").select("min_confidence").eq("id", 1).maybeSingle();
     const speciesMin = Number.isFinite(cfg?.min_confidence) ? cfg!.min_confidence : SPECIES_MIN;
-    const month = new Date().toLocaleString("en-US", { month: "long", timeZone: "America/Los_Angeles" });
-    const context = `Identify the spider in this photo.\nWhere: ${formatLocation(existing ? null : location)}\nMonth: ${month}`;
+    const month = new Date(existing?.created_at ?? Date.now()).toLocaleString("en-US", { month: "long", timeZone: "America/Los_Angeles" });
+    const context = `Identify the spider in this photo.\nWhere: ${formatLocation(existing ? { latitude: existing.latitude, longitude: existing.longitude, name: existing.location_name } : location)}\nMonth: ${month}`;
 
-    const { verdict, readers } = await identify(photo, context, speciesMin);
+    const { verdict, readers } = await identify(photo, context, speciesMin, tell);
     console.log("Identification", { outcome: verdict.outcome, level: verdict.level, name: verdict.scientificName, confidence: verdict.confidence, agreement: verdict.agreement, readers });
     if (verdict.outcome === "not_spider") {
       return json({ error: "We couldn't see a spider in this photo. Try a clearer shot with the spider filling more of the frame.", isSpider: false, code: "NOT_A_SPIDER" }, 422);
+    }
+    if (verdict.outcome === "unclear") {
+      return json({ error: "There's a spider here, but the photo is too dark or blurry to tell what kind. A brighter, closer shot should do it.", code: "UNCLEAR" }, 422);
     }
     if (verdict.outcome !== "identified") throw new VisionError("failed", "No usable reading");
 
@@ -283,4 +292,23 @@ serve(async (req) => {
     console.error("spider-identify error:", error);
     return json({ error: "Something went wrong while identifying this spider. Try again." }, 500);
   }
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const auth = req.headers.get("Authorization");
+  const payload = await req.json().catch(() => null);
+  if (payload?.stream !== true) return handle(auth, payload, () => {});
+
+  // Same answer, but the player hears about each step as it finishes.
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    async start(controller) {
+      const send = (event: unknown) => { try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { /* the player left */ } };
+      const res = await handle(auth, payload, send);
+      send({ stage: "done", status: res.status, body: await res.json() });
+      try { controller.close(); } catch { /* already closed */ }
+    },
+  });
+  return new Response(body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 });

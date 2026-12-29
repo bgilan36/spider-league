@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { combineReadings, formatLocation, parseReading, speciesLabel, type Reading } from "./species-identification.ts";
+import { cluesFrom, combineReadings, formatLocation, parseReading, speciesLabel, type Reading } from "./species-identification.ts";
 import { chooseReaders, buildRequest, settleByCutoff } from "./vision.ts";
 
 const cand = (scientificName: string, family: string, confidence: number, rank = "species", commonName = "x") =>
@@ -82,4 +82,24 @@ Deno.test("a slow second model can't hold up the answer", async () => {
   const [bad, ok] = await settleByCutoff([Promise.reject(new Error("no")), wait(80, "z")], 5);
   assertEquals([bad.status, ok.status], ["rejected", "fulfilled"]);
   await slow;
+});
+
+Deno.test("a photo too dark to call isn't given a family", () => {
+  const dim = read({ imageQuality: "poor", candidates: [cand("Lycosidae", "Lycosidae", 25, "family")] });
+  assertEquals(combineReadings([dim], true).outcome, "unclear");
+  const other = read({ imageQuality: "poor", candidates: [cand("Theraphosidae", "Theraphosidae", 35, "family")] });
+  assertEquals(combineReadings([dim, other]).outcome, "disagree");
+  assertEquals(combineReadings([dim, other], true).outcome, "unclear");
+  assertEquals(combineReadings([read({ candidates: [cand("Lycosidae", "Lycosidae", 55, "family")] })], true).outcome, "identified");
+});
+
+Deno.test("a family always gets the same plain name", () => {
+  const v = combineReadings([read({ candidates: [cand("Agelenidae", "Agelenidae", 90, "family", "Funnel Weavers")] })], true);
+  assertEquals(speciesLabel(v), "Agelenidae sp. (Funnel weaver)");
+});
+
+Deno.test("clues never name the spider", () => {
+  const r = read({ observedFeatures: "Striped legs; looks like a wolf spider; Pardosa pattern; round tan body; possible Agelenidae.", candidates: [cand("Pardosa amentata", "Lycosidae", 75)] });
+  assertEquals(cluesFrom(r), ["Striped legs", "Round tan body"]);
+  assertEquals(cluesFrom(read({ observedFeatures: "orb-weaver shape; a crab spider" })), []);
 });

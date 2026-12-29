@@ -28,8 +28,9 @@ export async function callSpar<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export function useSparring(userId: string | undefined) {
+/** `include` makes sure one older spider is on the list, for players who come from its page. */
+export function useSparring(userId: string | undefined, include?: string) {
   const client = useQueryClient();
-  const state = useQuery({ enabled: !!userId, queryKey: ["spar", userId], queryFn: () => callSpar<SparringState>({ action: "state" }), retry: 1, refetchOnWindowFocus: false });
+  const state = useQuery({ enabled: !!userId, queryKey: ["spar", userId, include ?? null], queryFn: () => callSpar<SparringState>({ action: "state", include }), retry: 1, refetchOnWindowFocus: false });
   return { ...state, refresh: () => client.invalidateQueries({ queryKey: ["spar"] }) };
 }

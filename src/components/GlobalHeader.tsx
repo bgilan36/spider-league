@@ -39,7 +39,7 @@ const GlobalHeader: React.FC = () => {
             </>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm"><Link to="/species">Field guide</Link></Button>
+              <Button asChild variant="ghost" size="sm" className="max-sm:hidden"><Link to="/species">Field guide</Link></Button>
               <Button asChild size="sm"><Link to="/">Join the league</Link></Button>
             </>
           )}
