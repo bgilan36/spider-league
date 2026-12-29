@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
-import { STARTER_IMAGE_PATTERN, STAT_KEYS, STAT_LABELS, TOURNAMENT } from "../_shared/tournament-config.ts";
+import { whyItWon, type Bout } from "../_shared/cup-fight.ts";
+import { STARTER_IMAGE_PATTERN, STAT_KEYS, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { selectFreshEntries } from "../_shared/tournament-entries.ts";
 import {
   applyVeteran, bracketSize, finishDepth, makeWildChallengers, noCupReason, openWeekFor, podPoints,
-  seasonIdFor, simulateBracket, type BracketResult, type Participant, type Stats,
+  seasonIdFor, recapOfFinal, simulateBracket, type BracketResult, type Participant, type Stats,
 } from "../_shared/tournament-engine.ts";
 
 type DB = SupabaseClient<any, "public", any>;
@@ -118,7 +119,7 @@ async function writeRecap(result: BracketResult, label: string): Promise<string 
   const by = new Map(result.participants.map((p) => [p.id, p]));
   const a = by.get(final.a!)!, b = by.get(final.b)!;
   const w = by.get(final.winner)!;
-  const rounds = final.rounds.map((r, i) => `Round ${i + 1}: ${STAT_LABELS[r.attribute]} — ${a.name} ${r.a_value} vs ${b.name} ${r.b_value}, won by ${r.winner === "a" ? a.name : b.name}`).join("\n");
+  const facts = [`Best of three dice fights to zero HP, ${final.score[0]}–${final.score[1]}.`, ...whyItWon(a, b, final.rounds as Bout[])].join("\n");
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -126,8 +127,8 @@ async function writeRecap(result: BracketResult, label: string): Promise<string 
       body: JSON.stringify({
         model: TOURNAMENT.RECAP_MODEL,
         messages: [
-          { role: "system", content: "You are a punchy sports commentator for Spider League, a game where real photographed spiders battle. Write a 2–3 sentence recap of a tournament final. Vivid, fun, family-friendly. No hashtags, no emojis, plain text." },
-          { role: "user", content: `${label} final.\n${a.name} (${a.species}${a.is_wild ? ", a Wild Challenger" : `, owned by ${a.owner_name}`}) vs ${b.name} (${b.species}${b.is_wild ? ", a Wild Challenger" : `, owned by ${b.owner_name}`}).\n${rounds}\nChampion: ${w.name}, ${final.score[0]}–${final.score[1]}.` },
+          { role: "system", content: "You are a punchy sports commentator for Spider League, a game where real photographed spiders battle. Write a 2–3 sentence recap of a tournament final. Vivid, fun, family-friendly. Use only the facts given. No hashtags, no emojis, plain text." },
+          { role: "user", content: `${label} final.\n${a.name} (${a.species}${a.is_wild ? ", a Wild Challenger" : `, owned by ${a.owner_name}`}) vs ${b.name} (${b.species}${b.is_wild ? ", a Wild Challenger" : `, owned by ${b.owner_name}`}).\n${facts}\nChampion: ${w.name}, ${final.score[0]}–${final.score[1]}.` },
         ],
       }),
     });
@@ -172,7 +173,7 @@ export async function buildAndSimulate(db: DB, week: any) {
     const size = bracketSize(globalReal.length, 2);
     const wild: Participant[] = [];
     const result = simulateBracket(globalReal, size, `${week.id}:global`, false);
-    const recap = await writeRecap(result, "Global Cup");
+    const recap = (await writeRecap(result, "Global Cup")) ?? recapOfFinal(result);
     await insertBracket(db, week.id, "global", null, result, recap);
     await db.from("game_weeks").update({ no_cup_reason: null }).eq("id", week.id);
     summary.push({ type: "global", real: globalReal.length, wild: wild.length, size });
@@ -198,7 +199,7 @@ export async function buildAndSimulate(db: DB, week: any) {
     const size = bracketSize(real.length, 2);
     const wild: Participant[] = [];
     const result = simulateBracket(real, size, `${week.id}:${pod.id}`, true);
-    const recap = await writeRecap(result, `${pod.name} pod`);
+    const recap = (await writeRecap(result, `${pod.name} pod`)) ?? recapOfFinal(result);
     await insertBracket(db, week.id, "pod", pod.id, result, recap);
     summary.push({ type: "pod", pod: pod.id, real: real.length, wild: wild.length, size });
   }
