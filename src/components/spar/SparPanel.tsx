@@ -9,8 +9,9 @@ import StatBar, { type StatKey as BarKey } from "@/components/visual/StatBar";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import SparMatch from "./SparMatch";
-import { callSpar, SparError, useSparring, type Opponent, type SparResult, type SparringSpider } from "./useSparring";
+import type { LiveFight } from "./fight";
+import SparFight from "./SparFight";
+import { callSpar, SparError, useSparring, type Opponent, type SparringSpider } from "./useSparring";
 
 const BARS: [BarKey, keyof SparringSpider][] = [["hp", "hit_points"], ["damage", "damage"], ["speed", "speed"], ["defense", "defense"], ["venom", "venom"], ["webcraft", "webcraft"]];
 const DIFFICULTY = { easier: "A little weaker", even: "Even match", tougher: "Tougher, worth 1 more" } as const;
@@ -20,7 +21,7 @@ function untilReset(iso: string) {
   return mins >= 90 ? `${Math.round(mins / 60)} hours` : mins > 1 ? `${mins} minutes` : "a minute";
 }
 
-/** Weekday sparring: pick a spider, pick one of three opponents, win small gains. */
+/** Weekday sparring: pick a spider, pick one of three opponents, fight it out, win small gains. */
 export default function SparPanel({ onChanged, startWith }: { onChanged?: () => void; startWith?: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -28,11 +29,11 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   const [chosen, setChosen] = useState<string | null>(startWith ?? null);
   const top = useRef<HTMLElement>(null);
   const [fighting, setFighting] = useState<string | null>(null);
-  const [match, setMatch] = useState<{ mine: SparringSpider; result: SparResult } | null>(null);
+  const [match, setMatch] = useState<LiveFight | null>(null);
   const requestId = useRef<{ key: string; id: string } | null>(null);
 
   const spiders = data?.spiders ?? [];
-  const mine = spiders.find((s) => s.id === chosen) ?? spiders[0];
+  const mine = spiders.find((s) => s.id === (data?.live?.mine.id ?? chosen)) ?? spiders[0];
   useEffect(() => { if (!chosen && spiders[0]) setChosen(spiders[0].id); }, [chosen, spiders]);
 
   // Arriving from a spider's "Spar now" button: go straight to the opponents once they can be shown.
@@ -46,7 +47,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   }, [startWith, ready]);
 
   const offer = useQuery({
-    enabled: !!mine && !!data && data.left > 0,
+    enabled: !!mine && !!data && data.left > 0 && !data.live,
     queryKey: ["spar", "opponents", mine?.id, data?.left],
     queryFn: () => callSpar<{ opponents: Opponent[] }>({ action: "opponents", spider_id: mine!.id }),
     staleTime: Infinity, retry: 1,
@@ -62,8 +63,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     const key = `${mine.id}:${o.id}:${data?.left}`;
     if (requestId.current?.key !== key) requestId.current = { key, id: crypto.randomUUID() };
     try {
-      const result = await callSpar<SparResult>({ action: "fight", spider_id: mine.id, opponent_id: o.id, request_id: requestId.current.id });
-      setMatch({ mine, result });
+      setMatch(await callSpar<LiveFight>({ action: "start", spider_id: mine.id, opponent_id: o.id, request_id: requestId.current.id }));
     } catch (e) {
       const err = e as SparError;
       toast({ title: "That match didn't start", description: err.message, variant: "destructive" });
@@ -76,7 +76,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     <SectionHeading
       id="spar-title"
       title="Sparring"
-      hint="Win a best-of-three and the attributes that won your rounds go up."
+      hint="Pick your attacks, time your rolls, and take its HP to zero. A win makes your spider stronger."
       action={data && spiders.length > 0 ? (
         <span className="text-right text-sm text-muted-foreground"><span className="font-score block text-2xl font-bold leading-none text-foreground">{data.left}/{data.perDay}</span>left today</span>
       ) : undefined}
@@ -90,7 +90,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6"><p className="max-w-[48ch] text-muted-foreground">You need a spider of your own to spar. Starter spiders stay on the bench.</p><Button asChild><Link to="/upload">Upload a spider</Link></Button></div></section>;
   }
 
-  const picker = spiders.length > 1 && (
+  const picker = spiders.length > 1 && !data.live && (
     <div className="mt-4">
       <p className="mb-2 text-sm text-muted-foreground">Switch spider</p>
       <div className="scroll-row -mx-1 !gap-2 px-1 py-1" role="group" aria-label="Choose your spider">
@@ -128,9 +128,17 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
           <p className="mt-3 text-sm text-muted-foreground">{inCup ? "What it earns counts in Sunday's Cup." : "Too old for this week's Cup, but it keeps what it earns."}</p>
         </div>
 
-        <div className="mt-6 min-w-0 lg:mt-0">
-          {data.left === 0 ? (
-            <div className="grid h-full min-h-48 place-items-center rounded-xl border border-dashed border-input p-6 text-center">
+        <div className="mt-6 min-w-0 lg:mt-0 lg:flex lg:flex-col">
+          {data.live ? (
+            <div className="grid min-h-48 flex-1 place-items-center rounded-xl border border-dashed border-input p-6 text-center">
+              <div>
+                <p className="font-semibold">{data.live.mine.nickname} is still in the ring</p>
+                <p className="mt-1 text-sm text-muted-foreground">{data.live.fight.me.hp} HP left against {data.live.opponent.nickname}'s {data.live.fight.foe.hp}. It counts as a loss if you don't finish today.</p>
+                <Button className="mt-4" onClick={() => setMatch(data.live!)}>Back to the match</Button>
+              </div>
+            </div>
+          ) : data.left === 0 ? (
+            <div className="grid min-h-48 flex-1 place-items-center rounded-xl border border-dashed border-input p-6 text-center">
               <div><p className="font-semibold">That's all three for today</p><p className="mt-1 text-sm text-muted-foreground">You get {data.perDay} more in {untilReset(data.resetsAt)}.</p></div>
             </div>
           ) : (
@@ -157,10 +165,10 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
               <p className="mt-4 text-sm text-muted-foreground">Losing costs nothing. A spider can earn up to {data.maxPerWeek} points a week.</p>
             </>
           )}
-          <div className="hidden border-t border-border pt-1 lg:mt-5 lg:block">{picker}</div>
+          {picker && <div className="hidden border-t border-border pt-1 lg:mt-5 lg:block">{picker}</div>}
         </div>
       </div>
-      {match && <SparMatch mine={match.mine} result={match.result} onClose={() => { setMatch(null); refresh(); onChanged?.(); }} />}
+      {match && <SparFight key={match.fight_id} live={match} left={Math.max(0, data.left - (data.live?.fight_id === match.fight_id ? 0 : 1))} onClose={() => { setMatch(null); refresh(); onChanged?.(); }} />}
     </section>
   );
 }

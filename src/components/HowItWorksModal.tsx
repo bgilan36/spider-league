@@ -6,12 +6,17 @@ import { SPARRING, TOURNAMENT } from "@/lib/tournament";
 const WEEK = [
   ["Catch", "Photograph real spiders all week. Each one is identified and gets six attributes."],
   ["Enter", `Your ${TOURNAMENT.MAX_ENTRIES_PER_USER} strongest catches of the week enter the Cup on their own. Change your lineup on Home whenever you like.`],
-  ["Spar", `${SPARRING.PER_DAY} matches a day. Win, and the attributes that won your rounds go up by 1. A tougher opponent is worth 1 more. A spider can earn up to ${SPARRING.MAX_GAIN_PER_WEEK} points a week, and losing costs nothing.`],
+  ["Spar", `${SPARRING.PER_DAY} matches a day. Win, and the two attributes that did the most work go up by 1. A tougher opponent is worth 1 more. A spider can earn up to ${SPARRING.MAX_GAIN_PER_WEEK} points a week, and losing costs nothing.`],
   ["Cup", "Entries lock Sunday at 5 pm Pacific. The bracket plays out right after. At least two spiders have to be in."],
 ];
 const ATTRIBUTES = [
   ["HP", "Body size and build"], ["Damage", "Fang size and venom"], ["Speed", "How it hunts"],
   ["Defense", "Armor and bulk"], ["Venom", "How serious a bite is for people"], ["Webcraft", "What kind of web it builds"],
+];
+
+const SPAR_USES = [
+  ["HP", "How much it can take"], ["Speed", "Who strikes first, and dodging"], ["Defense", "Bracing, which softens every hit"],
+  ["Damage", "Bite, the hardest single hit"], ["Venom", "Poison that keeps hurting for three turns"], ["Webcraft", "Webs that tangle, so its next rolls are worse"],
 ];
 
 export const HowItWorksModal = () => (
@@ -35,7 +40,14 @@ export const HowItWorksModal = () => (
         </dl>
       </div>
       <div>
-        <h3 className="font-semibold">How a match is decided</h3>
+        <h3 className="font-semibold">How sparring works</h3>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">You take turns attacking and defending until one spider's HP hits zero. Each side rolls a twenty-sided die and adds its attribute. Good timing adds up to 4 more.</p>
+        <dl className="mt-3 space-y-1.5 text-sm">
+          {SPAR_USES.map(([t, d]) => <div key={t} className="grid grid-cols-[5.5rem_1fr] gap-3"><dt className="font-medium">{t}</dt><dd className="text-muted-foreground">{d}</dd></div>)}
+        </dl>
+      </div>
+      <div>
+        <h3 className="font-semibold">How a Cup match is decided</h3>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Best of three. Each round picks one attribute at random. The stronger spider is favored, but upsets happen.</p>
       </div>
     </DialogContent>

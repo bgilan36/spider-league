@@ -24,10 +24,10 @@ const spiral = (() => {
 })();
 
 /** A web that gets spun over the photo while we work on it. Decoration only: the words beside it carry the status. */
-export default function SpinningWeb({ done }: { done: boolean }) {
+export default function SpinningWeb({ done, quick }: { done: boolean; quick?: boolean }) {
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden className={cn("spinning-web pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500", done && "opacity-0")}>
-      {spokes.map((d, i) => <path key={i} d={d} pathLength={1} className="spoke" style={{ animationDelay: `${i * 90}ms` }} />)}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden className={cn("spinning-web pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500", done && "opacity-0", quick && "quick")}>
+      {spokes.map((d, i) => <path key={i} d={d} pathLength={1} className="spoke" style={{ animationDelay: `${i * (quick ? 15 : 90)}ms` }} />)}
       <path d={spiral} pathLength={1} className="spiral" />
     </svg>
   );

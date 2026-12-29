@@ -72,7 +72,7 @@ export default function SpiderProfile() {
       setActivePhoto(spiderRes.data?.image_url ?? null);
       setTrophies(trophyRes.data ?? []);
       setBattles(battleRes.data ?? []);
-      setSkirmishes(skirmishRes.data ?? []);
+      setSkirmishes((skirmishRes.data ?? []).filter((sk: any) => sk.rewards?.status !== "live"));
 
       const byBracket = new Map<string, any>();
       for (const m of matchRes.data ?? []) {

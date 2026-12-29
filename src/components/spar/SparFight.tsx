@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import SpinningWeb from "@/components/upload/SpinningWeb";
+import { STAT_KEYS } from "@/lib/tournament";
+import { cn } from "@/lib/utils";
+import D20 from "./D20";
+import TimingBar from "./TimingBar";
+import { callSpar, SparError } from "./useSparring";
+import { FIGHT, GUARDS, GUARD_NAME, GUARD_STAT, MOVES, MOVE_NAME, MOVE_STAT, oddsToLand, oddsToStop, STAT_NAME, strengthOf, tell, type FightEvent, type FightState, type Guard, type LiveFight, type Move, type Roll, type Side, type SparCorner, type Timing, type TurnResult } from "./fight";
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STEADY = "spar-always-plus-two";
+const readSteady = () => { try { const v = localStorage.getItem(STEADY); return v === null ? calm() : v === "1"; } catch { return calm(); } };
+
+type Mood = "choose" | "timing" | "rolling" | "playing" | "stuck" | "over";
+interface Look { hp: number; poison: number; tangled: boolean; float: { id: number; text: string } | null }
+const lookOf = (f: FightState["me"]): Look => ({ hp: f.hp, poison: f.poison?.left ?? 0, tangled: f.tangled, float: null });
+
+function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; max: number; side: Side; lost: boolean }) {
+  const share = Math.max(0, look.hp / max);
+  return (
+    <div className={cn("min-w-0 transition-opacity duration-500", lost && "opacity-45")}>
+      <div key={look.float?.id ?? "still"} className={cn("relative aspect-[4/3] overflow-hidden rounded-xl bg-secondary sm:aspect-square max-sm:[@media(min-height:740px)]:aspect-square", look.float && "spar-hit")}>
+        <img src={who.image_url} alt="" className="h-full w-full object-cover" />
+        {look.poison > 0 && <span className="absolute inset-0 bg-stat-venom/25 shadow-[inset_0_0_0_3px_hsl(var(--stat-venom))]" />}
+        {look.tangled && <SpinningWeb done={false} quick />}
+        {look.float && <span className="spar-float font-score absolute inset-x-0 top-1/3 text-center text-4xl font-extrabold text-white [text-shadow:0_2px_10px_rgb(0_0_0/.9)]">{look.float.text}</span>}
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <p className="truncate font-semibold">{who.nickname}</p>
+        <p className="shrink-0 text-sm text-muted-foreground"><span className="font-score text-lg font-bold text-foreground">{look.hp}</span>/{max} HP</p>
+      </div>
+      <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-secondary" role="meter" aria-label={`${side === "me" ? "Your" : "Their"} HP`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={look.hp}>
+        <div className={cn("h-full rounded-full transition-[width] duration-500", share > 0.5 ? "bg-stat-hp" : share > 0.25 ? "bg-stat-speed" : "bg-stat-damage")} style={{ width: `${share * 100}%` }} />
+      </div>
+      <p className="mt-1 flex min-h-5 gap-3 text-sm font-medium">
+        {look.poison > 0 && <span className="text-stat-venom">Poisoned</span>}
+        {look.tangled && <span className="text-stat-webcraft">Tangled</span>}
+      </p>
+    </div>
+  );
+}
+
+function Sum({ roll, stat, right }: { roll: Roll | null; stat: string; right?: boolean }) {
+  if (!roll) return <div className="flex-1" />;
+  const part = (n: number, label: string) => n !== 0 && <span className="block text-sm text-muted-foreground"><span className="font-medium text-foreground">{n > 0 ? `+${n}` : `−${-n}`}</span> {label}</span>;
+  return (
+    <div className={cn("min-w-0 flex-1 leading-tight", right && "text-right")}>
+      <span className="font-score block text-3xl font-extrabold leading-none">{roll.total}</span>
+      <span className="mt-1 block">{part(roll.bonus, stat)}{part(roll.timing, "timing")}{part(roll.tangled, "tangled")}</span>
+    </div>
+  );
+}
+
+/** One sparring match, played turn by turn. The server rolls; this shows it. */
+export default function SparFight({ live, left, onClose }: { live: LiveFight; left: number; onClose: () => void }) {
+  const [at, setAt] = useState<LiveFight>(live);
+  const [mood, setMood] = useState<Mood>(live.result ? "over" : "choose");
+  const [choice, setChoice] = useState<Move | Guard | null>(null);
+  const [me, setMe] = useState(() => lookOf(live.fight.me));
+  const [foe, setFoe] = useState(() => lookOf(live.fight.foe));
+  const [rolls, setRolls] = useState<{ mine: Roll | null; theirs: Roll | null; mineStat: string; theirsStat: string }>({ mine: null, theirs: null, mineStat: "", theirsStat: "" });
+  const [line, setLine] = useState("");
+  const [steady, setSteady] = useState(readSteady);
+  const sent = useRef<{ timing: Timing; choice: Move | Guard } | null>(null);
+  const alive = useRef(true);
+  const floats = useRef(0);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const names: Record<Side, string> = { me: at.mine.nickname, foe: at.opponent.nickname };
+  const defending = at.fight.phase === "defend";
+  const set = (s: Side) => (s === "me" ? setMe : setFoe);
+
+  const play = useCallback(async (r: TurnResult) => {
+    const slow = calm() ? 0.7 : 1;
+    for (const e of r.events as FightEvent[]) {
+      if (!alive.current) return;
+      if (e.type === "clash") {
+        const mineAttacks = e.by === "me";
+        setRolls({ mine: mineAttacks ? e.attack : e.defend, theirs: mineAttacks ? e.defend : e.attack, mineStat: STAT_NAME[mineAttacks ? MOVE_STAT[e.move] : GUARD_STAT[e.guard]], theirsStat: STAT_NAME[mineAttacks ? GUARD_STAT[e.guard] : MOVE_STAT[e.move]] });
+        setMood("playing");
+        await wait(550 * slow);
+        const hurt: Side = mineAttacks ? "foe" : "me";
+        set(hurt)((v) => ({ ...v, hp: e.hp, tangled: e.tangled, poison: e.poisoned ? FIGHT.VENOM.turns : v.poison, float: { id: ++floats.current, text: e.damage ? `−${e.damage}` : "Dodged" } }));
+        setLine(tell(e, names));
+        await wait(1300 * slow);
+      } else if (e.type === "poison") {
+        set(e.on)((v) => ({ ...v, hp: e.hp, float: { id: ++floats.current, text: `−${e.damage}` } }));
+        setLine(tell(e, names));
+        await wait(1000 * slow);
+      }
+    }
+    if (!alive.current) return;
+    setAt(r);
+    setMe(lookOf(r.fight.me)); setFoe(lookOf(r.fight.foe));
+    setChoice(null); sent.current = null;
+    if (r.result) { setMood("over"); return; }
+    setRolls({ mine: null, theirs: null, mineStat: "", theirsStat: "" });
+    setMood("choose");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const send = async (picked: Move | Guard, timing: Timing) => {
+    sent.current = { choice: picked, timing };
+    setMood("rolling");
+    setLine(steady ? "" : timing === 2 ? "Perfect timing." : timing === 1 ? "Good timing." : "Mistimed.");
+    const began = performance.now();
+    try {
+      // The same turn can be sent again safely: the server answers with the same dice.
+      const r = await callSpar<TurnResult>({ action: "act", fight_id: at.fight_id, turn: at.turn, timing, ...(defending ? { guard: picked } : { move: picked }) });
+      await wait(Math.max(0, (calm() ? 200 : 750) - (performance.now() - began)));
+      if (alive.current) await play(r);
+    } catch (e) {
+      if (!alive.current) return;
+      setLine((e as SparError).message);
+      setMood("stuck");
+    }
+  };
+  const pick = (c: Move | Guard) => { setChoice(c); if (steady) void send(c, 1); else setMood("timing"); };
+  const keepSteady = (on: boolean) => { setSteady(on); try { localStorage.setItem(STEADY, on ? "1" : "0"); } catch { /* just for this match then */ } };
+
+  const f = at.fight, over = mood === "over", won = !!at.result?.won;
+  const incoming = f.incoming ? strengthOf(f.incoming, f.foe.stats) : null;
+  const title = over ? (won ? `${names.me} wins` : `${names.foe} wins`) : mood === "timing" || mood === "choose" ? (defending ? "Defend" : "Attack") : `Round ${f.round}`;
+  const prompt = defending && f.incoming
+    ? `${names.foe} ${f.incoming === "bite" ? `lunges to bite, for about ${Math.round(incoming!.hit)}` : f.incoming === "venom" ? `bares its venom: about ${Math.round(incoming!.hit)}, then ${incoming!.tick} a turn` : `throws a web: about ${Math.round(incoming!.hit)}, and it tangles`}.`
+    : `${names.me}'s turn to attack.`;
+  const gains = STAT_KEYS.filter((k) => at.result?.gains[k]);
+
+  const options = defending
+    ? GUARDS.map((g) => ({ id: g, name: GUARD_NAME[g], stat: STAT_NAME[GUARD_STAT[g]], value: f.me.stats[GUARD_STAT[g]], odds: oddsToStop(g, f.incoming ?? "bite", f.me, f.foe), what: g === "dodge" ? "Take nothing, or all of it" : `Take a little, or about half` }))
+    : MOVES.map((m) => { const s = strengthOf(m, f.me.stats); return { id: m, name: MOVE_NAME[m], stat: STAT_NAME[MOVE_STAT[m]], value: f.me.stats[MOVE_STAT[m]], odds: oddsToLand(m, f.me, f.foe), what: m === "bite" ? `Hits for about ${Math.round(s.hit)}` : m === "venom" ? `About ${Math.round(s.hit)}, then ${s.tick} a turn for ${FIGHT.VENOM.turns}` : `About ${Math.round(s.hit)}, and −${FIGHT.WEB.tangle} to its next rolls` }; });
+  const special = (r: Roll | null) => (r?.die === 20 ? "best" : r?.die === 1 ? "worst" : null);
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="flex max-h-[100dvh] flex-col gap-3 max-sm:h-[100dvh] max-sm:w-screen max-sm:rounded-none max-sm:border-0 sm:max-h-[94dvh] sm:max-w-xl sm:gap-4">
+        <DialogTitle className="font-display min-h-7 pr-10 text-xl font-bold">{title}</DialogTitle>
+        <DialogDescription className="sr-only">Sparring against {names.foe}, caught by {at.opponent.owner_name}. The first to zero HP loses.</DialogDescription>
+
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+          <Corner who={at.mine} look={me} max={f.me.max} side="me" lost={over && !won} />
+          <Corner who={at.opponent} look={foe} max={f.foe.max} side="foe" lost={over && won} />
+        </div>
+
+        {!over && (
+          <div className="flex items-center gap-2" aria-hidden>
+            <Sum roll={mood === "playing" ? rolls.mine : null} stat={rolls.mineStat} right />
+            <D20 value={mood === "playing" ? rolls.mine?.die ?? null : null} rolling={mood === "rolling"} tone="mine" special={mood === "playing" ? special(rolls.mine) : null} />
+            <D20 value={mood === "playing" ? rolls.theirs?.die ?? null : null} rolling={mood === "rolling"} tone="theirs" special={mood === "playing" ? special(rolls.theirs) : null} />
+            <Sum roll={mood === "playing" ? rolls.theirs : null} stat={rolls.theirsStat} />
+          </div>
+        )}
+
+        <p role="status" className={cn("min-h-12 text-center leading-snug", mood === "choose" || mood === "timing" ? "text-muted-foreground" : "font-semibold")}>{mood === "choose" ? prompt : mood === "timing" ? "Tap when the marker crosses the blue." : over ? `It took ${at.result?.rounds === 1 ? "one round" : `${at.result?.rounds} rounds`}.` : line}</p>
+
+        <div className="min-h-[14.5rem] max-sm:mt-auto">
+          {mood === "choose" && (
+            <div className="space-y-2">
+              <p className="flex justify-between px-4 text-sm text-muted-foreground"><span>{defending ? "Choose a defense" : "Choose an attack"}</span><span>{defending ? "Chance to hold" : "Chance to land"}</span></p>
+              {options.map((o) => (
+                <button key={o.id} type="button" onClick={() => pick(o.id)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="min-w-0"><span className="font-semibold">{o.name}</span><span className="ml-2 text-sm text-muted-foreground">{o.stat} {o.value}</span><span className="block text-sm text-muted-foreground">{o.what}</span></span>
+                  <span className="font-score shrink-0 text-2xl font-bold">{Math.round(o.odds * 100)}%</span>
+                </button>
+              ))}
+              {steady && <button type="button" onClick={() => keepSteady(false)} className="rounded-md py-1 text-sm font-medium text-primary hover:underline">Taking +2 every time. Turn timing back on</button>}
+            </div>
+          )}
+          {mood === "timing" && choice && (
+            <TimingBar key={at.turn} round={f.round} label={defending ? GUARD_NAME[choice as Guard] : choice === "web" ? "Throw the web" : choice === "venom" ? "Inject venom" : "Bite"} onLock={(t) => { window.setTimeout(() => void send(choice, t), 220); }} onSkip={() => { keepSteady(true); void send(choice, 1); }} />
+          )}
+          {mood === "stuck" && <Button size="lg" className="w-full" onClick={() => sent.current && void send(sent.current.choice, sent.current.timing)}>Try again</Button>}
+          {over && at.result && (
+            <div className="space-y-4">
+              {gains.length > 0 ? (
+                <div className="rounded-xl border border-success/40 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    {gains.map((k) => <span key={k} className="font-semibold"><span className="font-score mr-1.5 text-xl text-success">+{at.result!.gains[k]}</span>{STAT_NAME[k]}</span>)}
+                    <span className="ml-auto text-sm text-muted-foreground">Power <span className="font-score text-base font-semibold text-foreground">{at.result.power_before} to {at.result.power_after}</span></span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{at.result.gains.hit_points ? "HP for hanging on by a thread, the rest for doing the most work." : "These did the most work in the fight."}</p>
+                </div>
+              ) : (
+                <p className="rounded-xl bg-card px-4 py-3 text-sm">{won ? `${names.me} has already earned all it can for now.` : `${names.me} keeps every point. Losing a spar costs nothing.`}</p>
+              )}
+              <Button size="lg" className="w-full" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
+            </div>
+          )}
+          {(mood === "rolling" || mood === "playing") && <p className="sr-only"><Loader2 />Rolling</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

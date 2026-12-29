@@ -1,5 +1,6 @@
-/** Pure rules for weekday sparring. Same best-of-three match as the Cup. Tested in sparring.test.ts. */
+/** Opponents, limits and rewards for weekday sparring. The fight itself is in spar-fight.ts. Tested in sparring.test.ts. */
 import { SPARRING, STAT_KEYS, type StatKey } from "./tournament-config.ts";
+import type { FightState } from "./spar-fight.ts";
 import { buildNormalizer, commentaryFor, makeRng, openWeekFor, simulateMatch, zonedToUtc, localParts, type Participant, type RoundResult, type Stats } from "./tournament-engine.ts";
 
 export interface SparSpider {
@@ -77,6 +78,19 @@ export function gainsFor(mine: SparSpider, theirs: SparSpider, rounds: RoundResu
   };
   for (const k of won) add(k, SPARRING.GAIN_PER_ROUND_WON);
   if (won.length && difficultyOf(mine.power_score, theirs.power_score) === "tougher") add(won[won.length - 1], SPARRING.TOUGH_BONUS);
+  return gains;
+}
+
+/** Points a win earns: the two attributes that did the most work, and HP for a spider that hung on by a thread. */
+export function gainsFromFight(mine: SparSpider, fight: FightState, tougher: boolean, room: number): Gains {
+  const ranked = STAT_KEYS.filter((k) => (fight.used[k] ?? 0) > 0).sort((a, b) => fight.used[b]! - fight.used[a]!);
+  if (fight.me.hp > 0 && fight.me.hp <= fight.me.max * 0.2) ranked.splice(1, 0, "hit_points");
+  const gains: Gains = {};
+  let left = Math.max(0, room);
+  const add = (k: StatKey) => { if (left > 0 && (mine[k] ?? 0) + (gains[k] ?? 0) < 100) { gains[k] = (gains[k] ?? 0) + 1; left--; return true; } return false; };
+  let given = 0;
+  for (const k of ranked) { if (given === SPARRING.GAINS_PER_WIN) break; if (add(k)) given++; }
+  if (tougher) for (const k of ranked) if (add(k)) break;
   return gains;
 }
 
