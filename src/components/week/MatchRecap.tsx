@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { tell } from "@/components/spar/fight";
+import { holdConfetti } from "@/hooks/useConfetti";
 import { STAT_KEYS, type Match, type Participant } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import { boutEvents, whyItWon, type Bout } from "../../../supabase/functions/_shared/cup-fight.ts";
@@ -12,7 +13,7 @@ function Face({ p, won }: { p: Participant; won: boolean }) {
   return (
     <div className="min-w-0 text-center">
       {p.image_url ? <img src={p.image_url} alt="" className={cn("mx-auto aspect-square w-full max-w-36 rounded-xl object-cover", !won && "opacity-45")} /> : <span className="mx-auto block aspect-square w-full max-w-36 rounded-xl bg-secondary" />}
-      <p className={cn("mt-2 truncate font-semibold", !won && "text-muted-foreground")}>{p.name}</p>
+      <p className={cn("mt-2 break-words font-semibold leading-snug", !won && "text-muted-foreground")}>{p.name}</p>
       <p className="truncate text-sm text-muted-foreground">{p.owner_name ?? "Wild"}</p>
     </div>
   );
@@ -48,8 +49,8 @@ function BoutCard({ bout, n, a, b }: { bout: Bout; n: number; a: Participant; b:
   const w = bout.winner === "a" ? a : b, left = bout.hp[bout.winner === "a" ? 0 : 1];
   return (
     <li className="rounded-xl bg-card p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h4 className="min-w-0 truncate font-semibold">Bout {n}: {w.name}</h4>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h4 className="min-w-0 break-words font-semibold">Bout {n}: {w.name}</h4>
         <span className="shrink-0 text-sm text-muted-foreground">{left} HP left, {bout.turns} {bout.turns === 1 ? "round" : "rounds"}</span>
       </div>
       <div className="mt-3"><HpRace bout={bout} /></div>
@@ -76,6 +77,7 @@ function BoutCard({ bout, n, a, b }: { bout: Bout; n: number; a: Participant; b:
 
 /** What happened in one Cup match, and why. */
 export default function MatchRecap({ match, a, b, stage, played, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; onClose: () => void }) {
+  useEffect(() => holdConfetti(), []);
   const score = [match.rounds.filter((r) => r.winner === "a").length, match.rounds.filter((r) => r.winner === "b").length];
   const aWon = match.winner_id === a.id, winner = aWon ? a : b;
   const bouts = match.rounds.every((r) => Array.isArray(r.log)) ? (match.rounds as unknown as Bout[]) : null;
