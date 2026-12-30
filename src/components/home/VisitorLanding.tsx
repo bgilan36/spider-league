@@ -4,8 +4,9 @@ import PastChampions from "@/components/week/PastChampions";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import NewCatches from "@/components/home/NewCatches";
 import SiteFooter from "@/components/SiteFooter";
+import LeagueBrand from "@/components/brand/LeagueBrand";
 import { TOURNAMENT } from "@/lib/tournament";
-import spiderVisual from "@/assets/share-spider-arena.jpg";
+import spiderVisual from "@/assets/share-spider-arena-ice.jpg";
 
 interface Props {
   onCreateAccount: () => void;
@@ -23,12 +24,12 @@ const STEPS = [
 
 export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loading }: Props) {
   return (
-    <div className="dark min-h-screen bg-background text-foreground">
+    <div className="dark relative min-h-screen bg-background text-foreground">
       <header className="absolute inset-x-0 top-0 z-10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link to="/" aria-label="Spider League home" className="flex items-center gap-2.5 rounded-lg">
-            <img src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" alt="" className="h-9 w-9 object-contain" />
-            <span className="font-display text-base font-bold sm:text-lg">Spider League</span>
+          <Link to="/" aria-label="Spider League home" className="flex min-h-11 items-center rounded-lg">
+            <LeagueBrand layout="symbol" width={48} decorative className="min-[360px]:hidden" />
+            <LeagueBrand width={220} decorative className="hidden min-[360px]:block sm:w-[236px]" />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to="/species">Field guide</Link></Button>
@@ -37,8 +38,8 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
         </div>
       </header>
 
-      <section aria-label="Welcome" className="relative isolate overflow-hidden bg-[hsl(224_40%_4%)]">
-        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right sm:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
+      <section aria-label="Welcome" className="relative isolate overflow-hidden bg-[hsl(212_60%_4%)]">
+        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right sm:[mask-image:linear-gradient(to_right,transparent,#000_85%)] lg:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:flex sm:min-h-[40rem] sm:items-center sm:px-6 sm:py-28">
           <div className="max-w-[34rem]">
             <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl">Your next champion is out there</h1>

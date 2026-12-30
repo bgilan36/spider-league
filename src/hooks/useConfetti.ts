@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import confetti from 'canvas-confetti';
 
-type ConfettiType = 'victory' | 'badge' | 'milestone' | 'streak';
+type ConfettiType = 'victory' | 'champion' | 'badge' | 'milestone' | 'streak';
 
 /** While something needs reading, such as a match recap, confetti is cleared and held back. */
 let held = 0;
@@ -14,14 +14,17 @@ export const holdConfetti = () => {
 export const useConfetti = () => {
   const fireConfetti = useCallback((type: ConfettiType = 'victory') => {
     if (held) return;
+    const colors = type === 'champion' ? ['#64DAF4', '#F5F8F7', '#FFCF4A'] : ['#64DAF4', '#F5F8F7'];
     const defaults = {
       origin: { y: 0.6 },
       zIndex: 9999,
+      disableForReducedMotion: true,
     };
 
     switch (type) {
       case 'victory':
-        // Big celebration for battle wins
+      case 'champion':
+        // Ice and Snow, with gold added only for a Cup champion
         const duration = 3000;
         const end = Date.now() + duration;
 
@@ -33,7 +36,7 @@ export const useConfetti = () => {
             angle: 60,
             spread: 55,
             origin: { x: 0 },
-            colors: ['#3b82f6', '#8b5cf6', '#f59e0b']
+            colors
           });
           confetti({
             ...defaults,
@@ -41,7 +44,7 @@ export const useConfetti = () => {
             angle: 120,
             spread: 55,
             origin: { x: 1 },
-            colors: ['#3b82f6', '#8b5cf6', '#f59e0b']
+            colors
           });
 
           if (Date.now() < end) {

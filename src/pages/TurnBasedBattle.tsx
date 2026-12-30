@@ -1,3 +1,4 @@
+import LeagueBrand from "@/components/brand/LeagueBrand";
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -406,12 +407,8 @@ const LegacyTurnBasedBattle = () => {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Link to="/">
-                <img 
-                  src="/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png" 
-                  alt="Spider League Logo" 
-                  className="h-12 w-auto"
-                />
+              <Link to="/" aria-label="Spider League home">
+                <LeagueBrand layout="symbol" width={48} decorative />
               </Link>
               <div>
                 <h1 className="text-2xl font-bold gradient-text">Battle Results</h1>

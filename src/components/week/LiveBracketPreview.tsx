@@ -108,7 +108,7 @@ export default function LiveBracketPreview({ weekId, myUserId, revision = "", pr
                     </div>
                   </div>
                 ))}
-                <div className="flex w-40 shrink-0 flex-col"><h3 className="py-2 text-sm font-semibold">Champion</h3><div className="flex flex-1 flex-col justify-center items-center gap-2"><Trophy className="h-10 w-10 text-champion" /><span className="text-sm font-bold">Crowned Sunday</span></div></div>
+                <div className="flex w-40 shrink-0 flex-col"><h3 className="py-2 text-sm font-semibold">Champion</h3><div className="flex flex-1 flex-col justify-center items-center gap-2"><Trophy className="h-10 w-10 text-muted-foreground" aria-hidden /><span className="text-sm font-semibold text-muted-foreground">Decided Sunday</span></div></div>
               </div>
             </div>
           )}

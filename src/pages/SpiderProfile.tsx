@@ -2,7 +2,10 @@ import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Crown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import { trophyResult } from "@/lib/cupAward";
+import { isCurrentCard } from "@/lib/ensureShareCard";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -54,7 +57,7 @@ export default function SpiderProfile() {
       if (shown.current !== spiderId) setLoading(true);
       const [spiderRes, trophyRes, matchRes, battleRes, skirmishRes] = await Promise.all([
         db.from("spiders").select("*, owner:profiles!spiders_owner_id_fkey(id, display_name, avatar_url, is_demo)").eq("id", spiderId).maybeSingle(),
-        db.from("trophies").select("id, kind, week_id, pod_id, created_at, game_weeks(starts_at, display_name)").eq("spider_id", spiderId).order("created_at", { ascending: false }),
+        db.from("trophies").select("id, kind, week_id, spider_id, user_id, created_at, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)").eq("spider_id", spiderId).order("created_at", { ascending: false }),
         db.from("matches")
           .select("id, round_number, winner_id, spider_a_id, spider_b_id, is_upset, brackets!inner(id, type, size, champion_participant_id, week_id, pod_id, game_weeks!inner(starts_at, display_name, status, is_test), private_leagues(name))")
           .or(`spider_a_id.eq.${spiderId},spider_b_id.eq.${spiderId}`)
@@ -102,7 +105,7 @@ export default function SpiderProfile() {
           type: b.type,
           label: weekLabel(b.game_weeks),
           where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
-          result: isChamp ? "Champion" : `Out in the ${(labels[maxRound - 1] ?? `Round ${maxRound}`).replace(/^Final$/, "final")}`,
+          result: isChamp ? "Winner" : `Out in the ${(labels[maxRound - 1] ?? `Round ${maxRound}`).replace(/^Final$/, "final")}`,
           isChamp,
           wins,
           losses,
@@ -129,8 +132,11 @@ export default function SpiderProfile() {
 
   const photos = [
     { url: spider.image_url, label: "Spider photo" },
-    ...(spider.share_image_url ? [{ url: spider.share_image_url, label: "Fighter card" }] : []),
+    ...(isCurrentCard(spider.share_image_url) ? [{ url: spider.share_image_url, label: "Fighter card" }] : []),
   ].filter((p) => Boolean(p.url));
+
+  // Cups this spider officially won. The gold crown follows this list and nothing else.
+  const titles = trophies.map((t) => trophyResult(t, t.game_weeks)).filter(Boolean);
 
   const totalWins = tournaments.reduce((s, t) => s + t.wins, 0)
     + battles.filter((b) => (b.team_a?.spider?.id === spiderId ? b.winner === "A" : b.winner === "B")).length
@@ -177,7 +183,7 @@ export default function SpiderProfile() {
           <p className="mt-1.5 text-lg text-muted-foreground">{name.common}{name.scientific && <span className="ml-2 italic">{name.scientific}</span>}</p>
           {(name.level === "genus" || (name.level === "family" && !mine)) && <p className="mt-1 text-sm text-muted-foreground">The photo shows the {name.level}. Telling the exact species apart would take a closer look.</p>}
           {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => { setSpider((old: any) => ({ ...old, ...row })); }} />}
-          {trophies.length > 0 && <p className="mt-4 flex items-center gap-2 font-semibold"><Crown className="h-5 w-5 text-champion" aria-hidden />{trophies.length === 1 ? "Spider Cup champion" : `${trophies.length}-time champion`}</p>}
+          {titles.length > 0 && <ul className="mt-4 space-y-1.5">{titles.map((r) => <li key={r!.cupId}><Link to={`/week/${r!.cupId}`} className="flex items-center gap-2.5 hover:underline"><CupCrown result={r} width={34} /><CupTitle result={r} className="text-base" /></Link></li>)}</ul>}
 
           {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" className="mt-6 w-full sm:w-auto" onDone={() => setMatchesPlayed((n) => n + 1)} />}
 
@@ -201,12 +207,13 @@ export default function SpiderProfile() {
           <SectionHeading id="cups-title" title="Spider Cups" />
           {tournaments.length === 0 ? <p className="text-muted-foreground">Hasn't been in a Cup yet.</p> : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-              {tournaments.map((t) => (
-                <li key={t.id}><Link to={t.to} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-accent">
+              {tournaments.map((t) => {
+                const title = titles.find((r) => r!.cupId === t.weekId && t.type === "global");
+                return <li key={t.id}><Link to={t.to} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-accent">
                   <span className="min-w-0 truncate font-medium">{t.label}</span>
-                  <span className={cn("shrink-0 text-sm", t.isChamp ? "font-semibold text-champion" : "text-muted-foreground")}>{t.result}</span>
-                </Link></li>
-              ))}
+                  {title ? <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-champion">Cup champion<CupCrown result={title} width={30} /></span> : <span className={cn("shrink-0 text-sm", t.isChamp ? "font-semibold" : "text-muted-foreground")}>{t.result}</span>}
+                </Link></li>;
+              })}
             </ul>
           )}
         </section>

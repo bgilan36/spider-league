@@ -12,7 +12,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import SpeciesName from "@/components/visual/SpeciesName";
 import { isRecentTournament } from "@/lib/homeTournament.js";
-import stage from "@/assets/share-spider-arena.jpg";
+import stage from "@/assets/share-spider-arena-ice.jpg";
 
 const LOCKS = "Sunday at 5 pm Pacific";
 
@@ -22,10 +22,10 @@ function Countdown({ locksAt }: { locksAt: string }) {
   // Seconds only matter on the last day.
   const parts: [number, string][] = c.d > 0 ? [[c.d, c.d === 1 ? "day" : "days"], [c.h, "hrs"], [c.m, "min"]] : [[c.h, "hrs"], [c.m, "min"], [c.s, "sec"]];
   return (
-    <div role="timer" aria-label={`${c.d} days, ${c.h} hours and ${c.m} minutes until entries lock`} className="flex items-end gap-5">
+    <div role="timer" aria-label={`${c.d} days, ${c.h} hours and ${c.m} minutes until entries lock`} className="flex items-end gap-5 max-[359px]:gap-3">
       {parts.map(([n, unit]) => (
         <span key={unit} className="flex items-baseline gap-1.5">
-          <span className="font-score text-5xl font-bold leading-none sm:text-6xl">{String(n).padStart(2, "0")}</span>
+          <span className="font-score text-5xl font-bold leading-none max-[359px]:text-4xl sm:text-6xl">{String(n).padStart(2, "0")}</span>
           <span className="text-sm text-muted-foreground">{unit}</span>
         </span>
       ))}
@@ -119,7 +119,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
     <div className="space-y-3">
       {(tw.unwatched || tw.lastPublished?.no_cup_reason) && tw.lastPublished && (
         <Link to={`/week/${tw.lastPublished.id}`} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-accent">
-          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", tw.lastPublished.no_cup_reason ? "bg-secondary" : "bg-champion text-champion-foreground")}><Play className="ml-0.5 h-4 w-4" fill="currentColor" /></span>
+          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", tw.lastPublished.no_cup_reason ? "bg-secondary" : "bg-primary text-primary-foreground")}><Play className="ml-0.5 h-4 w-4" fill="currentColor" /></span>
           <span className="min-w-0 text-sm">
             <span className="block font-semibold">{tw.lastPublished.no_cup_reason ? "There was no Cup last week" : isRecentTournament(tw.lastPublished) ? "A new champion has been crowned" : "Last week's results are in"}</span>
             <span className="block text-muted-foreground">{tw.lastPublished.no_cup_reason ? "Not enough spiders were entered." : "Watch the rounds play out and see who won."}</span>

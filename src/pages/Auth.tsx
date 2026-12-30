@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
+import LeagueBrand from "@/components/brand/LeagueBrand";
 
 const PENDING_INVITE_KEY = "pendingPrivateLeagueInvite";
 
@@ -126,9 +127,12 @@ const Auth = () => {
         <meta name="description" content="Log in to Spider League to upload spiders and enter the weekly Cup." />
         <link rel="canonical" href={`${window.location.origin}/auth`} />
       </Helmet>
-      <main className="mx-auto max-w-md px-6 py-12 sm:py-20">
-        <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{mode === "signin" ? "Log in" : "Join the league"}</h1>
-        <p className="mb-8 mt-3 text-muted-foreground">Photograph real spiders, find out what they are and enter them in the Spider Cup every Sunday.</p>
+      <main className="mx-auto max-w-md px-6 py-10 sm:py-14">
+        <Link to="/" aria-label="Spider League home" className="mx-auto mb-10 block w-fit rounded-lg">
+          <LeagueBrand layout="display" width={228} decorative />
+        </Link>
+        <h1 className="font-display text-center text-3xl font-extrabold leading-tight sm:text-4xl">{mode === "signin" ? "Log in" : "Join the league"}</h1>
+        <p className="mb-8 mt-3 text-center text-muted-foreground">Photograph real spiders, find out what they are and enter them in the Spider Cup every Sunday.</p>
         <div className="space-y-4">
           <Button className="w-full" onClick={handleGoogle}>Continue with Google</Button>
           <div className="relative my-4">

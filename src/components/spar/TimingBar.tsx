@@ -45,7 +45,7 @@ export default function TimingBar({ round, label, onLock, onSkip }: { round: num
       <div className="relative">
         <div className="relative h-11 overflow-hidden rounded-lg bg-secondary" aria-hidden onPointerDown={lock}>
           <span className={cn("absolute inset-y-0 bg-primary/35 transition-opacity duration-200", perfect && "opacity-30")} style={{ left: `${(target - GOOD) * 100}%`, width: `${GOOD * 200}%` }} />
-          <span className={cn("absolute inset-y-0", perfect ? "spar-perfect-zone bg-champion" : "bg-primary")} style={{ left: `${(target - PERFECT) * 100}%`, width: `${PERFECT * 200}%` }} />
+          <span className={cn("absolute inset-y-0", perfect ? "spar-perfect-zone bg-foreground" : "bg-primary")} style={{ left: `${(target - PERFECT) * 100}%`, width: `${PERFECT * 200}%` }} />
           <span ref={marker} className="absolute inset-y-0 -ml-0.5 w-1 rounded-full bg-foreground shadow-[0_0_0_2px_hsl(var(--background))]" style={{ left: 0 }} />
         </div>
         {perfect && <span className="absolute top-1/2" style={{ left: `${hit.at * 100}%` }}><SilkBurst className="-left-20 -top-20 h-40 w-40 max-w-none" /></span>}

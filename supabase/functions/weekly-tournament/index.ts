@@ -111,8 +111,8 @@ Deno.serve(async (req) => {
       if (!/^\d{4}-W\d{2}$/.test(weekId)) return json({ error: "Bad week" }, 400);
       const { data: wk } = await admin.from("game_weeks").select("status").eq("id", weekId).maybeSingle();
       if (wk?.status !== "published") return json({ error: "Not published" }, 400);
-      const path = `cup-cards/${weekId}-v1.png`;
-      const { data: existing } = await admin.storage.from("spiders").list("cup-cards", { search: `${weekId}-v1.png` });
+      const file = `${weekId}-${TOURNAMENT.CUP_CARD_VERSION}.png`, path = `cup-cards/${file}`;
+      const { data: existing } = await admin.storage.from("spiders").list("cup-cards", { search: file });
       if (existing?.length) return json({ ok: true, existed: true });
       const bytes = Uint8Array.from(atob(String(body.png ?? "")), (c) => c.charCodeAt(0));
       if (bytes.length < 1000 || bytes.length > 3_000_000 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return json({ error: "Bad image" }, 400);

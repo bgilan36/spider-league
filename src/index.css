@@ -9,20 +9,20 @@ All colors MUST be HSL.
 @layer base {
   :root {
     /* Modern Background System */
-    --background: 210 20% 98%;
-    --foreground: 210 40% 8%;
+    --background: 160 17.6% 96.7%;
+    --foreground: 211.1 62.8% 8.4%;
 
     /* Glass-morphism Cards */
     --card: 0 0% 100%;
-    --card-foreground: 210 40% 8%;
+    --card-foreground: 211.1 62.8% 8.4%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 40% 8%;
+    --popover-foreground: 211.1 62.8% 8.4%;
 
     /* Sophisticated Primary Colors */
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
-    --primary-glow: 221 100% 65%;
+    --primary: 192.2 100% 25.1%;
+    --primary-foreground: 160 17.6% 96.7%;
+    --primary-glow: 192 70% 38%;
 
     /* Refined Secondary System */
     --secondary: 210 40% 94%;
@@ -33,8 +33,8 @@ All colors MUST be HSL.
     --muted-foreground: 215 16% 47%;
 
     /* Modern Accent Colors */
-    --accent: 212 100% 94%;
-    --accent-foreground: 212 100% 15%;
+    --accent: 192 45% 91%;
+    --accent-foreground: 211.1 62.8% 8.4%;
 
     /* Improved Destructive */
     --destructive: 0 84% 60%;
@@ -43,7 +43,7 @@ All colors MUST be HSL.
     /* Subtle Borders */
     --border: 214 32% 88%;
     --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --ring: 192.2 100% 25.1%;
     --overlay: 220 16% 4%;
 
     /* Modern Radius */
@@ -52,16 +52,16 @@ All colors MUST be HSL.
     /* Enhanced Sidebar System */
     --sidebar-background: 210 20% 98% / 0.8;
     --sidebar-foreground: 240 5% 26%;
-    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary: 192.2 100% 25.1%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 210 40% 94% / 0.8;
     --sidebar-accent-foreground: 240 6% 10%;
     --sidebar-border: 220 13% 86%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-ring: 192.2 100% 25.1%;
 
     /* Modern Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(221 83% 53%), hsl(221 100% 65%));
-    --gradient-shimmer: linear-gradient(90deg, transparent, hsl(221 83% 53% / 0.4), transparent);
+    --gradient-primary: linear-gradient(hsl(192.2 100% 25.1%), hsl(192.2 100% 25.1%));
+    --gradient-shimmer: none;
     --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.05));
     --gradient-liquid-glass: linear-gradient(145deg, hsl(0 0% 100% / 0.15) 0%, hsl(0 0% 100% / 0.05) 50%, transparent 100%);
     
@@ -70,7 +70,7 @@ All colors MUST be HSL.
     --shadow-md: 0 4px 6px -1px hsl(210 40% 8% / 0.1), 0 2px 4px -1px hsl(210 40% 8% / 0.06);
     --shadow-lg: 0 10px 15px -3px hsl(210 40% 8% / 0.1), 0 4px 6px -2px hsl(210 40% 8% / 0.05);
     --shadow-xl: 0 20px 25px -5px hsl(210 40% 8% / 0.1), 0 10px 10px -5px hsl(210 40% 8% / 0.04);
-    --shadow-glow: 0 0 0 1px hsl(221 83% 53% / 0.1), 0 0 20px hsl(221 100% 65% / 0.3);
+    --shadow-glow: none;
 
     /* Rarity tier palette (HSL — used by tailwind tokens) */
     --rarity-common: 215 16% 55%;       /* slate */
@@ -81,9 +81,11 @@ All colors MUST be HSL.
 
     --success: 146 60% 34%;
 
-    /* Champion accent */
-    --champion: 40 74% 42%;
-    --champion-foreground: 0 0% 100%;
+    /* Deep Gold. Only for the verified winner of a finished Cup (see supabase/functions/_shared/cup-award.ts). */
+    --champion: 41.1 100% 29.2%;
+    --champion-foreground: 160 17.6% 96.7%;
+    /* Amber for moments in a match, such as a natural 20 or a tougher opponent. */
+    --critical: 36 90% 34%;
 
     /* Per-stat colors */
     --stat-hp: 142 71% 45%;
@@ -95,51 +97,51 @@ All colors MUST be HSL.
   }
 
   .dark {
-    /* Night field: deep ink blue, so photos carry the colour. */
-    --background: 224 32% 9%;
-    --foreground: 220 30% 97%;
-    --card: 223 26% 13%;
-    --card-foreground: 220 30% 97%;
-    --popover: 223 26% 14%;
-    --popover-foreground: 220 30% 97%;
+    /* Ink #081523 and Snow #F5F8F7, so photos carry the colour. */
+    --background: 211.1 62.8% 8.4%;
+    --foreground: 160 17.6% 96.7%;
+    --card: 210 46% 13.2%;
+    --card-foreground: 160 17.6% 96.7%;
+    --popover: 210 46% 14%;
+    --popover-foreground: 160 17.6% 96.7%;
 
-    /* Blue means "you can act on this". Gold belongs to champions. */
-    --primary: 218 100% 69%;
-    --primary-foreground: 224 60% 8%;
-    --primary-glow: 218 100% 80%;
+    /* Ice #64DAF4 means "you can act on this". */
+    --primary: 190.8 86.7% 67.5%;
+    --primary-foreground: 211.1 62.8% 8.4%;
+    --primary-glow: 190.8 90% 78%;
 
-    --secondary: 222 21% 20%;
-    --secondary-foreground: 220 30% 97%;
-    --muted: 222 21% 18%;
-    --muted-foreground: 219 17% 71%;
-    --accent: 222 21% 22%;
-    --accent-foreground: 220 30% 97%;
+    --secondary: 209 37% 20%;
+    --secondary-foreground: 160 17.6% 96.7%;
+    --muted: 209 37% 18%;
+    --muted-foreground: 205 19% 71%;
+    --accent: 208 37% 22.5%;
+    --accent-foreground: 160 17.6% 96.7%;
 
     --destructive: 356 86% 68%;
-    --destructive-foreground: 224 60% 8%;
+    --destructive-foreground: 211.1 62.8% 8.4%;
 
-    --border: 222 18% 23%;
-    --input: 222 16% 34%;
-    --ring: 218 100% 69%;
-    --overlay: 224 40% 4%;
+    --border: 209 33% 23.5%;
+    --input: 207 24% 41%;
+    --ring: 190.8 86.7% 67.5%;
+    --overlay: 212 60% 4%;
 
-    --sidebar-background: 224 32% 9%;
-    --sidebar-foreground: 220 30% 97%;
-    --sidebar-primary: 218 100% 69%;
-    --sidebar-primary-foreground: 224 60% 8%;
-    --sidebar-accent: 222 21% 20%;
-    --sidebar-accent-foreground: 220 30% 97%;
-    --sidebar-border: 222 18% 23%;
-    --sidebar-ring: 218 100% 69%;
+    --sidebar-background: 211.1 62.8% 8.4%;
+    --sidebar-foreground: 160 17.6% 96.7%;
+    --sidebar-primary: 190.8 86.7% 67.5%;
+    --sidebar-primary-foreground: 211.1 62.8% 8.4%;
+    --sidebar-accent: 209 37% 20%;
+    --sidebar-accent-foreground: 160 17.6% 96.7%;
+    --sidebar-border: 209 33% 23.5%;
+    --sidebar-ring: 190.8 86.7% 67.5%;
 
-    --gradient-primary: linear-gradient(hsl(218 100% 69%), hsl(218 100% 69%));
+    --gradient-primary: linear-gradient(hsl(190.8 86.7% 67.5%), hsl(190.8 86.7% 67.5%));
     --gradient-shimmer: none;
     --gradient-glass: none;
 
     --shadow-sm: none;
-    --shadow-md: 0 6px 20px -8px hsl(224 60% 3% / 0.6);
-    --shadow-lg: 0 16px 40px -12px hsl(224 60% 3% / 0.7);
-    --shadow-xl: 0 28px 60px -16px hsl(224 60% 3% / 0.8);
+    --shadow-md: 0 6px 20px -8px hsl(212 70% 3% / 0.6);
+    --shadow-lg: 0 16px 40px -12px hsl(212 70% 3% / 0.7);
+    --shadow-xl: 0 28px 60px -16px hsl(212 70% 3% / 0.8);
     --shadow-glow: none;
 
     --rarity-common: 219 17% 71%;
@@ -148,8 +150,10 @@ All colors MUST be HSL.
     --rarity-epic: 276 80% 76%;
     --rarity-legendary: 20 96% 66%;
 
-    --champion: 43 92% 63%;
-    --champion-foreground: 224 60% 8%;
+    /* Gold #FFCF4A. Only for the verified winner of a finished Cup (see supabase/functions/_shared/cup-award.ts). */
+    --champion: 44.1 100% 64.5%;
+    --champion-foreground: 211.1 62.8% 8.4%;
+    --critical: 48 92% 64%;
     --success: 146 58% 58%;
 
     --stat-hp: 146 58% 58%;
@@ -225,20 +229,22 @@ All colors MUST be HSL.
   .d20-land { animation: d20-land 0.32s cubic-bezier(0.2, 1.5, 0.5, 1); }
   .spar-hit { animation: spar-hit 0.34s ease-out; }
   .spar-float { animation: spar-float 1.2s ease-out forwards; }
-  /* Perfect timing: a flash of silk, over in half a second. */
-  .silk-burst { overflow: visible; filter: drop-shadow(0 0 4px hsl(var(--champion) / 0.7)); }
+  /* Perfect timing: a flash of white silk, over in half a second. Never gold: that web belongs to the Cup winner. */
+  .silk-burst { overflow: visible; filter: drop-shadow(0 0 4px hsl(var(--primary) / 0.8)); }
   .silk-burst line { stroke-dasharray: 1 1; animation: silk-shoot 0.62s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
   .silk-burst path { transform-origin: 50px 50px; animation: silk-web 0.62s cubic-bezier(0.15, 0.7, 0.3, 1) 0.05s both; }
   .silk-burst path + path { animation-delay: 0.1s; }
   .spar-perfect-zone { animation: spar-perfect-zone 0.6s ease-out; }
   .spar-cheer { animation: spar-cheer 0.38s cubic-bezier(0.2, 1.4, 0.4, 1); }
   .spar-shield { animation: spar-shield 0.7s ease-out both; }
-  .d20-charged { filter: drop-shadow(0 0 9px hsl(var(--champion) / 0.75)); }
+  .d20-charged { filter: drop-shadow(0 0 9px hsl(var(--foreground) / 0.7)); }
+  .brand-loading { animation: brand-loading 1.1s ease-in-out infinite alternate; }
+  @keyframes brand-loading { from { transform: translateX(0); } to { transform: translateX(200%); } }
   @keyframes silk-shoot { from { stroke-dashoffset: 1; opacity: 1; } 45% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -1; opacity: 0; } }
   @keyframes silk-web { from { transform: scale(0.35); opacity: 0; } 35% { opacity: 1; } to { transform: scale(1.12); opacity: 0; } }
-  @keyframes spar-perfect-zone { from { box-shadow: 0 0 0 0 hsl(var(--champion) / 0.9); filter: brightness(1.7); } to { box-shadow: 0 0 26px 16px hsl(var(--champion) / 0); filter: none; } }
+  @keyframes spar-perfect-zone { from { box-shadow: 0 0 0 0 hsl(var(--foreground) / 0.9); filter: brightness(1.7); } to { box-shadow: 0 0 26px 16px hsl(var(--foreground) / 0); filter: none; } }
   @keyframes spar-cheer { from { opacity: 0; transform: translateY(6px) scale(0.9); } to { opacity: 1; transform: none; } }
-  @keyframes spar-shield { from { box-shadow: inset 0 0 0 5px hsl(var(--champion)), inset 0 0 40px hsl(var(--champion) / 0.6); } to { box-shadow: inset 0 0 0 1px hsl(var(--champion) / 0), inset 0 0 40px hsl(var(--champion) / 0); } }
+  @keyframes spar-shield { from { box-shadow: inset 0 0 0 5px hsl(var(--primary)), inset 0 0 40px hsl(var(--primary) / 0.6); } to { box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0), inset 0 0 40px hsl(var(--primary) / 0); } }
   @keyframes d20-tumble { from { transform: rotate(0) scale(0.92); } 50% { transform: rotate(180deg) scale(1.04); } to { transform: rotate(360deg) scale(0.92); } }
   @keyframes d20-land { from { transform: scale(1.35) rotate(-24deg); } to { transform: none; } }
   @keyframes spar-hit { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
@@ -371,7 +377,7 @@ All colors MUST be HSL.
   padding: 1px 5px;
   border-radius: 9999px;
   background: #fff;
-  color: hsl(224 32% 9%);
+  color: hsl(var(--background));
   font-size: 14px;
   font-weight: 700;
   font-stretch: 75%;
@@ -504,8 +510,8 @@ All colors MUST be HSL.
   /* Display font helper */
   .font-display {
     font-family: 'Archivo', system-ui, sans-serif;
-    font-stretch: 116%;
-    letter-spacing: -0.015em;
+    font-stretch: 80%;
+    letter-spacing: -0.005em;
   }
 
   /* Scoreboard numerals: narrow, lined up in columns */

@@ -10,6 +10,10 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { supabase } from "@/integrations/supabase/client";
+import CupCrownedBanner from "@/components/week/CupCrownedBanner";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import { useWeekCup } from "@/hooks/useWeekCup";
+import { isCupWinner } from "@/lib/cupAward";
 import { matchSpeciesSlug } from "@/lib/spiderDex/species";
 import { cn } from "@/lib/utils";
 
@@ -333,11 +337,14 @@ const Leaderboard = () => {
 
   const formatWeekLabel = (week: Week) => {
     if (week.id === currentWeekId) return "This week";
-    const d = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
-    return `${d(week.start_date)} to ${d(week.end_date)}, ${new Date(week.end_date).getFullYear()}`;
+    const d = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    return `${d(week.start_date)} to ${d(week.end_date)}, ${new Date(week.end_date).getUTCFullYear()}`;
   };
 
   const rows = activeTab === "weekly" ? weeklyUserRankings : topUsers;
+  // Only a past week can have a winner. All time and the week in progress never do.
+  const pastWeek = activeTab === "weekly" ? weeks.find((w) => w.id === selectedWeekId && w.id !== currentWeekId) : undefined;
+  const cup = useWeekCup(pastWeek?.start_date);
 
   return (
     <Page narrow>
@@ -361,6 +368,8 @@ const Leaderboard = () => {
         )}
       </div>
 
+      {cup && <CupCrownedBanner cup={cup} />}
+
       <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {loading ? Array.from({ length: 8 }, (_, i) => <li key={i} className="h-[4.75rem] animate-pulse" />)
           : rows.length === 0 ? <li className="p-8 text-center text-muted-foreground">{activeTab === "weekly" ? "Nobody has caught a spider this week yet." : "Nobody is on the board yet."}</li>
@@ -368,13 +377,15 @@ const Leaderboard = () => {
             const count = "spider_count" in r ? r.spider_count : (r as WeeklyUserRanking).week_spider_count;
             const name = r.display_name || "A player";
             const me = r.user_id === user?.id;
+            const crowned = !!cup && isCupWinner(cup.result, { cupId: cup.weekId, ownerId: r.user_id });
             return (
               <li key={r.user_id} className={cn("flex min-h-[4.75rem] items-center gap-3 px-3 py-3 sm:gap-4 sm:px-5", me && "bg-primary/10")}>
-                <span className={cn("font-score w-7 shrink-0 text-center text-xl font-bold", i === 0 ? "text-champion" : i < 3 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
+                <span className={cn("font-score w-7 shrink-0 text-center text-xl font-bold", i < 3 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
                 <Link to={`/collection/${r.user_id}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg">
                   {r.avatar_url ? <img src={r.avatar_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-muted-foreground">{name.charAt(0).toUpperCase()}</span>}
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold group-hover:underline">{name}{me && <span className="ml-2 text-sm font-normal text-primary">You</span>}</span>
+                    <span className="flex items-center gap-2 font-semibold"><span className="truncate group-hover:underline">{name}</span>{me && <span className="text-sm font-normal text-primary">You</span>}{crowned && <CupCrown result={cup.result} width={30} />}</span>
+                    {crowned && <CupTitle result={cup.result} />}
                     <span className="block truncate text-sm text-muted-foreground">{count} spider{count === 1 ? "" : "s"}</span>
                   </span>
                 </Link>

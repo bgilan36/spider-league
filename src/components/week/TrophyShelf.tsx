@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Crown, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import { ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import SectionHeading from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { trophyResult } from "@/lib/cupAward";
 import { cupShareUrl, logEvent, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
@@ -16,9 +18,10 @@ export default function TrophyShelf({ userId }: { userId: string }) {
   const [rows, setRows] = useState<any[]>([]);
   useEffect(() => {
     (async () => {
-      const { data } = await db.from("trophies").select("id, kind, week_id, pod_id, spider_id, game_weeks(starts_at, display_name)")
+      const { data } = await db.from("trophies").select("id, kind, week_id, pod_id, spider_id, user_id, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)")
         .eq("user_id", userId).order("created_at", { ascending: false });
-      const list = (data ?? []) as any[];
+      // A Cup trophy only shows while the official result still names that spider.
+      const list = ((data ?? []) as any[]).map((t) => ({ ...t, result: trophyResult(t, t.game_weeks) })).filter((t) => t.kind !== "global_cup" || t.result);
       const sIds = [...new Set(list.map((t) => t.spider_id))];
       const pIds = [...new Set(list.map((t) => t.pod_id).filter(Boolean))];
       const [{ data: sp }, { data: pods }] = await Promise.all([
@@ -47,11 +50,11 @@ export default function TrophyShelf({ userId }: { userId: string }) {
       <SectionHeading id="trophies-title" title="Trophies" />
       <ScrollRow row={row} label="Trophies">
         {rows.map((t) => (
-          <div key={t.id} className="flex w-[17rem] shrink-0 snap-start items-center gap-3 rounded-xl bg-card p-2.5">
+          <div key={t.id} className="flex w-[20rem] max-w-[86vw] shrink-0 snap-start items-center gap-3 rounded-xl bg-card p-2.5">
             {t.spiders?.image_url ? <img src={t.spiders.image_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="h-14 w-14 rounded-lg bg-secondary" />}
             <Link to={`/week/${t.week_id}`} className="min-w-0 flex-1 hover:underline">
-              <span className="flex items-center gap-1.5 truncate font-semibold"><Crown className="h-4 w-4 shrink-0 text-champion" aria-hidden />{t.spiders?.nickname ?? "Spider"}</span>
-              <span className="block truncate text-sm text-muted-foreground">{t.kind === "global_cup" ? "" : `${t.private_leagues?.name ?? "Pod"}, `}{weekLabel(t.game_weeks)}</span>
+              <span className="flex items-center gap-2 font-semibold"><span className="truncate">{t.spiders?.nickname ?? "Spider"}</span><CupCrown result={t.result} width={30} /></span>
+              {t.result ? <CupTitle result={t.result} className="mt-0.5" /> : <span className="mt-0.5 block text-sm text-muted-foreground">Won {t.private_leagues?.name ?? "a pod"}, {weekLabel(t.game_weeks).replace(/^W/, "w")}</span>}
             </Link>
             {t.kind === "global_cup" && <Button size="icon" variant="ghost" aria-label="Share this trophy" onClick={() => share(t.week_id)}><Share2 /></Button>}
           </div>
