@@ -14,6 +14,7 @@ import { cupResult } from "@/lib/cupAward";
 import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
 import { logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import JoinCard from "@/components/share/JoinCard";
 import { withIdentified } from "@/lib/identified";
 
 const db = supabase as any;
@@ -142,6 +143,7 @@ function Results({ weekId }: { weekId: string }) {
         <div className="space-y-10">
           {finished.global && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} share={moment} />}
           <BracketView key={global.id} bracket={global} result={result} matches={mFor(global)} week={week} myUserId={user?.id} onFinished={onGlobalFinished} />
+          {finished.global && <JoinCard title="Think you can find a better one?" />}
         </div>
       )}
     </Page>

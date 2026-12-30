@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { CreateAccountButton } from "@/components/demo/LeaveDemo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ShareButton from "@/components/share/ShareButton";
@@ -209,6 +210,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
                 {won && <ShareButton size="lg" label="Share the win" className="flex-1" moment={{ kind: "spar", mine: at.mine, foe: at.opponent, rounds: at.result.rounds, hpLeft: f.me.hp, hpMax: f.me.max, gains: gains.map((k) => [STAT_NAME[k], at.result!.gains[k]!]) }} />}
                 <Button size="lg" className="flex-1" onClick={onClose}>{left > 0 && !won ? `Done, ${left} left today` : "Done"}</Button>
               </div>
+              <CreateAccountButton from="spar" size="lg" variant="outline" className="w-full" />
               {won && left > 0 && <p className="text-center text-sm text-muted-foreground">{left === 1 ? "One more spar" : `${left} more spars`} left today</p>}
             </div>
           )}

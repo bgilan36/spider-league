@@ -53,7 +53,7 @@ interface Spider {
 type Sort = "newest" | "power" | "week";
 
 const SpiderCollection = () => {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const tw = useThisWeek();
   const isMobile = useIsMobile();
@@ -252,11 +252,11 @@ const SpiderCollection = () => {
       {loading ? (
         <div className={TILE_GRID} role="status" aria-label="Loading your spiders">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-card" />)}</div>
       ) : spiders.length === 0 && fallenHeroes.length === 0 ? (
-        <EmptyState icon={Bug} title="No spiders yet" description="Photograph a real one. We'll work out what it is and enter it in this week's Cup." primaryAction={{ label: "Upload a spider", to: "/upload", icon: Camera }} secondaryAction={{ label: "See what's out there", to: "/dex" }} />
+        <EmptyState icon={Bug} title="No spiders yet" description={isDemo ? "Photograph a real one. We'll work out what it is." : "Photograph a real one. We'll work out what it is and enter it in this week's Cup."} primaryAction={{ label: "Upload a spider", to: "/upload", icon: Camera }} secondaryAction={{ label: "See what's out there", to: "/dex" }} />
       ) : shown.length === 0 ? (
         <div className="rounded-xl border border-dashed border-input p-8 text-center"><p className="font-semibold">Nothing caught this week yet</p><Button asChild className="mt-4"><Link to="/upload">Upload a spider</Link></Button></div>
       ) : (
-        <div className={TILE_GRID}>{shown.map((s) => <SpiderTile key={s.id} spider={s} tag={tw.entryIds.includes(s.id) ? "In the Cup" : isStarterSpider(s) ? "Starter" : freshIds.has(s.id) ? "This week" : undefined} />)}</div>
+        <div className={TILE_GRID}>{shown.map((s) => <SpiderTile key={s.id} spider={s} tag={!isDemo && tw.entryIds.includes(s.id) ? "In the Cup" : isStarterSpider(s) ? "Starter" : freshIds.has(s.id) ? "This week" : undefined} />)}</div>
       )}
 
       {fallenHeroes.length > 0 && (

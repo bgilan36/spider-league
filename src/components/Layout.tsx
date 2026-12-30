@@ -3,7 +3,8 @@ import GlobalHeader from '@/components/GlobalHeader';
 import AppTabs from '@/components/nav/AppTabs';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthProvider';
-import DemoBanner from '@/components/DemoBanner';
+import DemoBar from '@/components/demo/DemoBar';
+import { cn } from '@/lib/utils';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -13,7 +14,7 @@ const HIDDEN_ROUTES = ['/auth', '/admin'];
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const hideNav = HIDDEN_ROUTES.some((r) => pathname.startsWith(r)) || !user;
   return (
     <>
@@ -24,9 +25,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         Skip to main content
       </a>
       <GlobalHeader />
-      <DemoBanner />
+      <DemoBar />
       {!hideNav && <AppTabs pathname={pathname} />}
-      <main id="main-content" className={hideNav ? '' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'}>{children}</main>
+      {/* The demo bar stays in view, so anything that sticks or scrolls to the top needs more room. */}
+      <main id="main-content" className={cn(!hideNav && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0', isDemo && '[--page-top:9rem]')}>{children}</main>
     </>
   );
 };

@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCountdown, type MySpider, type useThisWeek } from "@/hooks/useThisWeek";
 import { TOURNAMENT, logEvent, weekLabel, type Participant } from "@/lib/tournament";
 import { useAuth } from "@/auth/AuthProvider";
+import { CreateAccountButton } from "@/components/demo/LeaveDemo";
 import { cn } from "@/lib/utils";
 import ShareButton from "@/components/share/ShareButton";
 import SpeciesName from "@/components/visual/SpeciesName";
@@ -93,9 +94,11 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
   const lead = entries[0];
   const open = max - entries.length;
 
-  const title = locked ? "Lineups are locked" : lead ? "You're in this week's Cup" : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
+  const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
   const body = locked
     ? "Results come out shortly after 5 pm Pacific on Sunday."
+    : isDemo
+      ? "Photograph a real spider to see what it is and spar with it. To get one into Sunday's Cup, create an account."
     : lead
       ? open > 0 ? `One spider is enough. You can add ${open} more before entries lock.` : "Your lineup is full. You can still swap spiders until entries lock."
       : "Photograph a real spider this week and it enters Sunday's Cup on its own. One is enough, three is the most.";
@@ -175,6 +178,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
           <div className="mt-auto space-y-4">
             <div className="flex flex-wrap gap-3 empty:hidden">
               {!locked && <Button asChild size="lg" className="flex-1 sm:flex-none"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
+              <CreateAccountButton from="this_week" size="lg" variant="outline" className="flex-1 sm:flex-none" />
               {week && lead && <ShareButton size="lg" label="Share lineup" className="flex-1 sm:flex-none" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
             </div>
             {week && <Field weekId={week.id} revision={tw.entryIds.join(",")} />}

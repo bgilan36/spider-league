@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Camera, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
+import { CreateAccountButton } from "@/components/demo/LeaveDemo";
 import { useNavigate } from "react-router-dom";
 import { ensureStarterSpider, type StarterSpider } from "@/lib/starterSpider";
 import { scrollToPageTop } from "@/lib/scrollToPageTop";
@@ -15,7 +16,7 @@ interface OnboardingModalProps {
 }
 
 const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const navigate = useNavigate();
   const [starterSpider, setStarterSpider] = useState<StarterSpider | null>(null);
   const [starterState, setStarterState] =
@@ -96,10 +97,11 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
             </li>
           ))}
         </ol>
-        {starterSpider && <p className="text-sm text-muted-foreground">We've put a starter spider, {starterSpider.nickname}, in your collection so it isn't empty. Only spiders you catch can spar or enter the Cup.</p>}
+        {starterSpider && <p className="text-sm text-muted-foreground">We've put a starter spider, {starterSpider.nickname}, in your collection so it isn't empty. Only spiders you catch can {isDemo ? "spar" : "spar or enter the Cup"}.</p>}
         <div className="space-y-2">
           <Button size="lg" className="w-full" onClick={handleCatch}><Camera /> Upload your first spider</Button>
           <Button variant="ghost" className="w-full" onClick={markComplete} disabled={creatingSpider}>{creatingSpider ? <Loader2 className="animate-spin" /> : "Look around first"}</Button>
+          <CreateAccountButton from="welcome" variant="ghost" className="w-full text-primary">Skip the demo and create an account</CreateAccountButton>
         </div>
       </DialogContent>
     </Dialog>

@@ -115,6 +115,12 @@ test("only the brand component and the Cup share card can draw the champion artw
   assert.deepEqual(users.sort(), ["src/components/brand/CupAward.tsx", "src/lib/share/canvas.ts"]);
 });
 
+test("every champion image the components name exists, for dark and light", () => {
+  const names = [...readFileSync("src/components/brand/CupAward.tsx", "utf8").matchAll(/artUrl\("champion", "(\w+)"/g)].map((m) => m[1]);
+  assert.ok(names.includes("lockup"));
+  for (const n of [...names, "wordmark"]) for (const s of ["dark", "light"]) assert.ok(existsSync(`public/brand/spider-league/champion/${n}-${s}.svg`), `${n}-${s}`);
+});
+
 test("the old logos aren't referenced anywhere", () => {
   const pages = [["index.html", readFileSync("index.html", "utf8")], ["public/manifest.json", readFileSync("public/manifest.json", "utf8")]];
   const stale = [...src, ...pages].filter(([, s]) => /12c04e49-|72396214-|share-mark\.png|spider-league-logo|gpt-engineer-file-uploads|spider-league-og\.png|"\/favicon\.png"/.test(s)).map(([f]) => f);
