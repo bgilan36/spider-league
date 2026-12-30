@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Loader2, Play } from "lucide-react";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
+import ReigningChampion from "@/components/week/ReigningChampion";
 import SectionHeading from "@/components/ui/section-heading";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +17,7 @@ const PAGE = 8;
 interface ChampRow { week: GameWeek; bracket: Bracket }
 
 /**
- * Past Cups in one row that scrolls sideways. Older weeks load as you reach the end.
+ * The reigning champion, then earlier Cups in one row that scrolls sideways. Older weeks load as you reach the end.
  * `hideWinnerOf` keeps a result the player hasn't watched yet under wraps.
  */
 export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string | null }) {
@@ -57,15 +58,21 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
   }, []);
 
   useEffect(() => { if (next.current === 0) load(); }, [load]);
-  const row = useScrollRow({ count: rows.length, onNearEnd: more && !loading ? load : undefined });
+  const latest = rows[0];
+  const reigning = latest && latest.week.id !== hideWinnerOf ? cupResult(latest.week, latest.bracket) : null;
+  const champion = reigning && latest.bracket.participants.find((p) => p.id === reigning.winnerParticipantId);
+  const earlier = champion ? rows.slice(1) : rows;
+  const row = useScrollRow({ count: earlier.length, onNearEnd: more && !loading ? load : undefined });
 
   if (!rows.length) return null;
 
   return (
-    <section aria-labelledby="past-title">
+    <div className="space-y-12 sm:space-y-16">
+    {champion && <ReigningChampion result={reigning} champion={champion} />}
+    {earlier.length > 0 && <section aria-labelledby="past-title">
       <SectionHeading id="past-title" title="Past tournaments" action={<ScrollArrows edges={row.edges} move={row.move} label="tournaments" />} />
       <ScrollRow row={row} label="Past tournaments">
-        {rows.map(({ week, bracket }) => {
+        {earlier.map(({ week, bracket }) => {
           const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
           if (!champ) return null;
           const hidden = week.id === hideWinnerOf;
@@ -105,6 +112,7 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
         })}
         {loading && <div className="grid w-24 shrink-0 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading older tournaments" /></div>}
       </ScrollRow>
-    </section>
+    </section>}
+    </div>
   );
 }
