@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import PowerLabel from "@/components/visual/PowerLabel";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar from "@/components/visual/StatBar";
-import { identify, IdentifyError, KINDS, statsFor, wakeIdentifier, type Identification, type Match } from "@/components/upload/identify";
+import { addSpider, identify, IdentifyError, KINDS, SaveError, statsFor, wakeIdentifier, type Identification, type Match } from "@/components/upload/identify";
 import GuessWhileWaiting, { NO_PROGRESS, type WaitProgress } from "@/components/upload/GuessWhileWaiting";
 import { guessedRight, type Guess } from "@/components/upload/guesses";
 import { ensureJpeg, toDataUrl } from "@/components/upload/photo";
@@ -21,7 +21,6 @@ import { useCatchLocation } from "@/components/upload/useCatchLocation";
 import { useAuth } from "@/auth/AuthProvider";
 import { useBadgeSystem } from "@/hooks/useBadgeSystem";
 import { supabase } from "@/integrations/supabase/client";
-import { getDexSpecies, matchSpeciesSlug } from "@/lib/spiderDex/species";
 import { splitSpecies } from "@/lib/species.js";
 import { isEntered, logEvent, sha256Hex } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
@@ -132,21 +131,17 @@ const SpiderUpload = () => {
     try {
       const { data: { user: me } } = await supabase.auth.getUser();
       if (!me) { toast({ title: "You're signed out", description: "Sign in again, then add your spider.", variant: "destructive" }); return; }
-      const path = `${me.id}/${Date.now()}.${photo.name.split(".").pop()}`;
+      const ext = photo.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
+      const path = `${me.id}/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage.from("spiders").upload(path, photo);
       if (upErr) throw upErr;
-      const { data: { publicUrl } } = supabase.storage.from("spiders").getPublicUrl(path);
-      const { hit_points, damage, speed, defense, venom, webcraft, power_score, rarity } = stats;
-      const { data: row, error } = await supabase.from("spiders").insert({
-        owner_id: me.id, nickname: nickname.trim(), species: match.species, image_url: publicUrl, rng_seed: hash.slice(0, 16) || "photo", is_approved: true,
-        latitude: place.latitude, longitude: place.longitude, location_name: place.locationName.trim() || null, location_accuracy_m: place.locationAccuracy,
-        hit_points, damage, speed, defense, venom, webcraft, power_score, rarity, image_hash: hash || null,
-      } as any).select("id").single();
-      if (error) {
-        await supabase.storage.from("spiders").remove([path]).catch(() => {});
-        if (String(error.message).includes("DUPLICATE_PHOTO")) { toast({ title: "We've seen this photo before", description: "It's already in the league. Take a new one of your spider.", variant: "destructive" }); return; }
-        throw error;
-      }
+      const { spider: row, new_species } = await addSpider({
+        find_id: stage === "manual" ? failure?.findId : found?.findId,
+        ...(stage === "manual" ? { kind: match.species } : { choice: found!.matches.indexOf(match) }),
+        nickname: nickname.trim(), photo: path,
+        place: { latitude: place.latitude, longitude: place.longitude, name: place.locationName, accuracy: place.locationAccuracy },
+      });
+      const { rarity, power_score } = row;
 
       logEvent("spider_uploaded", { spider_id: row.id, power: power_score });
       const account = isDemo ? "demo" : "real";
@@ -161,21 +156,15 @@ const SpiderUpload = () => {
         } as any).then(({ error }) => error && console.warn("Feedback not saved", error.message));
       }
       if (place.latitude !== null) await supabase.from("profile_settings").upsert({ id: me.id, share_spider_locations: true }, { onConflict: "id" });
-      const { error: trackErr } = await supabase.rpc("increment_weekly_upload", { user_id_param: me.id, spider_id_param: row.id });
-      if (trackErr) console.error("Weekly upload not counted", trackErr);
       await checkAndAwardBadges(me.id);
 
-      const slug = matchSpeciesSlug(match.species);
-      const dex = slug ? getDexSpecies(slug) : null;
-      const { data: claim } = await (supabase.rpc as any)("claim_species_for_spider", { p_spider_id: row.id, p_species_slug: slug ?? match.species.toLowerCase().replace(/\s+/g, "_"), p_common_name: dex?.commonName ?? name.common });
       const inCup = !isDemo && (await isEntered(me.id, row.id).catch(() => false));
-      setCaught({
-        spider: { id: row.id, nickname: nickname.trim(), species: match.species, image_url: publicUrl, power_score, rarity, hit_points, damage, speed, defense, venom, webcraft }, inCup,
-        newKind: claim?.new_species ? { count: claim.distinct_species ?? 1, xp: claim.xp_awarded ?? 50, badge: claim.badge_unlocked } : undefined,
-      });
+      setCaught({ spider: row, inCup, newKind: new_species ?? undefined });
     } catch (err) {
       console.error("Upload error:", err);
-      toast({ title: "Your spider wasn't saved", description: "Check your connection and try again. Nothing was lost.", variant: "destructive" });
+      if (err instanceof SaveError && err.code === "LOOK_AGAIN") { toast({ title: "One more look", description: err.message }); void look(photo, hash); return; }
+      if (err instanceof SaveError && err.code === "DUPLICATE_PHOTO") { toast({ title: "We've seen this photo before", description: "It's already in the league. Take a new one of your spider.", variant: "destructive" }); return; }
+      toast({ title: "Your spider wasn't saved", description: err instanceof SaveError ? err.message : "Check your connection and try again. Nothing was lost.", variant: "destructive" });
     } finally { setSaving(false); }
   };
 
@@ -231,7 +220,7 @@ const SpiderUpload = () => {
                 <p className="mt-3 leading-relaxed text-muted-foreground">{failure.message}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   {failure.code === "NOT_A_SPIDER" || failure.code === "UNCLEAR" ? <Button type="button" onClick={pick}>Choose another photo</Button> : <Button type="button" onClick={() => photo && look(photo, hash)}>Try again</Button>}
-                  <Button type="button" variant="outline" onClick={() => { setMatch(null); setStage("manual"); }}>Name the kind myself</Button>
+                  {failure.findId && <Button type="button" variant="outline" onClick={() => { setMatch(null); setStage("manual"); }}>Name the kind myself</Button>}
                 </div>
               </div>
             )}

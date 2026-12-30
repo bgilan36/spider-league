@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.spar]
 verify_jwt = false
+
+[functions.add-spider]
+verify_jwt = false
