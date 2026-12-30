@@ -74,7 +74,8 @@ const App = () => (
                 <Route path="/pods/:podId/standings" element={<Navigate to="/" replace />} />
                 <Route path="/email" element={<EmailStatus />} />
                 <Route path="/spiders/:spiderId" element={<SpiderProfile />} />
-                <Route path="/s/:code" element={<ShortLink />} />
+                <Route path="/s/:code" element={<ShortLink fromOwner />} />
+                <Route path="/spider/:code" element={<ShortLink />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>

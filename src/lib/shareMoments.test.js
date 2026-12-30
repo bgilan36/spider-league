@@ -77,7 +77,7 @@ test("names read naturally inside a sentence", () => {
 
 test("links open the thing being shared, and credit the sharer only for their own", () => {
   assert.equal(wordsFor(EVERY.mine, ME).url, "https://spiderleague.app/s/abcdef12");
-  assert.equal(wordsFor(EVERY.theirs, ME).url, "https://spiderleague.app/spiders/99999999-0000-4000-8000-000000000002");
+  assert.equal(wordsFor(EVERY.theirs, ME).url, "https://spiderleague.app/spider/99999999");
   assert.equal(spiderLink(spider().id, true).length < 45, true);
   assert.equal(wordsFor(EVERY.match, ME).url, "https://spiderleague.app/cup/2026-W52?m=deadbeef");
   assert.equal(wordsFor(EVERY.rank, ME).url, `https://spiderleague.app/leaderboard?ref=${ME}`);

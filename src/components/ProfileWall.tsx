@@ -495,7 +495,7 @@ const ProfileWall = ({ profileUserId, profileDisplayName }: ProfileWallProps) =>
                       </p>
 
                       {/* Actions */}
-                      <div className="flex items-center gap-4 mt-3">
+                      <div className="-ml-3 mt-3 flex flex-wrap items-center gap-x-1 gap-y-1">
                         <Button
                           variant="ghost"
                           size="sm"

@@ -87,8 +87,8 @@ export function daysToLock(locksAt: string, now: Date = new Date()): number {
 }
 const lockDate = (locksAt: string) => new Date(locksAt).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" });
 
-/** Short link to a spider. When it's the sharer's own, whoever joins from it counts as their invite. */
-export const spiderLink = (id: string, mine: boolean) => (mine ? `${ORIGIN}/s/${id.slice(0, 8)}` : `${ORIGIN}/spiders/${id}`);
+/** Short link to a spider. /s/ is for the sharer's own, and whoever joins from it counts as their invite. */
+export const spiderLink = (id: string, mine: boolean) => (`${ORIGIN}/${mine ? "s" : "spider"}/${id.slice(0, 8)}`);
 const home = (me: string | null | undefined, path = "/") => `${ORIGIN}${path}${me ? `?ref=${me}` : ""}`;
 
 function times(k: number) { return k === 1 ? "" : k === 2 ? " twice" : ` ${k} times`; }
