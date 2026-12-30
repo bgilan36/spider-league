@@ -12,8 +12,8 @@ import { useToast } from "@/components/ui/use-toast";
 import PowerLabel from "@/components/visual/PowerLabel";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar from "@/components/visual/StatBar";
-import { identify, IdentifyError, KINDS, statsFor, type Identification, type Match } from "@/components/upload/identify";
-import GuessWhileWaiting, { type WaitProgress } from "@/components/upload/GuessWhileWaiting";
+import { identify, IdentifyError, KINDS, statsFor, wakeIdentifier, type Identification, type Match } from "@/components/upload/identify";
+import GuessWhileWaiting, { NO_PROGRESS, type WaitProgress } from "@/components/upload/GuessWhileWaiting";
 import { guessedRight, type Guess } from "@/components/upload/guesses";
 import { ensureJpeg, toDataUrl } from "@/components/upload/photo";
 import SpinningWeb from "@/components/upload/SpinningWeb";
@@ -61,23 +61,24 @@ const SpiderUpload = () => {
   const [failure, setFailure] = useState<IdentifyError | null>(null);
   const [nickname, setNickname] = useState("");
   const [guess, setGuess] = useState<Guess | null>(null);
-  const [progress, setProgress] = useState<WaitProgress>({ clues: [], tieBreak: false });
+  const [progress, setProgress] = useState<WaitProgress>(NO_PROGRESS);
   const [saving, setSaving] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const [newSpecies, setNewSpecies] = useState<null | { commonName: string; scientificName?: string; imageUrl: string; xpAwarded: number; badgeUnlocked?: string | null; distinctSpecies: number; spiderId: string }>(null);
   const place = useCatchLocation(photo);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  useEffect(() => { if (user) wakeIdentifier(); }, [user]);
 
   const look = async (file: File, seed: string) => {
     const id = ++run.current;
-    setStage("looking"); setFailure(null); setFound(null); setMatch(null); setGuess(null); setProgress({ clues: [], tieBreak: false });
+    setStage("looking"); setFailure(null); setFound(null); setMatch(null); setGuess(null); setProgress(NO_PROGRESS);
     const started = performance.now();
     try {
       const where = place.latitude !== null && place.longitude !== null ? { latitude: place.latitude, longitude: place.longitude, name: place.locationName || undefined } : place.locationName ? { name: place.locationName } : null;
       const result = await identify(await toDataUrl(file), seed, where, (step) => {
         if (id !== run.current) return;
-        setProgress((p) => step.stage === "clues" ? { ...p, clues: step.clues } : { ...p, tieBreak: true });
+        setProgress((p) => step.stage === "clues" ? { ...p, clues: step.clues } : step.stage === "second_opinion" ? { ...p, secondOpinion: true } : { ...p, tieBreak: true });
       });
       if (id !== run.current) return;
       setFound(result); setMatch(result.matches[0]); setNickname((n) => n || result.nickname); setStage("found");
@@ -223,7 +224,7 @@ const SpiderUpload = () => {
           </div>
 
           <div className="min-w-0" aria-live={stage === "looking" ? "off" : "polite"}>
-            {stage === "looking" && <GuessWhileWaiting guess={guess} onGuess={setGuess} progress={progress} />}
+            {stage === "looking" && <GuessWhileWaiting key={run.current} guess={guess} onGuess={setGuess} progress={progress} />}
 
             {stage === "failed" && failure && (
               <div role="alert">
@@ -254,7 +255,7 @@ const SpiderUpload = () => {
                     <h1 className="font-display break-words text-3xl font-extrabold leading-tight sm:text-4xl">{name.common}</h1>
                     {name.scientific && <p className="mt-1 text-lg italic text-muted-foreground">{name.scientific}</p>}
                     <p className="mt-3 text-sm font-medium">{certainty(found, match)}</p>
-                    {(match.reasoning || found.observed) && <p className="mt-1.5 leading-relaxed text-muted-foreground">{match.reasoning || found.observed}</p>}
+                    {(match.reasoning || found.observed || match.marks) && <p className="mt-1.5 leading-relaxed text-muted-foreground">{match.reasoning || found.observed || `What to look for: ${match.marks}.`}</p>}
                     {danger && <p className="mt-4 flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />{match.harmfulReason || "Its bite can be serious. Keep your distance."}</p>}
                     {found.matches.length > 1 && (
                       <fieldset className="mt-6">

@@ -6,7 +6,7 @@ import { FAMILY_COMMON } from "../../../supabase/functions/_shared/species-ident
 export interface SpiderStats extends Attributes { power_score: number; rarity: string }
 export interface Match {
   species: string; confidence: number; level?: "species" | "genus" | "family"; reasoning?: string;
-  family?: string; dangerLevel?: string; harmfulReason?: string | null; attributes?: SpiderStats;
+  family?: string; marks?: string; dangerLevel?: string; harmfulReason?: string | null; attributes?: SpiderStats;
 }
 export interface Identification {
   matches: Match[]; nickname: string; observed: string; quality: "very_high" | "high" | "medium" | "low";
@@ -19,7 +19,10 @@ export function statsFor(label: string, seed: string): SpiderStats {
   return { ...a, rarity: rarityOf(a.power_score) };
 }
 
-export type Step = { stage: "clues"; clues: string[] } | { stage: "tie_break" };
+/** Field marks from our guide, ready to follow "What to look for:". */
+const fieldMarks = (s?: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.\s*$/, "") : undefined);
+
+export type Step = { stage: "clues"; clues: string[] } | { stage: "tie_break" } | { stage: "second_opinion" };
 
 /** Reads the answer as it arrives, passing each step along. Returns the last event. */
 async function readSteps(res: Response, onStep: (s: Step) => void): Promise<{ status: number; body: any } | null> {
@@ -40,6 +43,14 @@ async function readSteps(res: Response, onStep: (s: Step) => void): Promise<{ st
   }
 }
 
+let wokenAt = 0;
+/** Our identifier sleeps when nobody is uploading. This wakes it while the player is still choosing a photo. */
+export function wakeIdentifier() {
+  if (Date.now() - wokenAt < 5 * 60_000) return;
+  wokenAt = Date.now();
+  void supabase.functions.invoke("spider-identify", { body: { wake: true } }).catch(() => { /* only a head start */ });
+}
+
 export async function identify(image: string, seed: string, location: { latitude?: number; longitude?: number; name?: string } | null, onStep: (s: Step) => void = () => {}): Promise<Identification> {
   const { data: raw, error } = await supabase.functions.invoke("spider-identify", { body: { image, location, stream: true } });
   let data = raw, details: any = null;
@@ -54,7 +65,7 @@ export async function identify(image: string, seed: string, location: { latitude
   const s = data.seed || seed;
   const list: Match[] = (Array.isArray(data.topCandidates) && data.topCandidates.length ? data.topCandidates : [{ species: data.species, confidence: data.confidence }]).slice(0, 3);
   return {
-    matches: list.map((m: Match & { scientificFamily?: string }, i) => ({ ...m, family: m.scientificFamily, attributes: m.attributes ?? (i === 0 ? data.attributes : undefined) ?? statsFor(m.species, s) })),
+    matches: list.map((m: Match & { scientificFamily?: string; reference?: { diagnosticFeatures?: string } | null }, i) => ({ ...m, family: m.scientificFamily, marks: fieldMarks(m.reference?.diagnosticFeatures), attributes: m.attributes ?? (i === 0 ? data.attributes : undefined) ?? statsFor(m.species, s) })),
     nickname: data.nickname ?? "", observed: data.observedFeatures ?? "", quality: data.identificationQuality ?? "low", agreement: data.agreement, tier: data.tierUsed ?? "unknown", seed: s,
   };
 }

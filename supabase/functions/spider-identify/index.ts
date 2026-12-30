@@ -3,8 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { cluesFrom, combineReadings, formatLocation, parseReading, speciesLabel, SPECIES_MIN, type Candidate, type Reading, type Verdict } from "../_shared/species-identification.ts";
 import { ATTRIBUTE_KEYS, buildAttributes, rarityOf } from "../_shared/spider-attributes.ts";
-import { comparisonRow, inBackground, lookQuietly, outsideUS } from "../_shared/quiet-look.ts";
-import { chooseReaders, readPhoto, settleByCutoff, VisionError, type Reader } from "../_shared/vision.ts";
+import { comparisonRow, inBackground, lookAt, OURS, placeOf, visionSettings, wake, type Looked } from "../_shared/bioclip.ts";
+import { firstAnswer, withSecondOpinion, type Place } from "../_shared/first-look.ts";
+import { chooseReaders, MODELS, readPhoto, settleByCutoff, VisionError, type Reader } from "../_shared/vision.ts";
 import refSpecies from "../_shared/spider-species.json" with { type: "json" };
 
 const corsHeaders = {
@@ -103,14 +104,63 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
 /** How long to hold out for both models before going ahead with whichever has answered. */
 const BOTH_BY_MS = 13_000;
 const TIE_BREAK_MS = 10_000;
+/** Our own identifier usually answers in about a second. After this long it's probably still waking up, so the others start too. */
+const OURS_BY_MS = 3_000;
+const SECOND_OPINION_MS = 12_000;
 
 /** Told to a waiting player as it happens. */
-type Progress = { stage: "clues"; clues: string[] } | { stage: "tie_break" };
+type Progress = { stage: "clues"; clues: string[] } | { stage: "tie_break" } | { stage: "second_opinion" };
+type Answer = { verdict: Verdict; readers: string[] };
+
+const env = { gemini: Deno.env.get("GEMINI_API_KEY"), openai: Deno.env.get("OPENAI_API_KEY"), lovable: Deno.env.get("LOVABLE_API_KEY") };
+const keyFor = (r: Reader) => (r.provider === "google" ? env.gemini : r.provider === "openai" ? env.openai : env.lovable) ?? "";
+
+/** One other model's view of the photo, or null when nobody could give one in time. */
+async function secondOpinion(image: string, context: string): Promise<{ reading: Reading | null; by: string }> {
+  const all = [...chooseReaders({ gemini: !!env.gemini, openai: !!env.openai, lovable: false }), ...chooseReaders({ gemini: false, openai: false, lovable: !!env.lovable })];
+  // The quicker of Google's two models: a player is waiting.
+  const reader = all.find((r) => r.model === MODELS.googleSecond) ?? all[0];
+  if (!reader) return { reading: null, by: "" };
+  try {
+    const reading = parseReading(await readPhoto(reader, keyFor(reader), image, context, undefined, SECOND_OPINION_MS));
+    return { reading, by: reading ? reader.id : "" };
+  } catch (e) {
+    console.error("Second opinion failed:", e instanceof VisionError ? e.code : "", e instanceof Error ? e.message : e);
+    return { reading: null, by: "" };
+  }
+}
+
+/** Our own identifier answers when it's sure. When it isn't, one other model weighs in. When it's asleep or down, the others take over. */
+async function identifyOurselves(looking: Promise<Looked>, place: Place, image: string, context: string, speciesMin: number, tell: (p: Progress) => void): Promise<Answer> {
+  const judge = async (seen: Looked & { ok: true }): Promise<Answer> => {
+    const own = firstAnswer(seen.look, place, speciesMin);
+    if (own.sure) return { verdict: own.verdict, readers: [OURS] };
+    tell({ stage: "second_opinion" });
+    const { reading, by } = await secondOpinion(image, context);
+    return { verdict: withSecondOpinion(seen.look, place, speciesMin, reading), readers: by ? [OURS, by] : [OURS] };
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const soon = await Promise.race([looking, new Promise<null>((r) => { timer = setTimeout(() => r(null), OURS_BY_MS); })]);
+  clearTimeout(timer);
+  if (soon?.ok) return judge(soon);
+
+  const others = identify(image, context, speciesMin, tell);
+  try {
+    return await Promise.any([others, looking.then((seen) => {
+      const own = seen.ok ? firstAnswer(seen.look, place, speciesMin) : null;
+      if (!own?.sure) throw new Error("not sure enough alone");
+      return { verdict: own.verdict, readers: [OURS] };
+    })]);
+  } catch {
+    // The others failed. Our own best guess still beats no answer.
+    const seen = await looking;
+    if (seen.ok) return { verdict: withSecondOpinion(seen.look, place, speciesMin, null), readers: [OURS] };
+    return others;
+  }
+}
 
 /** Two models look at the photo separately. A third look settles it only when they clash. */
-async function identify(image: string, context: string, speciesMin: number, tell: (p: Progress) => void): Promise<{ verdict: Verdict; readers: string[] }> {
-  const env = { gemini: Deno.env.get("GEMINI_API_KEY"), openai: Deno.env.get("OPENAI_API_KEY"), lovable: Deno.env.get("LOVABLE_API_KEY") };
-  const keyFor = (r: Reader) => (r.provider === "google" ? env.gemini : r.provider === "openai" ? env.openai : env.lovable) ?? "";
+async function identify(image: string, context: string, speciesMin: number, tell: (p: Progress) => void): Promise<Answer> {
   const plans = [
     chooseReaders({ gemini: !!env.gemini, openai: !!env.openai, lovable: false }),
     chooseReaders({ gemini: false, openai: false, lovable: !!env.lovable }),
@@ -211,19 +261,23 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
     const userId = claims?.claims?.sub as string | undefined;
     if (claimsError || !userId) return json({ error: "Unauthorized" }, 401);
 
+    const service = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const isAdmin = async () => !!(await service.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle()).data;
+    if (payload?.wake === true) {
+      inBackground(visionSettings(service).then((v) => (v?.leads ? wake(v) : undefined)));
+      return json({ ok: true }, 202);
+    }
+
     const { image, location, reidentify_spider_id: spiderId } = payload ?? {};
     let photo = image as string;
     let seed = "";
     let existing: any = null;
-    let admin: any = null;
 
     if (spiderId != null) {
       // Second chance for a spider saved while identification was down. Owner or admin only.
       if (typeof spiderId !== "string" || !/^[0-9a-f-]{36}$/i.test(spiderId)) return json({ error: "Unknown spider." }, 400);
-      admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-      const { data: row } = await admin.from("spiders").select("id, owner_id, nickname, species, image_url, latitude, longitude, location_name, created_at").eq("id", spiderId).maybeSingle();
-      const { data: isAdmin } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
-      if (!row || (row.owner_id !== userId && !isAdmin)) return json({ error: "Unknown spider." }, 404);
+      const { data: row } = await service.from("spiders").select("id, owner_id, nickname, species, image_url, latitude, longitude, location_name, created_at").eq("id", spiderId).maybeSingle();
+      if (!row || (row.owner_id !== userId && !(await isAdmin()))) return json({ error: "Unknown spider." }, 404);
       if (!NEEDS_ID.test(row.species)) return json({ error: "This spider already has a species." }, 409);
       if (!String(row.image_url).startsWith(`${url}/storage/v1/object/public/`)) return json({ error: "This spider's photo can't be read." }, 422);
       const res = await fetch(row.image_url);
@@ -249,20 +303,22 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
     const month = new Date(existing?.created_at ?? Date.now()).toLocaleString("en-US", { month: "long", timeZone: "America/Los_Angeles" });
     const context = `Identify the spider in this photo.\nWhere: ${formatLocation(existing ? { latitude: existing.latitude, longitude: existing.longitude, name: existing.location_name } : location)}\nMonth: ${month}`;
 
-    // Our own identifier sees the same photo in the background. Its answer is kept for comparison and never shown.
-    const service = admin ?? createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-    const quiet = lookQuietly(service, photo);
+    const place = placeOf(existing ?? location);
     const started = Date.now();
-    const { verdict, readers } = await identify(photo, context, speciesMin, tell);
+    const vision = await visionSettings(service);
+    const looking = vision ? lookAt(vision, photo) : null;
+    // Admins can try our own identifier on a photo before it leads for everyone.
+    const trial = payload?.trial === true && await isAdmin();
+    const { verdict, readers } = looking && (vision!.leads || trial)
+      ? await identifyOurselves(looking, place, photo, context, speciesMin, tell)
+      : await identify(photo, context, speciesMin, tell);
     const answerMs = Date.now() - started;
-    inBackground(quiet.then(async (look) => {
-      if (!look) return;
-      const row = comparisonRow(verdict, readers, answerMs, look, outsideUS(existing ?? location));
-      const { error } = await service.from("species_model_comparisons").insert({ ...row, user_id: userId, source: existing ? "recheck" : "upload" });
-      if (error) console.warn("Quiet look not saved:", error.message);
-      else console.log("Quiet look", { ok: row.bioclip_ok, error: row.bioclip_error, ms: row.bioclip_ms, picked: row.picked, p: row.picked_p, same: [row.same_species, row.same_genus, row.same_family] });
+    if (looking) inBackground(looking.then(async (looked) => {
+      const row = comparisonRow(verdict, readers, answerMs, looked, place);
+      const { error } = await service.from("species_model_comparisons").insert({ ...row, user_id: userId, source: trial ? "test" : existing ? "recheck" : "upload" });
+      if (error) console.warn("Look not saved:", error.message);
     }));
-    console.log("Identification", { outcome: verdict.outcome, level: verdict.level, name: verdict.scientificName, confidence: verdict.confidence, agreement: verdict.agreement, readers });
+    console.log("Identification", { outcome: verdict.outcome, level: verdict.level, name: verdict.scientificName, confidence: verdict.confidence, agreement: verdict.agreement, readers, ms: answerMs });
     if (verdict.outcome === "not_spider") {
       return json({ error: "We couldn't see a spider in this photo. Try a clearer shot with the spider filling more of the frame.", isSpider: false, code: "NOT_A_SPIDER" }, 422);
     }
@@ -276,7 +332,7 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
       const { rarity: _r, ...base } = top.attributes;
       const stats: Record<string, number> = { ...base };
       // Points earned by sparring stay earned.
-      const { data: spars } = await admin.from("spider_skirmishes").select("rewards").eq("player_spider_id", existing.id).like("idempotency_key", "spar:%");
+      const { data: spars } = await service.from("spider_skirmishes").select("rewards").eq("player_spider_id", existing.id).like("idempotency_key", "spar:%");
       for (const row of spars ?? []) {
         for (const k of ATTRIBUTE_KEYS) {
           const n = Math.min(100 - stats[k], Number((row.rewards as any)?.gains?.[k]) || 0);
@@ -284,7 +340,7 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
         }
       }
       const nickname = String(existing.nickname).replace(/\s*unverified\s*$/i, "").trim() || existing.nickname;
-      const { data: updated, error } = await admin.from("spiders").update({ species: top.species, nickname, ...stats }).eq("id", existing.id).select("*").single();
+      const { data: updated, error } = await service.from("spiders").update({ species: top.species, nickname, ...stats }).eq("id", existing.id).select("*").single();
       if (error) throw error;
       return json({ spider: updated, identificationLevel: verdict.level, confidence: verdict.confidence });
     }

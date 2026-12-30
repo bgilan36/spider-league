@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { GUESSES, NO_IDEA, type Guess } from "@/components/upload/guesses";
 
-export interface WaitProgress { clues: string[]; tieBreak: boolean }
+export interface WaitProgress { clues: string[]; tieBreak: boolean; secondOpinion: boolean }
+export const NO_PROGRESS: WaitProgress = { clues: [], tieBreak: false, secondOpinion: false };
+
+/** Most answers arrive sooner than this. A question that vanishes before it can be read is worse than none. */
+const GAME_AFTER_MS = 2500;
 
 /** One fact at a time, changing every few seconds. */
 export function WaitingFacts({ facts }: { facts: string[] }) {
@@ -15,9 +19,23 @@ export function WaitingFacts({ facts }: { facts: string[] }) {
   return <p key={i} className="animate-fade-in leading-relaxed" aria-live="off">{facts[i % facts.length]}</p>;
 }
 
-/** Something to do while the models look: guess first, then see what the first check noticed. */
+/** A short "taking a look", then something to do if the answer needs longer: guess first, then see what a check noticed. */
 export default function GuessWhileWaiting({ guess, onGuess, progress }: { guess: Guess | null; onGuess: (g: Guess) => void; progress: WaitProgress }) {
-  const status = progress.tieBreak ? "Our two checks disagree, so we're taking a third look." : progress.clues.length ? "First check done. One more to be sure." : "Checking your photo. Most take about 10 seconds.";
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSlow(true), GAME_AFTER_MS);
+    return () => window.clearTimeout(t);
+  }, []);
+  const status = progress.tieBreak ? "Our two checks disagree, so we're taking a third look." : progress.clues.length ? "First check done. One more to be sure."
+    : progress.secondOpinion ? "This one's tricky, so we're getting a second opinion. A few more seconds." : slow ? "Still looking. A few more seconds." : "Checking your photo. This usually takes a second or two.";
+  if (!slow) {
+    return (
+      <div>
+        <h1 className="font-display text-3xl font-extrabold leading-tight">Taking a look</h1>
+        <p role="status" className="mt-2 flex items-start gap-2 text-muted-foreground"><Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin" aria-hidden />{status}</p>
+      </div>
+    );
+  }
   return (
     <div>
       <h1 className="font-display text-3xl font-extrabold leading-tight">{!guess ? "What's your guess?" : guess.name ? `You say ${guess.name.toLowerCase()}` : "Let's find out"}</h1>
