@@ -253,6 +253,8 @@ function buildPayload(verdict: Verdict, readers: string[], seed: string, nicknam
 const NEEDS_ID = /unverified|unidentified|unknown|^[a-z]+idae (sp\.|family)/i;
 
 async function handle(authHeader: string | null, payload: any, tell: (p: Progress) => void): Promise<Response> {
+  /** Keeps our own copy of the answer, so saving the spider doesn't depend on what the browser sends back. */
+  let remember = async (_status: "identified" | "unclear" | "unavailable", _choices: unknown[] = []): Promise<string | undefined> => undefined;
   try {
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
     const url = Deno.env.get("SUPABASE_URL") ?? "";
@@ -298,6 +300,12 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
       seed = await sha256(new TextEncoder().encode(image));
     }
 
+    if (!existing) remember = async (status, choices = []) => {
+      const { data, error } = await service.from("spider_finds").insert({ user_id: userId, seed, status, choices }).select("id").single();
+      if (error) console.error("Answer not kept:", error.message);
+      return data?.id;
+    };
+
     const { data: cfg } = await supabase.from("species_id_config").select("min_confidence").eq("id", 1).maybeSingle();
     const speciesMin = Number.isFinite(cfg?.min_confidence) ? cfg!.min_confidence : SPECIES_MIN;
     const month = new Date(existing?.created_at ?? Date.now()).toLocaleString("en-US", { month: "long", timeZone: "America/Los_Angeles" });
@@ -323,7 +331,7 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
       return json({ error: "We couldn't see a spider in this photo. Try a clearer shot with the spider filling more of the frame.", isSpider: false, code: "NOT_A_SPIDER" }, 422);
     }
     if (verdict.outcome === "unclear") {
-      return json({ error: "There's a spider here, but the photo is too dark or blurry to tell what kind. A brighter, closer shot should do it.", code: "UNCLEAR" }, 422);
+      return json({ error: "There's a spider here, but the photo is too dark or blurry to tell what kind. A brighter, closer shot should do it.", code: "UNCLEAR", find_id: await remember("unclear") }, 422);
     }
     if (verdict.outcome !== "identified") throw new VisionError("failed", "No usable reading");
 
@@ -348,18 +356,26 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
     const used = new Set<string>();
     const { data: names } = await supabase.from("spiders").select("nickname").eq("owner_id", userId);
     for (const r of names ?? []) if (r?.nickname) used.add(String(r.nickname).toLowerCase());
-    return json(buildPayload(verdict, readers, seed, generateNickname(used)));
+    const answer = buildPayload(verdict, readers, seed, generateNickname(used));
+    const find_id = await remember("identified", answer.topCandidates.map((c) => ({ species: c.species, attributes: c.attributes })));
+    // Looks nobody saved have done their job after a couple of days.
+    inBackground((async () => {
+      const { error } = await service.from("spider_finds").delete().eq("user_id", userId).is("spider_id", null).lt("created_at", new Date(Date.now() - 48 * 3600_000).toISOString());
+      if (error) console.warn("Old looks not cleared:", error.message);
+    })());
+    return json({ ...answer, find_id });
   } catch (error) {
     if (error instanceof VisionError) {
       console.error("Identification unavailable:", error.code, error.message);
       const busy = error.code === "rate_limited";
       return json({
+        find_id: await remember("unavailable"),
         code: busy ? "BUSY" : "UNAVAILABLE",
         error: busy ? "Lots of spiders are being identified right now. Wait a moment, then try again." : "We couldn't identify this spider just now. Your photo is safe. Try again, or name the species yourself.",
       }, busy ? 429 : 503);
     }
     console.error("spider-identify error:", error);
-    return json({ error: "Something went wrong while identifying this spider. Try again." }, 500);
+    return json({ find_id: await remember("unavailable").catch(() => undefined), error: "Something went wrong while identifying this spider. Try again." }, 500);
   }
 }
 
