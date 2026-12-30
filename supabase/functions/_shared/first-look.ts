@@ -1,9 +1,9 @@
 /**
  * Decides what our own identifier's look at a photo is worth.
  *
- * It says how likely each species, genus and family is. On 100 photos with confirmed names (December 2026)
- * it was right 54 of 55 times when at least 70% sure of the species, and 73 of 75 when that sure of the genus.
- * So it answers alone when it's that sure, and asks for a second opinion when it isn't.
+ * It says how likely each species, genus and family is. On 119 photos with confirmed names (December 2026)
+ * it was right 62 of 63 times when at least 80% sure of the species, but only 5 of 7 between 70% and 80%.
+ * So it answers alone when it's sure enough, and asks for a second opinion when it isn't.
  */
 import type { Candidate, Rank, Reading, Verdict } from "./species-identification.ts";
 import { FAMILY_MIN } from "./species-identification.ts";
