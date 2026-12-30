@@ -8,6 +8,7 @@ import { HowItWorksModal } from '@/components/HowItWorksModal';
 import NotificationsDropdown from '@/components/NotificationsDropdown';
 import { UserProfileMenu } from '@/components/UserProfileMenu';
 import LeagueBrand from '@/components/brand/LeagueBrand';
+import { LOG_IN_BUTTON } from '@/components/nav/logInButton';
 import { cn } from '@/lib/utils';
 
 const GlobalHeader: React.FC = () => {
@@ -41,10 +42,7 @@ const GlobalHeader: React.FC = () => {
               <UserProfileMenu />
             </>
           ) : (
-            <>
-              <Button asChild variant="ghost" size="sm" className="max-sm:hidden"><Link to="/species">Field guide</Link></Button>
-              <Button asChild size="sm"><Link to="/">Join the league</Link></Button>
-            </>
+            <Button asChild variant="outline" className={LOG_IN_BUTTON}><Link to="/auth">Log in</Link></Button>
           )}
         </div>
       </div>

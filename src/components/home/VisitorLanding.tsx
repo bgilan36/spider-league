@@ -5,6 +5,7 @@ import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import NewCatches from "@/components/home/NewCatches";
 import SiteFooter from "@/components/SiteFooter";
 import LeagueBrand from "@/components/brand/LeagueBrand";
+import { LOG_IN_BUTTON } from "@/components/nav/logInButton";
 import { TOURNAMENT } from "@/lib/tournament";
 import spiderVisual from "@/assets/share-spider-arena-ice.jpg";
 
@@ -31,10 +32,7 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
             <LeagueBrand layout="symbol" width={48} decorative className="min-[360px]:hidden" />
             <LeagueBrand width={220} decorative className="hidden min-[360px]:block sm:w-[236px]" />
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
-            <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to="/species">Field guide</Link></Button>
-            <Button variant="ghost" onClick={onLogIn}>Log in</Button>
-          </nav>
+          <Button variant="outline" className={LOG_IN_BUTTON} onClick={onLogIn}>Log in</Button>
         </div>
       </header>
 

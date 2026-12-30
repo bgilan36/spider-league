@@ -127,3 +127,11 @@ test("every icon and image the page head and manifest name exists", () => {
   assert.ok(paths.length >= 8);
   for (const p of paths) assert.ok(existsSync(join("public", p)), p);
 });
+
+test("the full gold logo only appears with a verified, already watched result", () => {
+  const logo = readFileSync("src/components/brand/CupAward.tsx", "utf8").match(/export function CupLogo[\s\S]*?\n}/)[0];
+  assert.match(logo, /if \(!result\) return null;/);
+  const past = readFileSync("src/components/week/PastChampions.tsx", "utf8");
+  assert.match(past, /latest\.week\.id !== hideWinnerOf \? cupResult\(latest\.week, latest\.bracket\) : null/);
+  assert.match(past, /\{champion && <ReigningChampion/);
+});
