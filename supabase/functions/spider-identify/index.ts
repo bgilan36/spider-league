@@ -106,7 +106,7 @@ const BOTH_BY_MS = 13_000;
 const TIE_BREAK_MS = 10_000;
 /** Our own identifier usually answers in about a second. After this long it's probably still waking up, so the others start too. */
 const OURS_BY_MS = 3_000;
-const SECOND_OPINION_MS = 12_000;
+const SECOND_OPINION_MS = 15_000;
 
 /** Told to a waiting player as it happens. */
 type Progress = { stage: "clues"; clues: string[] } | { stage: "tie_break" } | { stage: "second_opinion" };
