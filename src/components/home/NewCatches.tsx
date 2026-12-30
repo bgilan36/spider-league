@@ -5,6 +5,7 @@ import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-ro
 import RarityBadge from "@/components/visual/RarityBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { STARTER_IMAGE_PATTERN } from "@/lib/tournament";
+import { catchDate } from "@/lib/dates";
 import { splitSpecies } from "@/lib/species.js";
 
 /** The latest spiders from the whole league. */
@@ -31,6 +32,7 @@ export default function NewCatches() {
             <img src={s.image_url} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
             <p className="mt-2.5 truncate text-sm font-semibold group-hover:underline">{s.nickname}</p>
             <p className="truncate text-sm text-muted-foreground">{splitSpecies(s.species).common}</p>
+            <p className="text-sm text-muted-foreground"><time dateTime={s.created_at}>{catchDate(s.created_at)}</time></p>
             <div className="mt-2 flex items-center justify-between gap-2"><RarityBadge rarity={s.rarity} /><span className="font-score text-lg font-bold">{s.power_score}</span></div>
           </Link>
         ))}

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Play } from "lucide-react";
+import { ChevronDown, Loader2, Play } from "lucide-react";
+import CaughtBy from "@/components/CaughtBy";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import ReigningChampion from "@/components/week/ReigningChampion";
-import SectionHeading from "@/components/ui/section-heading";
+import { Button } from "@/components/ui/button";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import { supabase } from "@/integrations/supabase/client";
 import { cupResult } from "@/lib/cupAward";
 import { withIdentified } from "@/lib/identified";
-import { splitSpecies } from "@/lib/species.js";
 import { weekLabel, type Bracket, type GameWeek } from "@/lib/tournament";
+import { cn } from "@/lib/utils";
 
 const db = supabase as any;
 const PAGE = 8;
@@ -18,13 +19,14 @@ const PAGE = 8;
 interface ChampRow { week: GameWeek; bracket: Bracket }
 
 /**
- * The reigning champion, then earlier Cups in one row that scrolls sideways. Older weeks load as you reach the end.
+ * One panel for the Cup's winners: the reigning champion, with earlier Cups folded in underneath. Older weeks load as you reach the end.
  * `hideWinnerOf` keeps a result the player hasn't watched yet under wraps.
  */
 export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string | null }) {
   const [rows, setRows] = useState<ChampRow[]>([]);
   const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
   const next = useRef(0);
   const busy = useRef(false);
 
@@ -61,60 +63,76 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
 
   useEffect(() => { if (next.current === 0) load(); }, [load]);
   const latest = rows[0];
-  const reigning = latest && latest.week.id !== hideWinnerOf ? cupResult(latest.week, latest.bracket) : null;
+  const unseen = !!latest && latest.week.id === hideWinnerOf;
+  const reigning = latest && !unseen ? cupResult(latest.week, latest.bracket) : null;
   const champion = reigning && latest.bracket.participants.find((p) => p.id === reigning.winnerParticipantId);
-  const earlier = champion ? rows.slice(1) : rows;
-  const row = useScrollRow({ count: earlier.length, onNearEnd: more && !loading ? load : undefined });
+  // The champion comes first and earlier Cups open underneath. With no champion to show, they're simply listed.
+  const led = unseen || !!champion;
+  const earlier = led ? rows.slice(1) : rows;
+  const showing = open || !led;
+  const row = useScrollRow({ count: showing ? earlier.length : 0, onNearEnd: more && !loading ? load : undefined });
 
   if (!rows.length) return null;
 
   return (
-    <div className="space-y-12 sm:space-y-16">
-    {champion && <ReigningChampion result={reigning} champion={champion} />}
-    {earlier.length > 0 && <section aria-labelledby="past-title">
-      <SectionHeading id="past-title" title="Past tournaments" action={<ScrollArrows edges={row.edges} move={row.move} label="tournaments" />} />
-      <ScrollRow row={row} label="Past tournaments">
-        {earlier.map(({ week, bracket }) => {
-          const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
-          if (!champ) return null;
-          const hidden = week.id === hideWinnerOf;
-          const result = hidden ? null : cupResult(week, bracket);
-          return (
-            <Link
-              key={week.id}
-              to={`/week/${week.id}`}
-              aria-label={hidden ? `${weekLabel(week)}: watch the results` : `${weekLabel(week)}: ${champ.name} won. Watch the tournament`}
-              className="group w-[62%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]"
-            >
-              <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-secondary">
-                {hidden ? (
-                  <div className="grid h-full place-items-center p-6 text-center">
-                    <div>
-                      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="ml-0.5 h-6 w-6" fill="currentColor" /></span>
-                      <p className="mt-4 font-semibold">Results are in</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Watch the Cup to see who won.</p>
-                    </div>
-                  </div>
-                ) : champ.image_url ? (
-                  <img src={champ.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" />
-                ) : (
-                  <div className="grid h-full place-items-center"><LeagueBrand layout="symbol" width={72} decorative /></div>
-                )}
-                {!hidden && <span className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-background/85 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Play className="ml-0.5 h-4 w-4" fill="currentColor" /></span>}
-              </div>
-              {hidden ? <p className="mt-3 text-sm text-muted-foreground">{weekLabel(week)}</p> : (
-                <>
-                  <p className="mt-3 flex items-center gap-2 text-base font-semibold"><span className="truncate">{champ.name}</span><CupCrown result={result} width={30} /></p>
-                  {result ? <CupTitle result={result} className="mt-0.5" /> : <p className="mt-0.5 text-sm text-muted-foreground">Winner, {weekLabel(week).replace(/^W/, "w")}</p>}
-                  <p className="truncate text-sm text-muted-foreground">{splitSpecies(champ.species).common}{champ.owner_name ? `, caught by ${champ.owner_name}` : ""}</p>
-                </>
-              )}
-            </Link>
-          );
-        })}
-        {loading && <div className="grid w-24 shrink-0 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading older tournaments" /></div>}
-      </ScrollRow>
-    </section>}
+    <section aria-label="Spider Cup champions" className="overflow-hidden rounded-2xl bg-card">
+      {champion && <ReigningChampion result={reigning} champion={champion} />}
+      {unseen && (
+        <div className="flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div><h2 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">There's a new champion</h2><p className="mt-1.5 text-muted-foreground">Watch the rounds play out to see who it is.</p></div>
+          <Button asChild size="lg"><Link to={`/week/${latest.week.id}`}><Play /> Watch the Cup</Link></Button>
+        </div>
+      )}
+
+      {earlier.length > 0 && (
+        <div className={cn(led && "border-t border-border")}>
+          <div className="relative">
+            {led ? (
+              <button type="button" aria-expanded={open} aria-controls="past-tournaments" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-8">
+                <span aria-hidden className="flex shrink-0 -space-x-3">
+                  {earlier.slice(0, 4).map(({ week, bracket }, i) => {
+                    const src = winnerOf(bracket)?.image_url;
+                    return src && <img key={week.id} src={src} alt="" loading="lazy" className={cn("h-10 w-10 rounded-full border-2 border-card object-cover", i > 1 && "max-[359px]:hidden")} />;
+                  })}
+                </span>
+                <span className="min-w-0 flex-1 font-semibold">Past tournaments</span>
+                <ChevronDown aria-hidden className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+              </button>
+            ) : <h2 className="px-6 pb-1 pt-6 text-lg font-semibold sm:px-8">Past tournaments</h2>}
+            {showing && <div className={cn("absolute right-8", led ? "right-16 top-1/2 -translate-y-1/2" : "bottom-0")}><ScrollArrows edges={row.edges} move={row.move} label="tournaments" /></div>}
+          </div>
+          {showing && (
+            <div id="past-tournaments" className="px-6 pb-6 pt-3 sm:px-8 sm:pb-8">
+              <ScrollRow row={row} label="Past tournaments">
+                {earlier.map(({ week, bracket }) => <PastCup key={week.id} week={week} bracket={bracket} />)}
+                {loading && <div className="grid w-24 shrink-0 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading older tournaments" /></div>}
+              </ScrollRow>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const winnerOf = (b: Bracket) => b.participants.find((p) => p.id === b.champion_participant_id);
+
+/** An earlier winner. The photo and name open that Cup, and the player's name opens their profile. */
+function PastCup({ week, bracket }: ChampRow) {
+  const champ = winnerOf(bracket);
+  if (!champ) return null;
+  const result = cupResult(week, bracket);
+  return (
+    <div className="w-[46%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]">
+      <Link to={`/week/${week.id}`} aria-label={`${weekLabel(week)}: ${champ.name} won. Watch the tournament`} className="group block rounded-xl">
+        <span className="relative block aspect-square overflow-hidden rounded-xl bg-secondary">
+          {champ.image_url ? <img src={champ.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" /> : <span className="grid h-full place-items-center"><LeagueBrand layout="symbol" width={64} decorative /></span>}
+          <span className="absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-full bg-background/85 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" /></span>
+        </span>
+        <span className="mt-2.5 flex items-center gap-2 text-sm font-semibold"><span className="truncate group-hover:underline">{champ.name}</span><CupCrown result={result} width={26} /></span>
+        {result ? <CupTitle result={result} short /> : <span className="block text-sm text-muted-foreground">{weekLabel(week)}</span>}
+      </Link>
+      <CaughtBy spider={champ} className="mt-0.5 text-sm text-muted-foreground" />
     </div>
   );
 }

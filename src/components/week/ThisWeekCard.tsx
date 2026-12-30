@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Check, Loader2, Play, Plus } from "lucide-react";
@@ -17,6 +17,39 @@ import { isRecentTournament } from "@/lib/homeTournament.js";
 import stage from "@/assets/share-spider-arena-ice.jpg";
 
 const LOCKS = "Sunday at 5 pm Pacific";
+const FRAME = "overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]";
+const PHOTO = "relative aspect-[16/11] bg-secondary md:aspect-auto md:min-h-[27rem]";
+
+/** The player's leading spider from last time, so its photo is already up while the rest loads. Dropped when the week ends. */
+const leadKey = (userId: string) => `this-week-lead:${userId}`;
+function lastLead(userId?: string): string | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(leadKey(userId!)) ?? "null");
+    return saved && Date.parse(saved.until) > Date.now() ? saved.url : null;
+  } catch { return null; }
+}
+
+/** Fades in once it has loaded, and is simply there if the browser already has it. */
+function LeadPhoto({ src, alt = "", className }: { src: string; alt?: string; className?: string }) {
+  const img = useRef<HTMLImageElement>(null);
+  const [shown, setShown] = useState<string | null>(null);
+  useLayoutEffect(() => { if (img.current?.complete) setShown(src); }, [src]);
+  return <img ref={img} src={src} alt={alt} fetchPriority="high" onLoad={() => setShown(src)} className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none", shown !== src && "opacity-0", className)} />;
+}
+
+/** Holds the card's shape until the player's own week is known. No stock spider here: it would only be swapped out. */
+function Loading({ photo }: { photo: string | null }) {
+  return (
+    <section role="status" aria-label="Loading this week" className={FRAME}>
+      <div className={PHOTO}>{photo && <LeadPhoto src={photo} />}</div>
+      <div className="flex flex-col gap-6 p-5 sm:p-7 lg:p-9" aria-hidden>
+        <div className="space-y-3">{["h-4 w-40", "h-9 w-72 max-w-full", "h-4 w-full max-w-md"].map((c) => <div key={c} className={cn("animate-pulse rounded bg-secondary", c)} />)}</div>
+        <div className="h-14 w-60 animate-pulse rounded bg-secondary" />
+        <div className="grid grid-cols-3 gap-3 md:grid-cols-[repeat(3,minmax(0,8rem))]">{[0, 1, 2].map((i) => <div key={i} className="aspect-square animate-pulse rounded-lg bg-secondary" />)}</div>
+      </div>
+    </section>
+  );
+}
 
 function Countdown({ locksAt }: { locksAt: string }) {
   const c = useCountdown(locksAt);
@@ -78,14 +111,12 @@ function PickTile({ s, selected, onClick }: { s: MySpider; selected: boolean; on
 
 /** Top of Home: am I in this week's Cup, with which spiders, and how long is left. */
 export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek> }) {
-  const { isDemo } = useAuth();
+  const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const [swapOpen, setSwapOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const max = TOURNAMENT.MAX_ENTRIES_PER_USER;
-
-  if (tw.loading && !tw.week) return <div className="h-[28rem] animate-pulse rounded-2xl bg-card" role="status" aria-label="Loading this week" />;
 
   const lockPassed = tw.week ? new Date(tw.week.locks_at).getTime() <= Date.now() : false;
   const locked = (!tw.week && !!tw.lockedWeek) || lockPassed;
@@ -93,6 +124,16 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
   const entries = locked && tw.lockedEntries.length ? tw.lockedEntries : (tw.entryIds.map((id) => tw.fresh.find((s) => s.id === id)).filter(Boolean) as MySpider[]);
   const lead = entries[0];
   const open = max - entries.length;
+  const leadUrl = lead?.image_url, until = week?.locks_at;
+  useEffect(() => {
+    if (!tw.ready || !user) return;
+    try {
+      if (leadUrl && until) localStorage.setItem(leadKey(user.id), JSON.stringify({ url: leadUrl, until }));
+      else localStorage.removeItem(leadKey(user.id));
+    } catch { /* Only a head start; the photo still loads without it. */ }
+  }, [tw.ready, user, leadUrl, until]);
+
+  if (!tw.ready) return <Loading photo={lastLead(user?.id)} />;
 
   const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
   const body = locked
@@ -131,9 +172,9 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
         </Link>
       )}
 
-      <section aria-labelledby="cup-title" className="overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="relative aspect-[16/11] bg-secondary md:aspect-auto md:min-h-[27rem]">
-          <img src={lead?.image_url ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className={cn("absolute inset-0 h-full w-full object-cover", !lead && "object-[88%_50%]")} fetchPriority="high" />
+      <section aria-labelledby="cup-title" className={FRAME}>
+        <div className={PHOTO}>
+          <LeadPhoto src={leadUrl ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className={lead ? undefined : "object-[88%_50%]"} />
         </div>
         <div className="flex flex-col gap-6 p-5 sm:p-7 lg:p-9">
           <div>

@@ -24,7 +24,7 @@ export default function CatchReveal({ spider, newKind, inCup, onClose }: Catch &
         <img src={spider.image_url} alt="" className="max-h-[52dvh] w-full object-cover sm:aspect-square" />
         <div className="space-y-4 p-6">
           <div>
-            <DialogDescription>{first ? "Your first find" : newKind ? "New in your Dex" : "Added to your spiders"}</DialogDescription>
+            <DialogDescription>{first ? "Your first find" : newKind ? "New in your field guide" : "Added to your spiders"}</DialogDescription>
             <div className="mt-1 flex items-baseline justify-between gap-4">
               <DialogTitle className="font-display min-w-0 break-words text-2xl font-extrabold leading-tight">{spider.nickname}</DialogTitle>
               <p className="shrink-0 text-sm text-muted-foreground"><span className="font-score text-2xl font-bold text-foreground">{spider.power_score}</span> Power</p>

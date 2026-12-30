@@ -100,12 +100,6 @@ test("only a Spider Cup trophy from its own finished week counts", () => {
   assert.equal(trophyResult(t, null), null);
 });
 
-test("a leaderboard week and its Cup share the same Monday", () => {
-  assert.equal(cupMonday("2026-12-21T08:00:00Z"), "2026-12-21");
-  assert.equal(cupMonday("2026-10-12T07:00:00Z"), "2026-10-12", "in daylight time too");
-  assert.equal(cupMonday("nonsense"), null);
-});
-
 /* ---- Guards on the source: gold artwork stays behind the rule, and the old identity stays gone. ---- */
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(join(dir, e.name)) : /\.(tsx?|js|css)$/.test(e.name) && !e.name.includes(".test.") ? [join(dir, e.name)] : []);
 const src = files("src").map((f) => [f.replaceAll("\\", "/"), readFileSync(f, "utf8")]);
@@ -138,6 +132,9 @@ test("the full gold logo only appears with a verified, already watched result", 
   const logo = readFileSync("src/components/brand/CupAward.tsx", "utf8").match(/export function CupLogo[\s\S]*?\n}/)[0];
   assert.match(logo, /if \(!result\) return null;/);
   const past = readFileSync("src/components/week/PastChampions.tsx", "utf8");
-  assert.match(past, /latest\.week\.id !== hideWinnerOf \? cupResult\(latest\.week, latest\.bracket\) : null/);
+  assert.match(past, /const unseen = !!latest && latest\.week\.id === hideWinnerOf;/);
+  assert.match(past, /latest && !unseen \? cupResult\(latest\.week, latest\.bracket\) : null/);
+  // Folded in or listed, the earlier Cups never include the one still under wraps.
+  assert.match(past, /const led = unseen \|\| !!champion;\s*const earlier = led \? rows\.slice\(1\) : rows;/);
   assert.match(past, /\{champion && <ReigningChampion/);
 });

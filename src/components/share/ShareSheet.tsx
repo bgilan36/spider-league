@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const TITLE: Record<ShareMoment["kind"], string> = {
   catch: "Share your catch", spider: "Share this spider", spar: "Share the win", lineup: "Share your lineup", match: "Share this match",
-  champion: "Share the champion", dex: "Share your Dex", rank: "Share your rank", invite: "Invite a friend",
+  champion: "Share the champion", dex: "Share your finds", rank: "Share your rank", invite: "Invite a friend",
 };
 
 /** One place to share from: the picture, a message you can edit, and the ways to send it. */
