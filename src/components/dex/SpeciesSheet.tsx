@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catchDate } from "@/lib/dates";
 import { biteOf, type GuideEntry } from "@/lib/spiderDex/guide";
+import { speciesPhoto } from "@/lib/spiderDex/photo";
 
 const BITE = { harmless: "Harmless to people", mild: "Can bite, usually mild", dangerous: "Dangerous" };
 
@@ -13,11 +14,11 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [entry?.slug]);
   if (!entry) return null;
-  const { species: s, catches } = entry, bite = s && biteOf(s.danger);
+  const { species: s, catches } = entry, bite = s && biteOf(s.danger), photo = speciesPhoto(s?.image_url, 960);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] max-w-xl gap-0 overflow-y-auto p-0 sm:p-0">
-        {s?.image_url && !failed && <img src={s.image_url} alt={`A ${s.common_name}`} onError={() => setFailed(true)} className="aspect-[16/10] w-full object-cover" />}
+        {s && photo && !failed && <img src={photo} alt={`A ${s.common_name}`} onError={() => setFailed(true)} className="aspect-[16/10] w-full object-cover" />}
         <div className="space-y-6 p-5 sm:p-7">
           <div className="pr-8">
             <DialogTitle className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{entry.name}</DialogTitle>
@@ -55,7 +56,7 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
           </section>
           {s && (s.image_credit || s.wikipedia_url) && (
             <p className="text-xs text-muted-foreground">
-              {s.image_credit && s.image_url && <>Photo: {s.image_credit}. </>}
+              {s.image_credit && photo && !failed && <>Photo: {s.image_credit}. </>}
               {s.wikipedia_url && <a href={s.wikipedia_url} target="_blank" rel="noreferrer" className="underline hover:text-foreground">Read more on Wikipedia</a>}
             </p>
           )}
