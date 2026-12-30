@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Check, ShieldAlert } from "lucide-react";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import { biteOf, type GuideEntry } from "@/lib/spiderDex/guide";
+import { speciesPhoto } from "@/lib/spiderDex/photo";
 import { cn } from "@/lib/utils";
 
 /** One species: your best photo once you've caught it, a reference photo until then. */
 export default function GuideCard({ entry, collecting, onOpen }: { entry: GuideEntry; collecting: boolean; onOpen: () => void }) {
   const { species, catches } = entry, best = catches[0];
   const [failed, setFailed] = useState(false);
-  const src = best?.image_url ?? species?.image_url;
+  const src = best?.image_url ?? speciesPhoto(species?.image_url, 500);
   const missing = collecting && !best;
   return (
     <button type="button" onClick={onOpen} className="group block min-w-0 self-start rounded-xl text-left">
