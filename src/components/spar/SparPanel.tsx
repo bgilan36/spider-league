@@ -82,7 +82,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     <SectionHeading
       id="spar-title"
       title="Sparring"
-      hint={data && data.left === 0 ? undefined : "Pick your attacks, time your rolls, and take its HP to zero. A win makes your spider stronger."}
+      hint={data && data.left === 0 ? undefined : "A win makes your spider stronger."}
       action={data && spiders.length > 0 && (data.left > 0 || data.live) ? (
         <span className="text-right text-sm text-muted-foreground"><span className="font-score block text-2xl font-bold leading-none text-foreground">{data.left}/{data.perDay}</span>left today</span>
       ) : undefined}
@@ -159,16 +159,15 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
                 <span className="font-score text-2xl font-bold">{mine.power_score}</span>
               </div>
               <SpeciesName species={mine.species} scientific={false} className="block truncate text-sm" />
-              <p className="mt-2 text-sm">
-                {mine.gained > 0 ? <><span className="font-semibold text-success">+{mine.gained}</span> earned this week{mine.room === 0 ? ", the most it can" : ""}</> : `Can earn up to ${mine.room} this week`}
-              </p>
+              {mine.gained > 0 ? <p className="mt-2 text-sm"><span className="font-semibold text-success">+{mine.gained}</span> earned this week{mine.room === 0 ? ", the most it can" : ""}</p>
+                : inCup && <p className="mt-2 text-sm leading-snug">Sparring can improve spider attributes ahead of the next Spider Cup</p>}
             </div>
           </div>
           <div className="mt-4 hidden space-y-2 lg:block">
             {BARS.map(([stat, field]) => <StatBar key={stat} stat={stat} value={mine[field] as number} />)}
           </div>
           <div className="lg:hidden">{picker}</div>
-          <p className="mt-3 text-sm text-muted-foreground">{inCup ? "What it earns counts in Sunday's Cup." : "Too old for this week's Cup, but it keeps what it earns."}</p>
+          {!inCup && <p className="mt-3 text-sm text-muted-foreground">Too old for this week's Cup, but it keeps what it earns.</p>}
         </div>
 
         <div className="mt-6 min-w-0 lg:mt-0 lg:flex lg:flex-col">
