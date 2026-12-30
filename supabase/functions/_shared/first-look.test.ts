@@ -58,6 +58,16 @@ Deno.test("photos from abroad, or that look like it, use the worldwide list", ()
   assertEquals([settled.scientificName, settled.agreement], ["Hyllus diardi", "both"]);
 });
 
+Deno.test("without a place, a species needs both lists behind it", () => {
+  const us = view([["Argiope radon", "Araneidae", 0.86]], ["Argiope", 0.99], ["Araneidae", 0.99]);
+  const abroad = look(us, { world: view([["Argiope protensa", "Araneidae", 0.97]], ["Argiope", 0.99], ["Araneidae", 1]) });
+  assertEquals(firstAnswer(abroad, "unknown", 80).verdict.scientificName, "Argiope protensa");
+  assertEquals(firstAnswer(abroad, "us", 80).verdict.scientificName, "Argiope radon");
+  const either = look(us, { world: view([["Argiope modesta", "Araneidae", 0.3]], ["Argiope", 0.97], ["Araneidae", 1]) });
+  assertEquals([firstAnswer(either, "unknown", 80).sure, firstAnswer(either, "unknown", 80).verdict.scientificName], [true, "Argiope sp."]);
+  assertEquals(firstAnswer(either, "unknown", 80).verdict.candidates.map((c) => c.scientificName), ["Argiope sp.", "Argiope radon"]);
+});
+
 Deno.test("a second opinion that agrees takes it further", () => {
   const same = withSecondOpinion(murky, "us", 70, read({ candidates: [cand("Neoscona crucifera", "Araneidae", 80)] }));
   assertEquals([same.level, same.scientificName, same.agreement, same.candidates[0].evidence], ["species", "Neoscona crucifera", "both", "marks"]);
@@ -73,16 +83,19 @@ Deno.test("a second opinion that clashes never gets past the family", () => {
   assertEquals(withSecondOpinion(murky, "us", 70, read({ candidates: [cand("Hogna radiata", "Lycosidae", 45)] })).scientificName, "Araneidae sp.");
 });
 
-Deno.test("no spider: needs the second look, unless ours is sure of the kind", () => {
+Deno.test("no spider: turned away at once when it's plain, otherwise only after a second look", () => {
+  const harvestman = firstAnswer({ ...murky, spider: 0.002 }, "us", 70);
+  assertEquals([harvestman.sure, harvestman.why, harvestman.verdict.outcome], [true, "not_a_spider", "not_spider"]);
   const no = read({ isSpider: false });
-  assertEquals(withSecondOpinion({ ...murky, spider: 0.1 }, "us", 70, no).outcome, "not_spider");
+  assertEquals(firstAnswer({ ...murky, spider: 0.2 }, "us", 70).why, "maybe_not_a_spider");
+  assertEquals(withSecondOpinion({ ...murky, spider: 0.2 }, "us", 70, no).outcome, "not_spider");
   assertEquals(withSecondOpinion(joro, "us", 70, no).outcome, "identified");
   assertEquals(withSecondOpinion({ ...joro, spider: 0.3 }, "us", 70, read({ candidates: [cand("Trichonephila clavata", "Nephilidae", 90)] })).scientificName, "Trichonephila clavata");
 });
 
 Deno.test("nobody else available: our best guess, or an honest 'can't tell'", () => {
   assertEquals(withSecondOpinion(murky, "us", 70, null).scientificName, "Araneidae sp.");
-  assertEquals(withSecondOpinion({ ...murky, spider: 0.1 }, "us", 70, null).outcome, "not_spider");
+  assertEquals(withSecondOpinion({ ...murky, spider: 0.2 }, "us", 70, null).outcome, "not_spider");
   const blur = look(view([["Hogna lenta", "Lycosidae", 0.1]], ["Hogna", 0.1], ["Lycosidae", 0.2]));
   assertEquals(withSecondOpinion(blur, "us", 70, null).outcome, "unclear");
 });

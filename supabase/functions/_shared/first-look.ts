@@ -1,9 +1,9 @@
 /**
  * Decides what our own identifier's look at a photo is worth.
  *
- * It says how likely each species, genus and family is. On 119 photos with confirmed names (December 2026)
- * it was right 62 of 63 times when at least 80% sure of the species, but only 5 of 7 between 70% and 80%.
- * So it answers alone when it's sure enough, and asks for a second opinion when it isn't.
+ * It says how likely each species, genus and family is. On 174 US photos with confirmed names (December 2026)
+ * these rules named a species 88 times and were right every time, and stopped at the genus 51 times and were right 47.
+ * About 1 photo in 8 needed a second opinion. Spiders from abroad with no place given are harder: 5 of 7 species right.
  */
 import type { Candidate, Rank, Reading, Verdict } from "./species-identification.ts";
 import { FAMILY_MIN } from "./species-identification.ts";
@@ -14,8 +14,11 @@ export type Place = "us" | "elsewhere" | "unknown";
 
 const GENUS_SURE = 0.7;
 const FAMILY_SURE = 0.8;
-/** Below this the photo may not show a spider at all. */
+const WORLD_SURE = 0.8;
+/** How much a photo has to look like some spider rather than any other living thing before we stop asking whether it is one. */
 const SPIDER_SURE = 0.5;
+/** Harvestmen, sun spiders, insects and other animals all scored under 0.003 in testing. The lowest real spider scored 0.045. */
+const NO_SPIDER = 0.01;
 /** Spiders whose bite can be serious. We want to be surer before naming one, and never brush one aside. */
 const SERIOUS = new Set(["Latrodectus", "Loxosceles", "Sicarius", "Hexophthalma", "Phoneutria", "Atrax", "Hadronyche", "Missulena"]);
 const SERIOUS_SURE = 0.85;
@@ -25,12 +28,17 @@ const percent = (p: number) => Math.max(0, Math.min(97, Math.round(p * 100)));
 
 /**
  * Which list of spiders to go by. Most photos carry no place and most players are in the US, so that list comes first.
- * `torn` means the two lists point at different spiders and nothing says which applies.
+ * But without a place the worldwide list has to back it up, or a spider from abroad gets the name of its American cousin:
+ * `torn` means the two lists point at different genera and nothing says which applies, `cousins` that they only differ on the species.
  */
-export function viewFor(look: Look, place: Place): { view: View; torn: boolean } {
-  if (place === "elsewhere") return { view: look.world, torn: false };
-  if (place === "us" || look.us.genus.name === look.world.genus.name) return { view: look.us, torn: false };
-  return look.world.genus.p >= GENUS_SURE ? { view: look.world, torn: false } : { view: look.us, torn: true };
+export function viewFor(look: Look, place: Place): { view: View; torn: boolean; cousins: boolean } {
+  const plain = { torn: false, cousins: false };
+  if (place === "elsewhere") return { view: look.world, ...plain };
+  if (place === "us") return { view: look.us, ...plain };
+  const [here, anywhere] = [look.us.species[0], look.world.species[0]];
+  if (look.us.genus.name !== look.world.genus.name) return look.world.genus.p >= GENUS_SURE ? { view: look.world, ...plain } : { view: look.us, torn: true, cousins: false };
+  if (stem(here.name) === stem(anywhere.name)) return { view: look.us, ...plain };
+  return anywhere.p >= WORLD_SURE ? { view: look.world, ...plain } : { view: look.us, torn: false, cousins: true };
 }
 
 function candidate(rank: Rank, name: string, given: string, p: number, common = ""): Candidate {
@@ -54,15 +62,16 @@ const nothing = (outcome: "not_spider" | "unclear", reading?: Reading | null): V
   observedFeatures: reading?.observedFeatures ?? "", imageQuality: reading?.imageQuality ?? "limited",
 });
 
-export interface FirstAnswer { sure: boolean; why: "sure" | "maybe_not_a_spider" | "maybe_serious" | "unsure"; verdict: Verdict }
+export interface FirstAnswer { sure: boolean; why: "sure" | "not_a_spider" | "maybe_not_a_spider" | "maybe_serious" | "unsure"; verdict: Verdict }
 
 /** Our identifier's own best answer, and whether it's good enough to give without asking anyone else. */
 export function firstAnswer(look: Look, place: Place, speciesMin: number): FirstAnswer {
-  const { view, torn } = viewFor(look, place);
+  if (look.spider < NO_SPIDER) return { sure: true, why: "not_a_spider", verdict: nothing("not_spider") };
+  const { view, torn, cousins } = viewFor(look, place);
   const [best] = view.species;
   const need = (genus: string, usual: number) => (SERIOUS.has(genus) ? Math.max(usual, SERIOUS_SURE) : usual);
   const genusFamily = view.species.find((s) => genusOf(s.name) === view.genus.name)?.family ?? view.family.name;
-  const rank: Rank | null = !torn && best.p >= need(genusOf(best.name), speciesMin / 100) ? "species"
+  const rank: Rank | null = !torn && !cousins && best.p >= need(genusOf(best.name), speciesMin / 100) ? "species"
     : !torn && view.genus.p >= need(view.genus.name, GENUS_SURE) ? "genus"
     : view.family.p >= FAMILY_SURE ? "family" : null;
   const top = rank === "species" ? candidate("species", best.name, best.family, best.p, best.common)
@@ -79,8 +88,8 @@ export function firstAnswer(look: Look, place: Place, speciesMin: number): First
 /** Our answer once a second opinion is in. Null means nobody could give one. */
 export function withSecondOpinion(look: Look, place: Place, speciesMin: number, reading: Reading | null): Verdict {
   const own = firstAnswer(look, place, speciesMin);
-  const { view, torn } = viewFor(look, place);
-  const lists = torn ? [look.us, look.world] : [view];
+  const { view, torn, cousins } = viewFor(look, place);
+  const lists = torn || cousins ? [look.us, look.world] : [view];
   if (reading && !reading.isSpider) {
     // One "no" doesn't outweigh a look that is sure it's a spider and sure what kind.
     return look.spider >= 0.9 && view.family.p >= FAMILY_SURE ? own.verdict : nothing("not_spider", reading);

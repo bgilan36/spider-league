@@ -5,7 +5,8 @@ A small server that names the spider in a photo. It runs [BioCLIP 2](https://hug
 It runs on Google Cloud Run, sleeps when nobody is uploading, and never runs more than one copy. `supabase/functions/spider-identify` asks it first and keeps every look in `species_model_comparisons`.
 
 - When it's at least 80% sure of the species (an admin setting), 70% of the genus or 80% of the family, its answer goes straight to the player (`_shared/first-look.ts`).
-- When it isn't, or the photo may not show a spider, or it could be a dangerous one, one Gemini model gives a second opinion.
+- When the photo plainly isn't of a spider, it says so itself.
+- When it isn't sure, or it could be a dangerous spider, one Gemini model gives a second opinion.
 - When it hasn't answered within 3 seconds, or it's down, the two Gemini models take over.
 - Opening the upload page wakes it, so it's usually ready by the time a photo is chosen.
 
