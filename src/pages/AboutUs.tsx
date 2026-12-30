@@ -131,7 +131,7 @@ const AboutUs = () => {
                   Upload Your First Spider
                 </Button>
               </Link>
-              <Link to="/leaderboard">
+              <Link to="/">
                 <Button variant="outline" size="lg">
                   View Leaderboard
                 </Button>

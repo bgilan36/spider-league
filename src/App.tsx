@@ -10,12 +10,10 @@ import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import SpiderUpload from "./pages/SpiderUpload";
 import SpiderCollection from "./pages/SpiderCollection";
-import Leaderboard from "./pages/Leaderboard";
 import AboutUs from "./pages/AboutUs";
 import UserCollection from "./pages/UserCollection";
 import AdminDashboard from "./pages/AdminDashboard";
-import SpiderDex from "./pages/SpiderDex";
-import SpeciesGuide from "./pages/SpeciesGuide";
+import FieldGuide from "./pages/FieldGuide";
 import WeekResults from "./pages/WeekResults";
 import PublicCup from "./pages/PublicCup";
 import SpiderProfile from "./pages/SpiderProfile";
@@ -53,9 +51,9 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/upload" element={<SpiderUpload />} />
                 <Route path="/collection" element={<SpiderCollection />} />
-                <Route path="/leaderboard" element={<Leaderboard />} />
-                <Route path="/dex" element={<SpiderDex />} />
-                <Route path="/species" element={<SpeciesGuide />} />
+                <Route path="/leaderboard" element={<Navigate to="/" replace />} />
+                <Route path="/dex" element={<Navigate to="/species" replace />} />
+                <Route path="/species" element={<FieldGuide />} />
                 <Route path="/battle-history" element={<Navigate to="/" replace />} />
                 <Route path="/battle/:battleId" element={<Navigate to="/" replace />} />
                 <Route path="/roadmap" element={<Navigate to="/" replace />} />

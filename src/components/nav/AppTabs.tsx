@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Home, Camera, BookOpen, Trophy, Bug, type LucideIcon } from "lucide-react";
+import { Home, Camera, BookOpen, Bug, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = {
@@ -26,16 +26,10 @@ const TABS: Tab[] = [
     match: (p) => p.startsWith("/collection") || p.startsWith("/spiders/"),
   },
   {
-    to: "/leaderboard",
-    label: "Leaderboard",
-    icon: Trophy,
-    match: (p) => p.startsWith("/leaderboard"),
-  },
-  {
-    to: "/dex",
-    label: "Dex",
+    to: "/species",
+    label: "Field guide",
     icon: BookOpen,
-    match: (p) => p.startsWith("/dex") || p.startsWith("/species"),
+    match: (p) => p.startsWith("/species"),
   },
 ];
 
@@ -72,13 +66,13 @@ export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) =>
   );
 };
 
-/** Phone tab bar: docked to the bottom edge, with uploading in the middle. */
+/** Phone tab bar: docked to the bottom edge, with uploading at the end, as in the desktop header. */
 export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
   if (useShouldHide(pathname)) return null;
   return (
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-      <div className="mx-auto grid h-16 max-w-md grid-cols-5">
-        {[TABS[0], TABS[2], TABS[1], TABS[3], TABS[4]].map((tab) => {
+      <div className="mx-auto grid h-16 max-w-md grid-cols-4">
+        {[...TABS.filter((t) => t.to !== "/upload"), ...TABS.filter((t) => t.to === "/upload")].map((tab) => {
           const active = tab.match ? tab.match(pathname) : pathname === tab.to;
           const Icon = tab.icon;
           if (tab.to === "/upload") {
@@ -96,7 +90,7 @@ export const MobileTabBar: React.FC<{ pathname: string }> = ({ pathname }) => {
               className={cn("flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-primary" : "text-muted-foreground")}
             >
               <Icon className="h-5 w-5" aria-hidden />
-              <span className="w-full truncate text-center">{tab.to === "/leaderboard" ? "Ranks" : tab.to === "/collection" ? "Spiders" : tab.label}</span>
+              <span className="w-full truncate text-center">{tab.label}</span>
             </NavLink>
           );
         })}

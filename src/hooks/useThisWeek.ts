@@ -25,6 +25,8 @@ const db = supabase as any;
 export function useThisWeek() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  // False until everything has arrived once, so the page never draws with half of it.
+  const [ready, setReady] = useState(false);
   const [week, setWeek] = useState<GameWeek | null>(null);
   const [lockedWeek, setLockedWeek] = useState<GameWeek | null>(null);
   const [fresh, setFresh] = useState<MySpider[]>([]);
@@ -41,22 +43,23 @@ export function useThisWeek() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data: weeks } = await db.from("game_weeks").select("*").eq("is_test", false).order("starts_at", { ascending: false }).limit(4);
+    const [{ data: weeks }, spRes] = await Promise.all([
+      db.from("game_weeks").select("*").eq("is_test", false).order("starts_at", { ascending: false }).limit(4),
+      user ? db.from("spiders").select("id, nickname, species, image_url, power_score, rarity, created_at").eq("owner_id", user.id).order("power_score", { ascending: false }) : Promise.resolve({ data: [] }),
+    ]);
     const all = (weeks ?? []) as GameWeek[];
     const open = all.find((w) => w.status === "open") ?? null;
     const locked = all.find((w) => w.status === "locked" || w.status === "simulated") ?? null;
     const published = all.find((w) => w.status === "published") ?? null;
-    setWeek(open);
-    setLockedWeek(locked);
-    setLastPublished(published);
-    if (!user) { setLoading(false); return; }
+    const showWeeks = () => { setWeek(open); setLockedWeek(locked); setLastPublished(published); };
+    if (!user) { showWeeks(); setLoading(false); setReady(true); return; }
 
     const activeWeek = open ?? locked;
-    const [spRes, entRes, viewRes] = await Promise.all([
-      db.from("spiders").select("id, nickname, species, image_url, power_score, rarity, created_at").eq("owner_id", user.id).order("power_score", { ascending: false }),
+    const [entRes, viewRes] = await Promise.all([
       activeWeek ? db.from("weekly_entries").select("spider_id, is_veteran").eq("week_id", activeWeek.id).eq("user_id", user.id) : Promise.resolve({ data: [] }),
       published ? db.from("result_views").select("reached_champion").eq("week_id", published.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
+    showWeeks();
     const mine = (spRes.data ?? []) as MySpider[];
     const realSpiders = mine.filter((s) => !isStarterSpider(s));
     setTotalSpiders(realSpiders.length);
@@ -74,6 +77,7 @@ export function useThisWeek() {
       setLockedEntries([]);
     }
     setVeteranId(ents.find((e) => e.is_veteran)?.spider_id ?? null);
+    setReady(true);
     const isUnwatched = published && !viewRes.data?.reached_champion;
     setUnwatched(isUnwatched ? published : null);
     if (isUnwatched) {
@@ -87,7 +91,7 @@ export function useThisWeek() {
 
   useEffect(() => { load(); }, [load]);
 
-  return { loading, week, lockedWeek, fresh, veterans, totalSpiders, entryIds, lockedEntries, veteranId, explicit, pods, unwatched, unwatchedBracket, lastPublished, reload: load };
+  return { loading, ready, week, lockedWeek, fresh, veterans, totalSpiders, entryIds, lockedEntries, veteranId, explicit, pods, unwatched, unwatchedBracket, lastPublished, reload: load };
 }
 
 export function useCountdown(target: string | null | undefined) {

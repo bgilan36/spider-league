@@ -140,12 +140,12 @@ export function wordsFor(m: ShareMoment, me?: string | null, now: Date = new Dat
       const all = m.found >= m.total;
       const latest = m.latest ? kindOf(m.latest) : null;
       const text = `${all ? `I've found all ${m.total} of the common spiders of North America.` : `I've found ${m.found} of the ${m.total} common spiders of North America.`}${!all && latest?.known ? ` The latest is ${article(latest.name)}.` : ""}`;
-      return { title: `${m.found} of ${m.total} spiders found`, text, url: home(me), file: "my-spider-dex" };
+      return { title: `${m.found} of ${m.total} spiders found`, text, url: home(me), file: "my-spider-finds" };
     }
     case "rank": {
       const board = m.period ? `${m.period} Spider League leaderboard` : "the Spider League leaderboard";
       const text = `I'm ${m.rank === 1 ? "first" : `number ${m.rank}`} on ${board} with ${m.spiders === 1 ? "one spider" : `${m.spiders} spiders`}.${m.top ? ` ${m.top.nickname} is my strongest, at ${m.top.power_score} Power.` : ""}`;
-      return { title: `Number ${m.rank} on Spider League`, text, url: home(me, "/leaderboard"), file: "my-spider-league-rank" };
+      return { title: `Number ${m.rank} on Spider League`, text, url: home(me), file: "my-spider-league-rank" };
     }
     case "invite":
       return { title: "Come find spiders with me", text: `I'm finding real spiders on Spider League. Photograph one this week and it's in Sunday's Cup${m.spiders.length ? " with mine" : ""}.`, url: home(me), file: "join-me-on-spider-league" };

@@ -25,7 +25,7 @@ const spiders = (n: number) => `${n} spider${n === 1 ? "" : "s"}`;
 const LIST = "scroll-row min-h-0 !gap-2 px-3 pb-3 lg:block lg:flex-1 lg:snap-none lg:space-y-1 lg:overflow-y-auto lg:overflow-x-hidden";
 const ITEM = "w-[18.5rem] shrink-0 snap-start lg:w-auto";
 
-/** Where spiders are turning up: a heat map, the busiest places, and the spiders in each. */
+/** Spider Spottings Map: a heat map, the busiest places, and the spiders in each. */
 export default function SightingsMap() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -92,7 +92,7 @@ export default function SightingsMap() {
     <section ref={root} aria-labelledby="map-title">
       <SectionHeading
         id="map-title"
-        title="Where spiders are turning up"
+        title="Spider Spottings Map"
         hint={loading ? "Loading sightings…" : isError ? "Sightings didn't load." : shown.length === 0 ? "Add a location to your next catch to put it here." : `${spiders(shown.length)} in ${places.length} place${places.length === 1 ? "" : "s"}.${noMap ? "" : " Tap a spot to see who's there."}`}
         className="flex-col items-stretch sm:flex-row sm:items-end"
         action={<Segmented label="Period" value={range} onChange={(r) => change(() => setRange(r))} options={RANGES} className="w-full sm:w-auto" />}

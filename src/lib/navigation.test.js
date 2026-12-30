@@ -26,3 +26,22 @@ test("navigation avatar is fetched before the profile dialog opens", () => {
   assert.match(profileMenu, /= useMyProfile\(\);\s*const \[open/);
   assert.match(profileMenu, /<DialogTrigger asChild>\s*<Button[^>]*><PlayerAvatar id=\{user\.id\} url=\{data\?\.profile\.avatar_url\}/);
 });
+
+test("every place that shows a player's picture falls back to their own spider", () => {
+  const shown = ["../components/UserProfileMenu.tsx", "../components/GlobalChat.tsx", "../components/ProfileWall.tsx", "../components/UserSnapshotModal.tsx", "../components/home/LeaderboardPreview.tsx", "../components/profile/ActivityTab.tsx", "../components/profile/ProfileTab.tsx", "../pages/UserCollection.tsx"];
+  for (const f of shown) {
+    const s = fs.readFileSync(new URL(f, import.meta.url), "utf8");
+    assert.match(s, /<PlayerAvatar /, f);
+    assert.doesNotMatch(s, /AvatarFallback|src=\{[^}]*avatar_url/, f);
+  }
+});
+
+test("old Leaderboard and Dex addresses still lead somewhere", () => {
+  assert.match(app, /path="\/leaderboard" element=\{<Navigate to="\/" replace \/>\}/);
+  assert.match(app, /path="\/dex" element=\{<Navigate to="\/species" replace \/>\}/);
+});
+
+test("Home waits for the player's own week, so the stock spider isn't shown and then swapped", () => {
+  assert.match(thisWeek, /if \(!tw\.ready\) return <Loading/);
+  assert.doesNotMatch(thisWeek.slice(0, thisWeek.indexOf("export default function")), /src=\{stage\}/);
+});

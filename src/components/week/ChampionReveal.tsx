@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
+import CaughtBy from "@/components/CaughtBy";
 import ShareButton from "@/components/share/ShareButton";
 import type { ShareMoment } from "@/lib/share/moments";
 import { CupLogo, CupTitle } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import PowerLabel from "@/components/visual/PowerLabel";
 import StatBar, { type StatKey as BarKey } from "@/components/visual/StatBar";
-import { splitSpecies } from "@/lib/species.js";
 import { cn } from "@/lib/utils";
 import { useConfetti } from "@/hooks/useConfetti";
 import type { CupResult } from "@/lib/cupAward";
@@ -51,7 +51,7 @@ export default function ChampionReveal({ champion, result, title, recap, share }
           </>
         ) : <p className="font-semibold text-muted-foreground">{title}</p>}
         <h2 className={cn("font-display break-words text-4xl font-extrabold leading-[1.05] sm:text-5xl", result ? "mt-1" : "mt-5")}>{champion.name}</h2>
-        <p className="mt-2 text-muted-foreground">{champion.is_wild ? "A wild challenger" : splitSpecies(champion.species).common}{champion.owner_name ? `, caught by ${champion.owner_name}` : ""}</p>
+        <CaughtBy spider={champion} className="mt-2 text-muted-foreground" />
         <PowerLabel value={champion.power} size="lg" className="mt-5" />
         <div className="mt-6 space-y-3">{BARS.map(([stat, key]) => <StatBar key={key} stat={stat} value={champion.stats?.[key] ?? 0} />)}</div>
         {recap && <p className="mt-6 leading-relaxed text-foreground/85">{recap}</p>}

@@ -1,6 +1,6 @@
 import TrophyShelf from "@/components/week/TrophyShelf";
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,7 @@ interface UserProfile {
 
 const UserCollection: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
+  const location = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [spiders, setSpiders] = useState<Spider[]>([]);
@@ -152,7 +153,8 @@ const UserCollection: React.FC = () => {
     }
   };
 
-  const name = userProfile?.display_name || "This player";
+  // Profiles are only readable once you're signed in, so a visitor sees the name that was on the link.
+  const name = userProfile?.display_name || (location.state as { playerName?: string } | null)?.playerName || "This player";
 
   return (
     <Page>
