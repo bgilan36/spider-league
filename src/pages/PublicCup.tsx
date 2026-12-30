@@ -13,6 +13,7 @@ import JoinCard from "@/components/share/JoinCard";
 import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
 import { cupCardPath, roundLabels, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import { withIdentified } from "@/lib/identified";
 
 const db = supabase as any;
 
@@ -42,8 +43,9 @@ function Cup({ weekId }: { weekId: string }) {
         db.from("brackets").select("*").eq("week_id", weekId).eq("type", "global").maybeSingle(),
       ]);
       const { data: ms } = b ? await db.from("matches").select("*").eq("bracket_id", b.id) : { data: [] };
+      const shown = await withIdentified(db, b ? [b] : [], ms ?? []);
       if (stale) return;
-      setWeek(w); setBracket(b); setMatches(ms ?? []); setFailed(!!(wErr || bErr));
+      setWeek(w); setBracket(shown.brackets[0] ?? null); setMatches(shown.matches); setFailed(!!(wErr || bErr));
       setLoading(false);
       if (w && b && viewedRef.current !== weekId) {
         viewedRef.current = weekId;

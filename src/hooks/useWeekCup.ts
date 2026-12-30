@@ -3,6 +3,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { cupMonday, cupResult, type CupResult, type CupWeek } from "@/lib/cupAward";
 import type { Bracket, Participant } from "@/lib/tournament";
+import { withIdentified } from "@/lib/identified";
 
 const db = supabase as any;
 export interface WeekCup { weekId: string; result: CupResult; winner: Participant }
@@ -36,7 +37,8 @@ export function useWeekCup(startDate: string | null | undefined): WeekCup | null
           if (!seen?.reached_champion) return null;
         }
       }
-      return { weekId: week.id, result, winner: (bracket as Bracket).participants.find((p) => p.id === result.winnerParticipantId)! };
+      const { brackets: [shown] } = await withIdentified(db, [bracket as Bracket]);
+      return { weekId: week.id, result, winner: shown.participants.find((p) => p.id === result.winnerParticipantId)! };
     },
   });
   return data && monday && cupMonday(data.result.week.starts_at) === monday ? data : null;

@@ -8,6 +8,7 @@ import SectionHeading from "@/components/ui/section-heading";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import { supabase } from "@/integrations/supabase/client";
 import { cupResult } from "@/lib/cupAward";
+import { withIdentified } from "@/lib/identified";
 import { splitSpecies } from "@/lib/species.js";
 import { weekLabel, type Bracket, type GameWeek } from "@/lib/tournament";
 
@@ -42,7 +43,8 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
       if (!list.length) return;
       const { data: bs, error: bErr } = await db.from("brackets").select("*").eq("type", "global").in("week_id", list.map((w) => w.id));
       if (bErr) throw bErr;
-      const byWeek = new Map(((bs ?? []) as Bracket[]).map((b) => [b.week_id, b]));
+      const { brackets } = await withIdentified(db, (bs ?? []) as Bracket[]);
+      const byWeek = new Map(brackets.map((b) => [b.week_id, b]));
       const found = list.flatMap((week) => {
         const bracket = byWeek.get(week.id);
         return bracket?.champion_participant_id ? [{ week, bracket }] : [];
