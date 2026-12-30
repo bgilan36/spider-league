@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/components/ui/use-toast";
@@ -17,6 +17,7 @@ import SiteFooter from "@/components/SiteFooter";
 import ThisWeekCard from "@/components/week/ThisWeekCard";
 import PastChampions from "@/components/week/PastChampions";
 import SparPanel from "@/components/spar/SparPanel";
+import JoinCard from "@/components/share/JoinCard";
 import OnboardingModal from "@/components/OnboardingModal";
 import PublishErrorPanel from "@/components/PublishErrorPanel";
 import GlobalChat from "@/components/GlobalChat";
@@ -34,7 +35,15 @@ function Visitor() {
   const { signInAsDemo } = useAuth();
   const { toast } = useToast();
   const [mode, setMode] = useState<AuthMode | null>(null);
+  const navigate = useNavigate();
+  const asked = (useLocation().state as { auth?: AuthMode } | null)?.auth;
   const [busy, setBusy] = useState(false);
+  // Coming out of the demo to create an account. Cleared at once, so a refresh doesn't open the form again.
+  useEffect(() => {
+    if (!asked) return;
+    setMode(asked);
+    navigate("/", { replace: true, state: null });
+  }, [asked, navigate]);
   const startDemo = async () => {
     setBusy(true);
     try {
@@ -78,6 +87,7 @@ function PlayerHome({ userId }: { userId: string }) {
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-4 sm:space-y-16 sm:px-6 sm:py-8">
         <ThisWeekCard tw={tw} />
         <SparPanel onChanged={tw.reload} startWith={sparWith} />
+        <JoinCard title="Ready to play for real?" />
         <PastChampions hideWinnerOf={tw.unwatched?.id} />
         <NewCatches />
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-8">

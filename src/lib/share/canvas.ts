@@ -219,7 +219,7 @@ function rarityChip(ctx: Ctx, rarity: string | null | undefined, x: number, y: n
 
 async function tallCard(ctx: Ctx, spec: CardSpec) {
   const [W, H] = SIZE.tall, X = 56, full = !!spec.crown?.full;
-  const [logo, mark, crest, crown] = await Promise.all([loadImage(artUrl("league", "horizontal", "dark")), loadImage(artUrl("league", "symbol", "dark")), full ? loadImage(artUrl("champion", "display", "dark")) : null, spec.crown ? loadImage(artUrl("champion", "crown", "dark")) : null]);
+  const [logo, mark, crest, crown] = await Promise.all([loadImage(artUrl("league", "horizontal", "dark")), loadImage(artUrl("league", "symbol", "dark")), full ? loadImage(artUrl("champion", "lockup", "dark")) : null, spec.crown ? loadImage(artUrl("champion", "crown", "dark")) : null]);
   const photoH = spec.stats ? (spec.line ? 694 : 726) : full ? 846 : 930;
   await hero(ctx, spec, 0, 0, W, photoH, "tall", mark);
   ctx.fillStyle = INK; ctx.fillRect(0, photoH, W, H - photoH);
@@ -227,7 +227,8 @@ async function tallCard(ctx: Ctx, spec: CardSpec) {
   if (spec.tag) tag(ctx, spec.tag, X, photoH - 32, 64);
 
   let y = photoH + (spec.tag ? 128 : 116), left = X, room = W - X * 2;
-  if (full && crest) { const w = 330, h = w / RATIO.display; ctx.drawImage(crest, X, photoH + 54, w, h); left = X + w + 52; room = W - left - X; y = photoH + 88; plain(ctx, "Cup champion", left, y, room, 46, GOLD, 700); plain(ctx, `Spider Cup, ${spec.crown!.week}`, left, y + 44, room, 30, MUTED); y += 142; }
+  // The logo already says champion, so the words beside it say which Cup.
+  if (full && crest) { const w = 384, h = w / RATIO.lockup; ctx.drawImage(crest, X, photoH + 52, w, h); left = X + w + 46; room = W - left - X; y = photoH + 104; plain(ctx, `Spider Cup, ${spec.crown!.week}`, left, y, room, 34, GOLD, 700); y += 108; }
 
   const powerW = spec.power ? 250 : 0;
   const f = fit(ctx, spec.headline, room - powerW, spec.stats ? 92 : 104, 46, spec.stats && !full ? 1 : 2);
@@ -253,7 +254,7 @@ async function tallCard(ctx: Ctx, spec: CardSpec) {
 
 async function wideCard(ctx: Ctx, spec: CardSpec) {
   const [W, H] = SIZE.wide, X = 48, full = !!spec.crown?.full, split = spec.hero.type === "photo" || spec.hero.type === "mosaic";
-  const [logo, mark, crest, crown] = await Promise.all([loadImage(artUrl("league", "horizontal", "dark")), loadImage(artUrl("league", "symbol", "dark")), full ? loadImage(artUrl("champion", "display", "dark")) : null, spec.crown ? loadImage(artUrl("champion", "crown", "dark")) : null]);
+  const [logo, mark, crest, crown] = await Promise.all([loadImage(artUrl("league", "horizontal", "dark")), loadImage(artUrl("league", "symbol", "dark")), full ? loadImage(artUrl("champion", "lockup", "dark")) : null, spec.crown ? loadImage(artUrl("champion", "crown", "dark")) : null]);
   const foot = () => { plain(ctx, "spiderleague.app", X, H - 42, 260, 25, SNOW, 600); };
 
   if (split) {
@@ -266,8 +267,8 @@ async function wideCard(ctx: Ctx, spec: CardSpec) {
     const room = px - d / 2 - X - 34;
     let y = 0;
     if (full) {
-      if (crest) ctx.drawImage(crest, X, 40, 236, 236 / RATIO.display);
-      y = 278; plain(ctx, "Cup champion", X, y, room, 36, GOLD, 700); y += 34; plain(ctx, `Spider Cup, ${spec.crown!.week}`, X, y, room, 23, MUTED); y += 76;
+      if (crest) ctx.drawImage(crest, X, 38, 296, 296 / RATIO.lockup);
+      y = 318; plain(ctx, `Spider Cup, ${spec.crown!.week}`, X, y, room, 28, GOLD, 700); y += 76;
     } else {
       if (logo) ctx.drawImage(logo, X, 38, 300, 300 / RATIO.horizontal);
       if (spec.crown && crown) { ctx.drawImage(crown, X, 132, 74, 74 / RATIO.crown); plain(ctx, `Cup champion, ${spec.crown.week}`, X + 90, 160, room - 90, 26, GOLD, 700); }

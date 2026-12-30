@@ -5,7 +5,7 @@ import PageMeta from "@/components/PageMeta";
 import JoinCard from "@/components/share/JoinCard";
 import ShareButton from "@/components/share/ShareButton";
 import { Loader2 } from "lucide-react";
-import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import { CupCrown, CupTitle, CupWordmark } from "@/components/brand/CupAward";
 import { trophyResult, type CupResult } from "@/lib/cupAward";
 import { isCurrentCard } from "@/lib/share/store";
 import { inSentence } from "@/lib/share/moments";
@@ -171,7 +171,12 @@ export default function SpiderProfile() {
           <p className="mt-1.5 text-lg text-muted-foreground">{name.common}{name.scientific && <span className="ml-2 italic">{name.scientific}</span>}</p>
           {(name.level === "genus" || (name.level === "family" && !mine)) && <p className="mt-1 text-sm text-muted-foreground">The photo shows the {name.level}. Telling the exact species apart would take a closer look.</p>}
           {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => { setSpider((old: any) => ({ ...old, ...row })); }} />}
-          {titles.length > 0 && <ul className="mt-4 space-y-1.5">{titles.map((r) => <li key={r!.cupId}><Link to={`/week/${r!.cupId}`} className="flex items-center gap-2.5 hover:underline"><CupCrown result={r} width={34} /><CupTitle result={r} className="text-base" /></Link></li>)}</ul>}
+          {titles.length > 0 && (
+            <div className="mt-6">
+              <CupWordmark result={titles[0]} width={232} />
+              <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">{titles.map((r) => <li key={r!.cupId}><Link to={`/week/${r!.cupId}`} className="block py-1 hover:underline"><CupTitle result={r} short className="text-base" /></Link></li>)}</ul>
+            </div>
+          )}
 
           <div className="mt-6 flex flex-wrap gap-3">
             {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" label={user ? undefined : "Sign in to spar"} className="flex-1 sm:flex-none" onDone={() => setMatchesPlayed((n) => n + 1)} />}

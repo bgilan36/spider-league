@@ -16,8 +16,8 @@ interface AuthContextValue {
   signInAsDemo: () => Promise<{ error: any }>;
   /** True for throwaway demo accounts (kept out of rankings and public feeds). */
   isDemo: boolean;
-  /** Sign out of the current demo account and start a brand-new one. */
-  resetDemo: () => Promise<{ error: any }>;
+  /** End the demo. If that fails, the player is still in it. */
+  leaveDemo: () => Promise<{ error: any }>;
 }
 
 export const isDemoEmail = (email?: string | null) => !!email && /^demo\+.*@spiderleague\.com$/i.test(email);
@@ -29,6 +29,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     console.log("AuthProvider: Setting up auth listener");
@@ -235,17 +236,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
-  const resetDemo = async () => {
-    await signOut();
-    return signInAsDemo();
+  const leaveDemo = async () => {
+    setLeaving(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) return { error };
+      localStorage.removeItem('rememberMe');
+      sessionStorage.removeItem('tempSession');
+      return { error: null };
+    } catch (error) {
+      return { error };
+    } finally {
+      setLeaving(false);
+    }
   };
   const isDemo = isDemoEmail(user?.email);
 
   console.log("AuthProvider: Rendering with", { hasUser: !!user, loading });
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWith, signInAsDemo, isDemo, resetDemo }}>
+    <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWith, signInAsDemo, isDemo, leaveDemo }}>
       {signingIn && <SpiderLogoLoader label="Signing you in" />}
+      {leaving && <SpiderLogoLoader label="Leaving the demo" />}
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
+import { CreateAccountButton, ExitDemoButton } from "@/components/demo/LeaveDemo";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -53,7 +54,12 @@ export default function SettingsTab({ settings, save }: { settings: MySettings; 
         <h3 id="set-account" className="font-semibold">Account</h3>
         {!isDemo && <p className="mt-2 break-words text-sm text-muted-foreground"><span className="text-foreground">{user?.email}</span>{ways.length > 0 && <>, signed in with {ways.join(" and ")}</>}. Only you can see this.</p>}
         {passkeys && !isDemo && <Passkeys />}
-        <Button variant="outline" className="mt-4 w-full sm:w-auto" onClick={signOut}><LogOut />Sign out</Button>
+        {isDemo ? (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">You're playing the demo. An account of your own is free, and starts fresh.</p>
+            <div className="mt-4 flex flex-wrap gap-3"><CreateAccountButton from="settings" /><ExitDemoButton from="settings"><LogOut />Exit demo</ExitDemoButton></div>
+          </>
+        ) : <Button variant="outline" className="mt-4 w-full sm:w-auto" onClick={signOut}><LogOut />Sign out</Button>}
       </section>
     </div>
   );

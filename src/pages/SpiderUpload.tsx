@@ -200,7 +200,7 @@ const SpiderUpload = () => {
         </>
       ) : (
         <form onSubmit={save} className="grid gap-8 md:grid-cols-2 md:gap-12">
-          <div className="md:sticky md:top-24 md:self-start">
+          <div className="md:sticky md:top-[var(--page-top,6rem)] md:self-start">
             <div className="relative overflow-hidden rounded-2xl bg-secondary">
               {previewUrl && <img src={previewUrl} alt="Your spider" className={cn("aspect-square w-full object-cover transition-opacity duration-500", stage === "looking" && "opacity-60 max-md:aspect-[4/3]")} />}
               {(stage === "looking" || stage === "found") && <SpinningWeb key={run.current} done={stage === "found"} />}

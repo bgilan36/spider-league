@@ -114,7 +114,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   // Nothing to choose right now: one short row says why, instead of a whole panel.
   if (data.live || data.left === 0) {
     return (
-      <section ref={top} aria-labelledby="spar-title" className="scroll-mt-24">
+      <section ref={top} aria-labelledby="spar-title" className="scroll-mt-[var(--page-top,6rem)]">
         {heading}
         <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           {data.live ? (
@@ -147,7 +147,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   }
 
   return (
-    <section ref={top} aria-labelledby="spar-title" className="scroll-mt-24">
+    <section ref={top} aria-labelledby="spar-title" className="scroll-mt-[var(--page-top,6rem)]">
       {heading}
       <div className="rounded-2xl bg-card p-4 sm:p-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
         <div className="min-w-0">
