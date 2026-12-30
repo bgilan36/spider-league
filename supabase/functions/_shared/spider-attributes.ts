@@ -99,6 +99,24 @@ export const FAMILY_TRAITS: Record<string, Traits> = {
   Dipluridae: f(18, 24, 58, 66, 58, 6, 20),
   Barychelidae: f(20, 22, 44, 34, 70, 12, 26),
   Nemesiidae: f(22, 24, 44, 40, 70, 12, 26),
+  Euctenizidae: f(20, 22, 36, 46, 76, 14, 26),
+  Cyrtaucheniidae: f(20, 22, 36, 46, 76, 14, 26),
+  Euagridae: f(14, 22, 60, 64, 56, 6, 18),
+  // Small or seldom seen, but our identifier can name them
+  Oecobiidae: f(2.5, 3, 84, 50, 40),
+  Phrurolithidae: f(3, 6, 88, 14, 46, 0, 4),
+  Hahniidae: f(3, 4, 52, 62, 40),
+  Cybaeidae: f(9, 10, 54, 56, 48, 4, 6),
+  Hypochilidae: f(10, 9, 50, 72, 40, -6),
+  Plectreuridae: f(10, 14, 46, 50, 60, 8, 12),
+  Diguetidae: f(8, 10, 54, 72, 42, -2, 2),
+  Caponiidae: f(8, 10, 80, 10, 46, 0, 4),
+  Oonopidae: f(2, 3, 78, 12, 54),
+  Nesticidae: f(5, 6, 48, 66, 40),
+  Leptonetidae: f(2, 2, 52, 62, 40),
+  Homalonychidae: f(9, 12, 40, 10, 60, 4, 10),
+  Liocranidae: f(7, 10, 80, 14, 48, 0, 6),
+  Trechaleidae: f(18, 20, 84, 20, 52, 6, 10),
 };
 
 /** Genera that differ from their family in ways a player would notice. */

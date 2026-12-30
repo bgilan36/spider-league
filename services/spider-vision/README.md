@@ -2,11 +2,18 @@
 
 A small server that names the spider in a photo. It runs [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) (MIT licence, Imageomics Institute), limited to the spiders it knows, with a second list of species recorded in the US from [iNaturalist](https://www.inaturalist.org).
 
-It runs on Google Cloud Run, sleeps when nobody is uploading, and never runs more than one copy. `supabase/functions/spider-identify` calls it in the background and stores its answer in `species_model_comparisons`. Players don't see it.
+It runs on Google Cloud Run, sleeps when nobody is uploading, and never runs more than one copy. `supabase/functions/spider-identify` asks it first and keeps every look in `species_model_comparisons`.
+
+- When it's at least 70% sure of the species or the genus, or 80% sure of the family, its answer goes straight to the player (`_shared/first-look.ts`).
+- When it isn't, or the photo may not show a spider, or it could be a dangerous one, one Gemini model gives a second opinion.
+- When it hasn't answered within 3 seconds, or it's down, the two Gemini models take over.
+- Opening the upload page wakes it, so it's usually ready by the time a photo is chosen.
 
 - `POST /identify` with the photo as the body and the key in `x-spider-key`. The key lives in Supabase Vault as `spider_vision_key`; the server only holds its SHA-256.
 - `GET /` says whether it is up and which model it has.
-- Turn it off: `UPDATE spider_vision_settings SET enabled = false;`
+- Let the AI models lead again, with this one only watching: `UPDATE spider_vision_settings SET leads = false;`
+- Turn it off completely: `UPDATE spider_vision_settings SET enabled = false;`
+- Admins can try it on a photo while it isn't leading by sending `trial: true` to `spider-identify`.
 
 ## Build and deploy
 
