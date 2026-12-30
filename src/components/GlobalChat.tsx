@@ -4,7 +4,7 @@ import { formatDistanceToNow } from "date-fns";
 import SectionHeading from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import PlayerAvatar from "@/components/PlayerAvatar";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -329,10 +329,7 @@ const GlobalChat = () => {
               const isMine = user?.id === m.user_id;
               return (
                 <div key={m.id} className="flex items-start gap-2 group">
-                  <Avatar className="h-7 w-7 shrink-0">
-                    <AvatarImage src={prof?.avatar_url || undefined} alt={name} />
-                    <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
-                  </Avatar>
+                  <PlayerAvatar id={m.user_id} url={prof?.avatar_url} className="h-7 w-7" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 flex-wrap">
                       <ClickableUsername

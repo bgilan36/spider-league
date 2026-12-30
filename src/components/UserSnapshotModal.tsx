@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from "@/components/PlayerAvatar";
 import { Loader2, User, Calendar, Zap } from 'lucide-react'; // Bite functionality uses Zap icon
 import { BadgeIcon } from '@/components/BadgeIcon';
 import SpiderDetailsModal from '@/components/SpiderDetailsModal';
@@ -274,12 +274,7 @@ const UserSnapshotModal: React.FC<UserSnapshotModalProps> = ({
             <Card>
               <CardContent className="p-6">
                 <div className="flex flex-col sm:flex-row items-center gap-4">
-                  <Avatar className="w-20 h-20">
-                    <AvatarImage src={profile.avatar_url || undefined} />
-                    <AvatarFallback className="text-2xl">
-                      {profile.display_name?.charAt(0)?.toUpperCase() || '?'}
-                    </AvatarFallback>
-                  </Avatar>
+                  <PlayerAvatar id={profile.id} url={profile.avatar_url} className="h-20 w-20" />
                   
                   <div className="flex-1 text-center sm:text-left">
                     <h2 className="text-2xl font-bold mb-2">

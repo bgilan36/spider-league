@@ -207,8 +207,9 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
               )}
               <div className="flex gap-3">
                 {won && <ShareButton size="lg" label="Share the win" className="flex-1" moment={{ kind: "spar", mine: at.mine, foe: at.opponent, rounds: at.result.rounds, hpLeft: f.me.hp, hpMax: f.me.max, gains: gains.map((k) => [STAT_NAME[k], at.result!.gains[k]!]) }} />}
-                <Button size="lg" className="flex-1" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
+                <Button size="lg" className="flex-1" onClick={onClose}>{left > 0 && !won ? `Done, ${left} left today` : "Done"}</Button>
               </div>
+              {won && left > 0 && <p className="text-center text-sm text-muted-foreground">{left === 1 ? "One more spar" : `${left} more spars`} left today</p>}
             </div>
           )}
           {(mood === "rolling" || mood === "playing") && <p className="sr-only"><Loader2 />Rolling</p>}

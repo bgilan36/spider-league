@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Page, PageTitle } from '@/components/ui/page';
 import SpiderTile, { TILE_GRID } from '@/components/visual/SpiderTile';
 import ProfileWall from '@/components/ProfileWall';
+import PlayerAvatar from "@/components/PlayerAvatar";
 import InviteCard from '@/components/InviteCard';
 import { useAuth } from '@/auth/AuthProvider';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +30,7 @@ interface Spider {
 interface UserProfile {
   display_name: string;
   avatar_url?: string;
+  bio?: string | null;
 }
 
 const UserCollection: React.FC = () => {
@@ -55,7 +57,7 @@ const UserCollection: React.FC = () => {
       // Fetch user profile
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('display_name, avatar_url')
+        .select('display_name, avatar_url, bio')
         .eq('id', userId)
         .single();
       
@@ -161,12 +163,13 @@ const UserCollection: React.FC = () => {
       <PageTitle
         title={
           <span className="flex items-center gap-4">
-            {userProfile?.avatar_url ? <img src={userProfile.avatar_url} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-secondary text-xl">{name.charAt(0).toUpperCase()}</span>}
+            <PlayerAvatar id={userId ?? ""} url={userProfile?.avatar_url} className="h-16 w-16 sm:h-20 sm:w-20" />
             <span className="min-w-0 break-words">{name}</span>
           </span>
         }
         action={user && userId && userId !== user.id ? <Button variant={hasBittenUser ? "secondary" : "outline"} onClick={handleBite} aria-pressed={hasBittenUser}>{hasBittenUser ? "Bitten" : "Bite"}{biteCount > 0 && <span className="font-score text-base">{biteCount}</span>}</Button> : undefined}
       >
+        {userProfile?.bio && <span className="block break-words text-foreground">{userProfile.bio}</span>}
         {!loading && <>{spiders.length} spider{spiders.length === 1 ? "" : "s"} caught</>}
       </PageTitle>
       {userId && <div className="mb-10 empty:hidden"><TrophyShelf userId={userId} /></div>}

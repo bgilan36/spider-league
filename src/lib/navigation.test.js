@@ -22,6 +22,7 @@ test("signed-in Home uses the shared header instead of a second navigation heade
 });
 
 test("navigation avatar is fetched before the profile dialog opens", () => {
-  assert.match(profileMenu, /if \(!user\) return;\s*\/\/ Load the visible navigation identity immediately/);
-  assert.match(profileMenu, /fetchProfile\(\);\s*if \(isOpen\)/);
+  // The profile loads with the header itself, and the picture in the button comes from it.
+  assert.match(profileMenu, /= useMyProfile\(\);\s*const \[open/);
+  assert.match(profileMenu, /<DialogTrigger asChild>\s*<Button[^>]*><PlayerAvatar id=\{user\.id\} url=\{data\?\.profile\.avatar_url\}/);
 });

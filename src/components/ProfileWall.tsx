@@ -4,7 +4,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from "@/components/PlayerAvatar";
 import { 
   MessageSquare, 
   Trash2, 
@@ -461,12 +461,7 @@ const ProfileWall = ({ profileUserId, profileDisplayName }: ProfileWallProps) =>
                   className="p-4 bg-gradient-to-r from-muted/30 to-muted/10 rounded-2xl border border-border/30 hover:border-primary/20 transition-all"
                 >
                   <div className="flex items-start gap-3">
-                    <Avatar className="w-8 h-8 flex-shrink-0">
-                      <AvatarImage src={post.poster_profile?.avatar_url || undefined} />
-                      <AvatarFallback>
-                        {post.poster_profile?.display_name?.[0]?.toUpperCase() || '?'}
-                      </AvatarFallback>
-                    </Avatar>
+                    <PlayerAvatar id={post.poster_user_id} url={post.poster_profile?.avatar_url} className="h-8 w-8" />
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -585,12 +580,7 @@ const ProfileWall = ({ profileUserId, profileDisplayName }: ProfileWallProps) =>
                         <div className="mt-3 space-y-2 pl-4 border-l-2 border-primary/20">
                           {replies[post.id].map(reply => (
                             <div key={reply.id} className="flex items-start gap-2">
-                              <Avatar className="w-6 h-6">
-                                <AvatarImage src={reply.user_profile?.avatar_url || undefined} />
-                                <AvatarFallback className="text-xs">
-                                  {reply.user_profile?.display_name?.[0]?.toUpperCase() || '?'}
-                                </AvatarFallback>
-                              </Avatar>
+                              <PlayerAvatar id={reply.user_id} url={reply.user_profile?.avatar_url} className="h-6 w-6" />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                   <ClickableUsername

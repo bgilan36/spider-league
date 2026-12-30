@@ -9,6 +9,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { supabase } from "@/integrations/supabase/client";
+import PlayerAvatar from "@/components/PlayerAvatar";
 import PageMeta from "@/components/PageMeta";
 import ShareButton from "@/components/share/ShareButton";
 import CupCrownedBanner from "@/components/week/CupCrownedBanner";
@@ -383,7 +384,7 @@ const Leaderboard = () => {
               <li key={r.user_id} className={cn("flex min-h-[4.75rem] items-center gap-3 px-3 py-3 sm:gap-4 sm:px-5", me && "bg-primary/10")}>
                 <span className={cn("font-score w-7 shrink-0 text-center text-xl font-bold", i < 3 ? "text-foreground" : "text-muted-foreground")}>{i + 1}</span>
                 <Link to={`/collection/${r.user_id}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg">
-                  {r.avatar_url ? <img src={r.avatar_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-muted-foreground">{name.charAt(0).toUpperCase()}</span>}
+                  <PlayerAvatar id={r.user_id} url={r.avatar_url} className="h-12 w-12" />
                   <span className="min-w-0">
                     <span className="flex items-center gap-2 font-semibold"><span className="truncate group-hover:underline">{name}</span>{me && <span className="text-sm font-normal text-primary">You</span>}{crowned && <CupCrown result={cup.result} width={30} />}</span>
                     {crowned && <CupTitle result={cup.result} />}

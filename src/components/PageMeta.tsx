@@ -25,7 +25,10 @@ export default function PageMeta({ title, description, image, path, index = true
     for (const [key, value] of [["og:title", title], ["og:description", description], ["og:image", picture], ["og:image:alt", title], ["og:url", url]]) set(`meta[property="${key}"]`, "content", value);
     for (const [key, value] of [["twitter:title", title], ["twitter:description", description], ["twitter:image", picture]]) set(`meta[name="${key}"]`, "content", value);
     // A plain photo isn't 1200 by 630, so don't claim it is.
-    if (image && !/share-cards|cup-cards/.test(image)) for (const key of ["width", "height"]) set(`meta[property="og:image:${key}"]`, "content", "");
+    if (image && !/share-cards|cup-cards/.test(image)) for (const key of ["width", "height"]) {
+      const el = document.head.querySelector(`meta[property="og:image:${key}"]`);
+      if (el) { el.remove(); undo.push(() => document.head.append(el)); }
+    }
     set('link[rel="canonical"]', "href", url);
     if (!index) set('meta[name="robots"]', "content", "noindex", () => Object.assign(document.createElement("meta"), { name: "robots" }));
     return () => undo.reverse().forEach((f) => f());

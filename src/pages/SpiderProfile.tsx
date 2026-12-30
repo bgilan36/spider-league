@@ -174,7 +174,7 @@ export default function SpiderProfile() {
           {titles.length > 0 && <ul className="mt-4 space-y-1.5">{titles.map((r) => <li key={r!.cupId}><Link to={`/week/${r!.cupId}`} className="flex items-center gap-2.5 hover:underline"><CupCrown result={r} width={34} /><CupTitle result={r} className="text-base" /></Link></li>)}</ul>}
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" className="flex-1 sm:flex-none" onDone={() => setMatchesPlayed((n) => n + 1)} />}
+            {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" label={user ? undefined : "Sign in to spar"} className="flex-1 sm:flex-none" onDone={() => setMatchesPlayed((n) => n + 1)} />}
             {!isStarterSpider(spider) && !spider.owner?.is_demo && <ShareButton size="lg" className={cn(mine && "flex-1 sm:flex-none")} moment={{ kind: "spider", spider, mine, wins: totalWins, titles: titles as CupResult[], titleWeek: titles[0] ? cupWeekLabel(titles[0].week) : undefined }} />}
           </div>
 
