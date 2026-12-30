@@ -22,7 +22,8 @@ const GlobalHeader: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-[4.5rem] min-w-0 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-16">
-        <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center rounded-lg">
+        <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-lg">
+          <LeagueBrand layout="wordmark" width={112} decorative className={cn('max-[359px]:hidden', wide === 'lg' ? 'lg:hidden' : 'sm:hidden')} />
           <LeagueBrand layout="symbol" width={48} decorative className={wide === 'lg' ? 'lg:hidden' : 'sm:hidden'} />
           <LeagueBrand width={220} decorative className={cn('hidden', wide === 'lg' ? 'lg:block' : 'sm:block')} />
         </Link>

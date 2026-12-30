@@ -1,11 +1,14 @@
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "@/components/PageMeta";
+import JoinCard from "@/components/share/JoinCard";
+import ShareButton from "@/components/share/ShareButton";
 import { Loader2 } from "lucide-react";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
-import { trophyResult } from "@/lib/cupAward";
-import { isCurrentCard } from "@/lib/ensureShareCard";
+import { trophyResult, type CupResult } from "@/lib/cupAward";
+import { isCurrentCard } from "@/lib/share/store";
+import { inSentence } from "@/lib/share/moments";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,7 +25,7 @@ import StatBar, { type StatKey } from "@/components/visual/StatBar";
 import PowerLabel from "@/components/visual/PowerLabel";
 import { WaitingFacts } from "@/components/upload/GuessWhileWaiting";
 import { NO_IDEA } from "@/components/upload/guesses";
-import { isStarterSpider, roundLabels, weekLabel } from "@/lib/tournament";
+import { cupWeekLabel, isStarterSpider, roundLabels, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
 
@@ -45,7 +48,6 @@ export default function SpiderProfile() {
   const [battles, setBattles] = useState<any[]>([]);
   const [skirmishes, setSkirmishes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePhoto, setActivePhoto] = useState<string | null>(null);
   const shown = useRef<string | null>(null);
   const [matchesPlayed, setMatchesPlayed] = useState(0);
 
@@ -79,7 +81,6 @@ export default function SpiderProfile() {
       if (stale) return;
       shown.current = spiderId;
       setSpider(spiderRes.data ?? null);
-      setActivePhoto(spiderRes.data?.image_url ?? null);
       setTrophies(trophyRes.data ?? []);
       setBattles(battleRes.data ?? []);
       setSkirmishes((skirmishRes.data ?? []).filter((sk: any) => sk.rewards?.status !== "live"));
@@ -130,11 +131,6 @@ export default function SpiderProfile() {
     );
   }
 
-  const photos = [
-    { url: spider.image_url, label: "Spider photo" },
-    ...(isCurrentCard(spider.share_image_url) ? [{ url: spider.share_image_url, label: "Fighter card" }] : []),
-  ].filter((p) => Boolean(p.url));
-
   // Cups this spider officially won. The gold crown follows this list and nothing else.
   const titles = trophies.map((t) => trophyResult(t, t.game_weeks)).filter(Boolean);
 
@@ -161,20 +157,12 @@ export default function SpiderProfile() {
 
   return (
     <Page className="max-w-5xl">
-      <Helmet><title>{`${spider.nickname}, ${name.common} | Spider League`}</title></Helmet>
+      <PageMeta title={`${spider.nickname}, ${inSentence(name.common)}`} path={`/spiders/${spider.id}`} image={isCurrentCard(spider.share_image_url, spider.power_score) ? spider.share_image_url : spider.image_url}
+        description={`${spider.power_score} Power on Spider League. Photograph a spider of your own and enter it in Sunday's Spider Cup.`} />
 
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-        <div className="space-y-3">
-          <SpiderPhoto src={activePhoto || spider.image_url} alt={`${spider.nickname}, ${name.common}`} rarity={spider.rarity} className="rounded-2xl" />
-          {photos.length > 1 && (
-            <div className="flex gap-2">
-              {photos.map((ph) => (
-                <button key={ph.url} type="button" onClick={() => setActivePhoto(ph.url)} aria-label={ph.label} aria-pressed={activePhoto === ph.url} className={cn("h-14 w-14 overflow-hidden rounded-lg", activePhoto === ph.url ? "ring-2 ring-primary" : "opacity-60 hover:opacity-100")}>
-                  <img src={ph.url} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+        <div>
+          <SpiderPhoto src={spider.image_url} alt={`${spider.nickname}, ${name.common}`} rarity={spider.rarity} className="rounded-2xl" />
         </div>
 
         <div className="min-w-0">
@@ -185,7 +173,10 @@ export default function SpiderProfile() {
           {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => { setSpider((old: any) => ({ ...old, ...row })); }} />}
           {titles.length > 0 && <ul className="mt-4 space-y-1.5">{titles.map((r) => <li key={r!.cupId}><Link to={`/week/${r!.cupId}`} className="flex items-center gap-2.5 hover:underline"><CupCrown result={r} width={34} /><CupTitle result={r} className="text-base" /></Link></li>)}</ul>}
 
-          {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" className="mt-6 w-full sm:w-auto" onDone={() => setMatchesPlayed((n) => n + 1)} />}
+          <div className="mt-6 flex flex-wrap gap-3">
+            {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" label={user ? undefined : "Sign in to spar"} className="flex-1 sm:flex-none" onDone={() => setMatchesPlayed((n) => n + 1)} />}
+            {!isStarterSpider(spider) && !spider.owner?.is_demo && <ShareButton size="lg" className={cn(mine && "flex-1 sm:flex-none")} moment={{ kind: "spider", spider, mine, wins: totalWins, titles: titles as CupResult[], titleWeek: titles[0] ? cupWeekLabel(titles[0].week) : undefined }} />}
+          </div>
 
           <div className="mt-7 border-t border-border pt-6">
             <div className="mb-5 flex items-end justify-between">
@@ -201,6 +192,8 @@ export default function SpiderProfile() {
           </dl>
         </div>
       </div>
+
+      <div className="mt-12 empty:hidden"><JoinCard title={`Got a spider that could beat ${spider.nickname}?`} /></div>
 
       <div className="mt-14 grid gap-12 md:grid-cols-2">
         <section aria-labelledby="cups-title">

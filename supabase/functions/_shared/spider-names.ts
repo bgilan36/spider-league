@@ -7,12 +7,12 @@ import refSpecies from "./spider-species.json" with { type: "json" };
 import { FAMILY_COMMON, type Rank } from "./species-identification.ts";
 import { GENUS_TRAITS } from "./spider-attributes.ts";
 import { SPECIES_TRAITS } from "./species-traits.ts";
+import { PROPER } from "./proper-names.ts";
 
 /** Latin endings differ between lists (canosa, canosus), so they're ignored when names are compared. */
 export const stem = (name: string) => name.toLowerCase().trim().replace(/^(\S+ \S+).*$/, "$1").replace(/(us|um|is|er|ra|a|e|i)$/, "");
 export const genusOf = (name: string) => name.trim().split(" ")[0];
 
-const PROPER = new Set(["american", "asian", "european", "mediterranean", "african", "australian", "chilean", "hawaiian", "california", "carolina", "florida", "texas", "arizona", "grand", "canyon", "apache", "hentz's", "johnson's", "putnam's", "adanson's", "bennett's", "metaltella"]);
 /** "Bold Jumping Spider" becomes "Bold jumping spider", but "Carolina wolf spider" keeps its capital. */
 export function plainCase(name: string): string {
   return name.trim().split(" ").map((w, i) => i === 0 || PROPER.has(w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()).join(" ");

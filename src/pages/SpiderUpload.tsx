@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Camera, Check, Crop, Loader2, LocateFixed, ShieldAlert, X } from "lucide-react";
 import SpiderImageCropper from "@/components/SpiderImageCropper";
-import NewSpeciesReveal from "@/components/dex/NewSpeciesReveal";
+import CatchReveal, { type Catch } from "@/components/dex/CatchReveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +23,7 @@ import { useBadgeSystem } from "@/hooks/useBadgeSystem";
 import { supabase } from "@/integrations/supabase/client";
 import { getDexSpecies, matchSpeciesSlug } from "@/lib/spiderDex/species";
 import { splitSpecies } from "@/lib/species.js";
-import { logEvent, sha256Hex } from "@/lib/tournament";
+import { isEntered, logEvent, sha256Hex } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 
 type Stage = "empty" | "looking" | "found" | "failed" | "manual";
@@ -64,7 +64,7 @@ const SpiderUpload = () => {
   const [progress, setProgress] = useState<WaitProgress>(NO_PROGRESS);
   const [saving, setSaving] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
-  const [newSpecies, setNewSpecies] = useState<null | { commonName: string; scientificName?: string; imageUrl: string; xpAwarded: number; badgeUnlocked?: string | null; distinctSpecies: number; spiderId: string }>(null);
+  const [caught, setCaught] = useState<Catch | null>(null);
   const place = useCatchLocation(photo);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -168,12 +168,11 @@ const SpiderUpload = () => {
       const slug = matchSpeciesSlug(match.species);
       const dex = slug ? getDexSpecies(slug) : null;
       const { data: claim } = await (supabase.rpc as any)("claim_species_for_spider", { p_spider_id: row.id, p_species_slug: slug ?? match.species.toLowerCase().replace(/\s+/g, "_"), p_common_name: dex?.commonName ?? name.common });
-      toast({ title: `${nickname.trim()} is in`, description: "It's entered in this week's Cup. You can start sparring now." });
-      if (claim?.new_species) {
-        setNewSpecies({ commonName: claim.common_name || dex?.commonName || name.common, scientificName: dex?.scientificName ?? name.scientific, imageUrl: publicUrl, xpAwarded: claim.xp_awarded ?? 50, badgeUnlocked: claim.badge_unlocked, distinctSpecies: claim.distinct_species ?? 1, spiderId: row.id });
-        return;
-      }
-      navigate("/", { state: { newSpiderId: row.id } });
+      const inCup = !isDemo && (await isEntered(me.id, row.id).catch(() => false));
+      setCaught({
+        spider: { id: row.id, nickname: nickname.trim(), species: match.species, image_url: publicUrl, power_score, rarity, hit_points, damage, speed, defense, venom, webcraft }, inCup,
+        newKind: claim?.new_species ? { count: claim.distinct_species ?? 1, xp: claim.xp_awarded ?? 50, badge: claim.badge_unlocked } : undefined,
+      });
     } catch (err) {
       console.error("Upload error:", err);
       toast({ title: "Your spider wasn't saved", description: "Check your connection and try again. Nothing was lost.", variant: "destructive" });
@@ -312,7 +311,7 @@ const SpiderUpload = () => {
       )}
 
       <SpiderImageCropper file={cropFile} onCancel={() => setCropFile(null)} onConfirm={usePhoto} />
-      {newSpecies && <NewSpeciesReveal open {...newSpecies} onClose={() => { const id = newSpecies.spiderId; setNewSpecies(null); navigate("/", { state: { newSpiderId: id } }); }} />}
+      {caught && <CatchReveal {...caught} onClose={() => navigate("/", { state: { newSpiderId: caught.spider.id } })} />}
     </Page>
   );
 };

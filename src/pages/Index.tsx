@@ -44,24 +44,7 @@ function Visitor() {
   };
   return (
     <>
-      <Helmet>
-            <title>Spider League — Weekly Spider Cup</title>
-            <meta name="description" content="Photograph real spiders and compete in the weekly Spider Cup, revealed every Sunday." />
-            <link rel="canonical" href="https://www.spiderleague.app/" />
-            <meta property="og:title" content="Spider League — Weekly Spider Cup" />
-            <meta property="og:description" content="Photograph real spiders and compete in the weekly Spider Cup, revealed every Sunday." />
-            <meta property="og:url" content="https://www.spiderleague.app/" />
-            <script type="application/ld+json">{JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "Spider League",
-              url: "https://www.spiderleague.app/",
-              potentialAction: {
-                "@type": "SearchAction",
-                target: "https://www.spiderleague.app/leaderboard"
-              }
-            })}</script>
-      </Helmet>
+      <Helmet><title>Spider League: photograph real spiders and enter the weekly Spider Cup</title></Helmet>
       <VisitorLanding onCreateAccount={() => setMode("signup")} onLogIn={() => setMode("login")} loading={busy} onDemo={startDemo} />
       <AuthDialog mode={mode} onModeChange={setMode} />
     </>

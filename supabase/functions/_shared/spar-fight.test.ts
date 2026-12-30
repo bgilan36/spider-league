@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { act, bonusOf, chanceToBeat, chooseGuard, chooseMove, FIGHT, oddsToLand, startFight, strengthOf, type FightState, type Timing } from "./spar-fight.ts";
+import { act, bonusOf, chanceToBeat, chooseGuard, chooseMove, FIGHT, followUp, guardsFor, movesFor, oddsToLand, startFight, strengthOf, type FightState, type Timing } from "./spar-fight.ts";
 import { gainsFromFight, totalGain, type SparSpider } from "./sparring.ts";
 
 const st = (hit_points = 60, damage = 50, speed = 50, defense = 50, venom = 50, webcraft = 50) => ({ hit_points, damage, speed, defense, venom, webcraft });
@@ -65,17 +65,49 @@ Deno.test("dodge is all or nothing, brace always softens it", () => {
   assert(full > braced && braced > held && held > 0);
 });
 
-Deno.test("venom keeps hurting for three turns, and webs spoil the next rolls", () => {
+Deno.test("venom keeps hurting until the end, and webs spoil the next rolls", () => {
   let r = act(defending("venom"), { guard: "dodge", timing: 0 }, script(0.1, die(15), die(5)));
   const tick = strengthOf("venom", st()).tick;
   assert((r.events[0] as any).poisoned);
   // Poison bites at the start of my turn, straight away.
   assertEquals(r.events[1], { type: "poison", on: "me", damage: tick, hp: r.state.me.hp });
-  assertEquals(r.state.me.poison?.left, FIGHT.VENOM.turns - 1);
+  assertEquals(r.state.me.poison, { tick });
   r = act(defending("web"), { guard: "dodge", timing: 0 }, script(0.1, die(15), die(5)));
   assert(r.state.me.tangled);
   const c = act(r.state, { move: "bite", timing: 0 }, script(0.1, 0.1, die(10), die(10), 0.1)).events[0] as any;
   assertEquals(c.attack.tangled, -FIGHT.WEB.tangle);
+});
+
+Deno.test("one dose of venom is all a spider can take, then a web builder wraps and a hunter pounces", () => {
+  const weaver = st(60, 50, 40, 50, 50, 80), hunter = st(60, 50, 90, 50, 50, 25);
+  let s = startFight({ ...weaver, speed: 60 }, st(90, 50, 40), lcg(1));
+  assertEquals(movesFor(s.me, s.foe), ["bite", "venom", "web"]);
+  // A miss leaves the venom in the fangs.
+  s = act(s, { move: "venom", timing: 0 }, script(0.5, 0.5, die(1), die(12), 0.1)).state;
+  assertEquals(movesFor(s.me, s.foe)[1], "venom");
+  const dosed = { ...startFight({ ...weaver, speed: 60 }, st(90, 50, 40), lcg(1)) };
+  dosed.foe = { ...dosed.foe, poison: { tick: 6 } };
+  assertEquals(movesFor(dosed.me, dosed.foe), ["bite", "wrap", "web"]);
+  assertEquals([followUp(weaver), followUp(hunter)], ["wrap", "pounce"]);
+  // Asking for a second dose anyway, as an older page might, gets the follow-up.
+  assertEquals((act(dosed, { move: "venom", timing: 1 }, lcg(5)).events[0] as any).move, "wrap");
+  let refused = false;
+  try { act(dosed, { move: "pounce", timing: 1 }, lcg(5)); } catch { refused = true; }
+  assert(refused);
+});
+
+Deno.test("a wrap hits a tangled spider harder, and a pounce can only be braced", () => {
+  assert(strengthOf("wrap", st(), true).hit > strengthOf("bite", st()).hit && strengthOf("wrap", st()).hit < strengthOf("bite", st()).hit);
+  assertEquals([guardsFor("pounce"), guardsFor("bite")], [["brace"], ["dodge", "brace"]]);
+  const c = act(defending("pounce"), { guard: "dodge", timing: 0 }, script(0.1, die(5), die(15))).events[0] as any;
+  assertEquals([c.guard, c.landed], ["brace", false]);
+  assert(c.damage > 0);
+});
+
+Deno.test("each attribute is worth about the same, and venom isn't the odd one out", () => {
+  const edge = (k: string) => { const rng = lcg(41); let w = 0; for (let i = 0; i < 2500; i++) if (play({ ...st(), [k]: 80 }, st(), rng).s.foe.hp === 0) w++; return w / 2500; };
+  const all = Object.fromEntries(["damage", "speed", "defense", "venom", "webcraft"].map((k) => [k, edge(k)]));
+  for (const [k, v] of Object.entries(all)) assert(v > 0.54 && v < 0.78, `${k} ${v}`);
 });
 
 Deno.test("odds shown to the player match the dice", () => {

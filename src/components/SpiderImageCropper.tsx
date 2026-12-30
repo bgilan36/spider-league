@@ -9,9 +9,15 @@ interface SpiderImageCropperProps {
   file: File | null;
   onCancel: () => void;
   onConfirm: (file: File) => void;
+  title?: string;
+  description?: string;
+  /** Shows a circle, for player pictures. The file is still square. */
+  round?: boolean;
+  /** Longest side of the finished photo, in pixels. */
+  size?: number;
 }
 
-export default function SpiderImageCropper({ file, onCancel, onConfirm }: SpiderImageCropperProps) {
+export default function SpiderImageCropper({ file, onCancel, onConfirm, title = "Crop your spider photo", description = "Drag the photo to frame your spider. Pinch or use the controls below to zoom.", round, size: max = 1600 }: SpiderImageCropperProps) {
   const MIN_ZOOM = 1;
   const MAX_ZOOM = 5;
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -41,7 +47,7 @@ export default function SpiderImageCropper({ file, onCancel, onConfirm }: Spider
       image.src = imageUrl;
       await image.decode();
       const canvas = document.createElement("canvas");
-      const size = Math.max(1, Math.min(1600, Math.round(cropPixels.width)));
+      const size = Math.max(1, Math.min(max, Math.round(cropPixels.width)));
       canvas.width = size;
       canvas.height = size;
       const context = canvas.getContext("2d");
@@ -62,11 +68,11 @@ export default function SpiderImageCropper({ file, onCancel, onConfirm }: Spider
     <Dialog open={Boolean(file)} onOpenChange={(open) => { if (!open && !saving) onCancel(); }}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-xl max-h-[calc(100dvh-1rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] overflow-y-auto p-3 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Crop className="h-5 w-5" /> Crop your spider photo</DialogTitle>
-          <DialogDescription>Drag the photo to frame your spider. Pinch or use the controls below to zoom.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><Crop className="h-5 w-5" /> {title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div aria-label="Drag to frame your spider photo" className="relative h-[clamp(160px,40dvh,420px)] min-h-0 w-full overflow-hidden rounded-md bg-muted touch-none">
-          {imageUrl && <Cropper image={imageUrl} crop={crop} zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={(_, pixels) => setCropPixels(pixels)} />}
+        <div aria-label="Drag to frame your photo" className="relative h-[clamp(160px,40dvh,420px)] min-h-0 w-full overflow-hidden rounded-md bg-muted touch-none">
+          {imageUrl && <Cropper image={imageUrl} crop={crop} zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} aspect={1} cropShape={round ? "round" : "rect"} showGrid={!round} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={(_, pixels) => setCropPixels(pixels)} />}
         </div>
         <div className="space-y-3">
           <div className="flex items-center justify-between"><label htmlFor="spider-crop-zoom" className="text-sm font-medium">Zoom</label><span className="text-sm tabular-nums text-muted-foreground">{zoom.toFixed(1)}×</span></div>

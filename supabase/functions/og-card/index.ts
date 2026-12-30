@@ -8,7 +8,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cupResult } from "../_shared/cup-award.ts";
-import { TOURNAMENT } from "../_shared/tournament-config.ts";
+import { cupCardPath } from "../_shared/tournament-config.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -70,7 +70,7 @@ function fallback(redirectTo: string, reason: string): Response {
   return new Response(
     renderHtml({
       title: "Spider League",
-      description: "Snap a photo of any spider, get battle stats, and compete in weekly matchups with friends.",
+      description: "Photograph a real spider, find out what it is, and enter it in Sunday's Spider Cup.",
       image: DEFAULT_OG,
       url: redirectTo,
       redirectTo,
@@ -101,9 +101,9 @@ Deno.serve(async (req) => {
     if (!week || week.status !== "published" || week.is_test || !bracket) return fallback(redirectTo, "cup-not-found");
     const label = week.display_name || `Week of ${new Date(week.starts_at).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" })}`;
     const champ = (bracket.participants as any[]).find((p) => p.id === bracket.champion_participant_id);
-    const { data: files } = await supabase.storage.from("spiders").list("cup-cards", { search: `${id}-${TOURNAMENT.CUP_CARD_VERSION}.png` });
+    const { data: files } = await supabase.storage.from("spiders").list("cup-cards", { search: cupCardPath(id).split("/")[1] });
     const crowned = cupResult(week, bracket);
-    const card = crowned && files?.length ? supabase.storage.from("spiders").getPublicUrl(`cup-cards/${id}-${TOURNAMENT.CUP_CARD_VERSION}.png`).data.publicUrl : null;
+    const card = crowned && files?.length ? supabase.storage.from("spiders").getPublicUrl(cupCardPath(id)).data.publicUrl : null;
     return new Response(renderHtml({
       title: crowned ? `${champ.name}, Cup champion, ${label.replace(/^W/, "w")}` : `Spider Cup results, ${label.replace(/^W/, "w")}`,
       description: `${champ?.name ?? "A spider"} won the Spider Cup. See the full bracket and catch your own contender.`,
@@ -126,16 +126,17 @@ Deno.serve(async (req) => {
         .eq("id", id)
         .maybeSingle();
       if (error || !data) return fallback(`${APP_ORIGIN}/collection`, "spider-not-found");
-      const title = `${data.nickname} — ${data.rarity} ${data.species}`;
-      const description = `🕷️ ${data.rarity} ${data.species} • ${data.power_score} Power. Snap your own spider and battle on Spider League.`;
+      const common = String(data.species).match(/\((.+)\)$/)?.[1] ?? data.species;
+      const title = `${data.nickname}, ${common}`;
+      const description = `${data.power_score} Power on Spider League. Photograph a spider of your own and enter it in Sunday's Spider Cup.`;
       const image = data.share_image_url || data.image_url || DEFAULT_OG;
-      const redirectTo = `${APP_ORIGIN}/?spider=${data.id}`;
+      const redirectTo = `${APP_ORIGIN}/spiders/${data.id}`;
       return new Response(
         renderHtml({
           title,
           description,
           image,
-          url: `${APP_ORIGIN}/s/${data.id}`,
+          url: redirectTo,
           redirectTo,
           type: "article",
         }),

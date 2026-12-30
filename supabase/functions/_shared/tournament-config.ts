@@ -59,8 +59,11 @@ export const TOURNAMENT = {
   EMAIL_REPLY_TO: "bgilan@gmail.com",
   SITE_URL: "https://spiderleague.app",
   /** Part of the stored champion card's file name. Raise it when the card design changes. */
-  CUP_CARD_VERSION: "v2",
+  CUP_CARD_VERSION: "v3",
 } as const;
+
+/** The champion card that link previews show, inside the public `spiders` bucket. */
+export const cupCardPath = (weekId: string) => `cup-cards/${weekId}-${TOURNAMENT.CUP_CARD_VERSION}.jpg`;
 
 /** Weekday sparring: small, capped gains between Cups. Used by the spar function and the app. */
 export const SPARRING = {

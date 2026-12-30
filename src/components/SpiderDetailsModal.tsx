@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import ShareButton from "@/components/ShareButton";
+import ShareButton from "@/components/share/ShareButton";
 import SparButton from "@/components/spar/SparButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -8,9 +8,8 @@ import RarityBadge from "@/components/visual/RarityBadge";
 import SpeciesName from "@/components/visual/SpeciesName";
 import SpiderPhoto from "@/components/visual/SpiderPhoto";
 import StatBar from "@/components/visual/StatBar";
-import { ensureShareCard } from "@/lib/ensureShareCard";
-import { splitSpecies } from "@/lib/species.js";
-import { generateSpiderShareImage } from "@/lib/spiderShareImage";
+import { isStarterSpider } from "@/lib/tournament";
+import { useAuth } from "@/auth/AuthProvider";
 
 interface Spider {
   id: string; nickname: string; species: string; image_url: string;
@@ -21,8 +20,8 @@ interface Spider {
 
 /** A quick look at a spider. The full story is on its own page. */
 export default function SpiderDetailsModal({ spider, isOpen, onClose }: { spider: Spider | null; isOpen: boolean; onClose: () => void }) {
+  const { user } = useAuth();
   if (!spider) return null;
-  const card = () => generateSpiderShareImage({ nickname: spider.nickname, species: spider.species, rarity: spider.rarity, powerScore: spider.power_score, imageUrl: spider.image_url });
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92dvh] w-[95vw] max-w-2xl overflow-y-auto">
@@ -46,16 +45,7 @@ export default function SpiderDetailsModal({ spider, isOpen, onClose }: { spider
         <div className="flex flex-wrap gap-3">
           <SparButton spider={spider} className="w-full sm:w-auto sm:flex-1" onNavigate={onClose} />
           <Button asChild variant="outline" className="flex-1"><Link to={`/spiders/${spider.id}`} onClick={onClose}>Open its page</Link></Button>
-          <ShareButton
-            title={`Meet ${spider.nickname}`}
-            text={`${spider.nickname}, a ${splitSpecies(spider.species).common.toLowerCase()} with ${spider.power_score} Power in Spider League.`}
-            hashtags={["SpiderLeague"]}
-            variant="outline"
-            size="default"
-            imageFileName={`spider-league-${spider.nickname.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
-            getShareImage={card}
-            prepareShareUrl={async () => (await ensureShareCard({ kind: "spider", id: spider.id, existingImageUrl: spider.share_image_url ?? null, generate: card })).shareUrl}
-          />
+          {!isStarterSpider(spider) && <ShareButton moment={{ kind: "spider", spider, mine: user?.id === spider.owner_id }} />}
         </div>
       </DialogContent>
     </Dialog>

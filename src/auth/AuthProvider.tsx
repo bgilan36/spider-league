@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import type { ProviderId } from "@/components/auth/providers";
 
 interface AuthContextValue {
   user: User | null;
@@ -11,7 +12,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string) => Promise<{ error: any }>;
-  signInWithGoogle: () => Promise<{ error: any }>;
+  signInWith: (provider: ProviderId) => Promise<{ error: any }>;
   signInAsDemo: () => Promise<{ error: any }>;
   /** True for throwaway demo accounts (kept out of rankings and public feeds). */
   isDemo: boolean;
@@ -134,11 +135,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error };
   };
 
-  const signInWithGoogle = async () => {
+  const signInWith = async (provider: ProviderId) => {
     setSigningIn(true);
     const redirectUrl = `${window.location.origin}/`;
     const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider,
       options: {
         redirectTo: redirectUrl,
         skipBrowserRedirect: true,
@@ -155,7 +156,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Store a flag to indicate OAuth flow is in progress
         sessionStorage.setItem('oauth_in_progress', 'true');
         // Navigate within the current window (Lovable preview friendly)
-        window.location.href = url;
+        // Sign-in pages refuse to load inside a frame, so leave one if we're in it.
+        try { (window.top ?? window).location.href = url; } catch { window.location.href = url; }
       } catch {
         // Fallback to opening a new tab
         window.open(url, '_blank', 'noopener,noreferrer');
@@ -242,7 +244,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   console.log("AuthProvider: Rendering with", { hasUser: !!user, loading });
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWithGoogle, signInAsDemo, isDemo, resetDemo }}>
+    <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWith, signInAsDemo, isDemo, resetDemo }}>
       {signingIn && <SpiderLogoLoader label="Signing you in" />}
       {children}
     </AuthContext.Provider>

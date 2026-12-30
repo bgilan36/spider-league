@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import PlayerAvatar from "@/components/PlayerAvatar";
 import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
 import { useAuth } from "@/auth/AuthProvider";
@@ -65,8 +66,7 @@ export default function LeaderboardPreview() {
             <li key={r.id}>
               <Link to={r.to} className={cn("flex min-h-[4.25rem] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent", r.mine && "bg-primary/10")}>
                 <span className="font-score w-6 shrink-0 text-center text-lg font-bold text-muted-foreground">{i + 1}</span>
-                {r.image ? <img src={r.image} alt="" className={cn("h-11 w-11 shrink-0 object-cover", r.round ? "rounded-full" : "rounded-lg")} />
-                  : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-muted-foreground">{r.name.charAt(0).toUpperCase()}</span>}
+                {r.round ? <PlayerAvatar id={r.id} url={r.image} className="h-11 w-11" /> : <img src={r.image ?? ""} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
                 <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.name}{r.mine && <span className="ml-2 text-sm font-normal text-primary">You</span>}</span><span className="block truncate text-sm text-muted-foreground">{r.detail}</span></span>
                 <span className="font-score text-xl font-bold">{r.score.toLocaleString("en-US")}</span>
               </Link>

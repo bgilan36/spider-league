@@ -6,22 +6,26 @@
  *   Speed     who strikes first, and how well it dodges.
  *   Defense   how well it braces.
  *   Damage    Bite: the biggest single hit.
- *   Venom     Venom: a small hit, then poison at the start of each of its turns.
+ *   Venom     Venom: a small hit, then poison at the start of each of its turns for the rest of the match.
  *   Webcraft  Web: a small hit that tangles. A tangled spider rolls worse until its next turn is over.
+ *
+ * One dose of venom is all a spider can take. Once it lands, that attack gives way to a follow-up that suits the
+ * attacker: web builders Wrap (Webcraft, much harder on a tangled spider), hunters Pounce (Speed, too fast to dodge).
  */
 import type { StatKey } from "./tournament-config.ts";
 import type { Stats } from "./tournament-engine.ts";
 
-export type Move = "bite" | "venom" | "web";
+export type Move = "bite" | "venom" | "web" | "wrap" | "pounce";
 export type Guard = "dodge" | "brace";
 /** 0 missed the mark, 1 good, 2 perfect. */
 export type Timing = 0 | 1 | 2;
 export type Side = "me" | "foe";
 export type Rng = () => number;
 
-export const MOVES: Move[] = ["bite", "venom", "web"];
+/** Stored Cup matches keep a move as its place in this list, so only ever add to the end. */
+export const MOVES: Move[] = ["bite", "venom", "web", "wrap", "pounce"];
 export const GUARDS: Guard[] = ["dodge", "brace"];
-export const MOVE_STAT: Record<Move, StatKey> = { bite: "damage", venom: "venom", web: "webcraft" };
+export const MOVE_STAT: Record<Move, StatKey> = { bite: "damage", venom: "venom", web: "webcraft", wrap: "webcraft", pounce: "speed" };
 export const GUARD_STAT: Record<Guard, StatKey> = { dodge: "speed", brace: "defense" };
 
 export const FIGHT = {
@@ -31,8 +35,11 @@ export const FIGHT = {
   /** How often a computer-run opponent times it badly, well, perfectly. */
   FOE_TIMING: [0.3, 0.5, 0.2],
   BITE: { base: 14, perPoint: 0.20 },
-  VENOM: { base: 9, perPoint: 0.10, tickBase: 3, tickPerPoint: 0.11, turns: 3 },
+  VENOM: { base: 9, perPoint: 0.10, tickBase: 2, tickPerPoint: 0.08 },
   WEB: { base: 10, perPoint: 0.15, tangle: 5 },
+  /** `bound` multiplies the hit on a spider that's already tangled. */
+  WRAP: { base: 11, perPoint: 0.15, bound: 1.6 },
+  POUNCE: { base: 11, perPoint: 0.15 },
   /** Extra damage for each point the attack won by. */
   PER_MARGIN: 0.8,
   BRACE: { held: 0.15, broken: 0.55 },
@@ -42,7 +49,7 @@ export const FIGHT = {
   TIRED_STEP: 0.25,
 } as const;
 
-export interface Fighter { stats: Stats; hp: number; max: number; poison: { left: number; tick: number } | null; tangled: boolean }
+export interface Fighter { stats: Stats; hp: number; max: number; /** Lasts until the match ends. Matches begun under the old rules also carry `left`, the turns it has to run. */ poison: { tick: number; left?: number } | null; tangled: boolean }
 export interface FightState { me: Fighter; foe: Fighter; round: number; phase: "attack" | "defend" | "over"; incoming: Move | null; used: Partial<Record<StatKey, number>>; first: Side }
 export interface Roll { die: number; bonus: number; timing: number; tangled: number; total: number }
 export type FightEvent =
@@ -56,11 +63,20 @@ const other = (s: Side): Side => (s === "me" ? "foe" : "me");
 
 const fighter = (stats: Stats): Fighter => { const hp = Math.max(1, Math.round(stats.hit_points)); return { stats, hp, max: hp, poison: null, tangled: false }; };
 
+/** What follows the venom once it's in: whichever of its two hunting styles the spider is better at. */
+export const followUp = (stats: Stats): Move => (stats.webcraft >= stats.speed ? "wrap" : "pounce");
+/** The three attacks open to a spider right now. */
+export const movesFor = (from: Fighter, to: Fighter): Move[] => ["bite", to.poison ? followUp(from.stats) : "venom", "web"];
+/** Nothing dodges a pounce. */
+export const guardsFor = (move: Move | null): Guard[] => (move === "pounce" ? ["brace"] : GUARDS);
+
 /** What a move does to someone who doesn't stop it, before the margin is added. */
-export function strengthOf(move: Move, stats: Stats) {
+export function strengthOf(move: Move, stats: Stats, tangled = false) {
   const s = stats[MOVE_STAT[move]];
   if (move === "bite") return { hit: FIGHT.BITE.base + s * FIGHT.BITE.perPoint, tick: 0 };
   if (move === "venom") return { hit: FIGHT.VENOM.base + s * FIGHT.VENOM.perPoint, tick: Math.round(FIGHT.VENOM.tickBase + s * FIGHT.VENOM.tickPerPoint) };
+  if (move === "wrap") return { hit: (FIGHT.WRAP.base + s * FIGHT.WRAP.perPoint) * (tangled ? FIGHT.WRAP.bound : 1), tick: 0 };
+  if (move === "pounce") return { hit: FIGHT.POUNCE.base + s * FIGHT.POUNCE.perPoint, tick: 0 };
   return { hit: FIGHT.WEB.base + s * FIGHT.WEB.perPoint, tick: 0 };
 }
 
@@ -74,7 +90,7 @@ const LANDS = new Map<number, number>();
 const lands = (lead: number) => { const k = Math.max(-25, Math.min(25, lead)); let v = LANDS.get(k); if (v === undefined) { v = chanceToBeat(k); LANDS.set(k, v); } return v; };
 
 export function oddsToLand(move: Move, from: Fighter, to: Fighter, timing: Timing = 1): number {
-  const guard = Math.max(...GUARDS.map((g) => bonusOf(to.stats[GUARD_STAT[g]])));
+  const guard = Math.max(...guardsFor(move).map((g) => bonusOf(to.stats[GUARD_STAT[g]])));
   return lands(bonusOf(from.stats[MOVE_STAT[move]]) + FIGHT.TIMING_BONUS[timing] - (from.tangled ? FIGHT.WEB.tangle : 0) - guard - 2 + (to.tangled ? FIGHT.WEB.tangle : 0));
 }
 export function oddsToStop(guard: Guard, move: Move, me: Fighter, from: Fighter, timing: Timing = 1): number {
@@ -83,19 +99,23 @@ export function oddsToStop(guard: Guard, move: Move, me: Fighter, from: Fighter,
 
 /** Roughly how many hit points a move is worth right now. */
 function worth(move: Move, from: Fighter, to: Fighter): number {
-  const s = strengthOf(move, from.stats), p = oddsToLand(move, from, to);
-  const poison = move === "venom" ? s.tick * (FIGHT.VENOM.turns - (to.poison?.left ?? 0)) : 0;
+  const s = strengthOf(move, from.stats, to.tangled), p = oddsToLand(move, from, to);
+  // Poison is worth more the longer the match has to run, and a long match is one where the target is healthy.
+  const poison = move === "venom" ? s.tick * Math.min(5, Math.ceil(to.hp / 14)) : 0;
   const control = move === "web" && !to.tangled ? 11 : 0;
-  return p * (s.hit + 2 + Math.min(poison, Math.max(0, to.hp - s.hit)) + control) + (1 - p) * s.hit * 0.2;
+  // A braced hit still does some of its damage, but never all of it.
+  const share = move === "pounce" ? 0.75 : 1;
+  return p * (s.hit * share + 2 + Math.min(poison, Math.max(0, to.hp - s.hit)) + control) + (1 - p) * s.hit * 0.2;
 }
 /** Picks a move the way a decent player would: usually the best one, not always. */
 export function chooseMove(from: Fighter, to: Fighter, rng: Rng, sharp = 0.35): Move {
-  const w = MOVES.map((m) => Math.exp(worth(m, from, to) * sharp));
+  const moves = movesFor(from, to), w = moves.map((m) => Math.exp(worth(m, from, to) * sharp));
   let x = rng() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < MOVES.length; i++) { x -= w[i]; if (x <= 0) return MOVES[i]; }
+  for (let i = 0; i < moves.length; i++) { x -= w[i]; if (x <= 0) return moves[i]; }
   return "bite";
 }
 export function chooseGuard(me: Fighter, from: Fighter, move: Move, rng: Rng, sharp = 6): Guard {
+  if (guardsFor(move).length === 1) return guardsFor(move)[0];
   const v = GUARDS.map((g) => { const p = oddsToStop(g, move, me, from); return g === "dodge" ? p : p * (1 - FIGHT.BRACE.held) + (1 - p) * (1 - FIGHT.BRACE.broken); });
   const e = v.map((x) => Math.exp(x * sharp));
   return rng() * (e[0] + e[1]) < e[0] ? "dodge" : "brace";
@@ -112,7 +132,7 @@ function strike(s: FightState, by: Side, move: Move, guard: Guard, atkTiming: Ti
   const attack = roll(rng, a, MOVE_STAT[move], atkTiming), defend = roll(rng, d, GUARD_STAT[guard], defTiming);
   const critical = attack.die === 20 && defend.die !== 20;
   const landed = critical || (attack.die !== 1 && attack.total > defend.total);
-  const { hit, tick } = strengthOf(move, a.stats);
+  const { hit, tick } = strengthOf(move, a.stats, d.tangled);
   const tired = 1 + Math.max(0, s.round - FIGHT.TIRED_FROM + 1) * FIGHT.TIRED_STEP;
   const force = (hit + (landed ? Math.max(0, attack.total - defend.total) * FIGHT.PER_MARGIN : 0)) * (critical ? FIGHT.CRITICAL : 1) * tired;
   const share = landed ? (guard === "brace" ? FIGHT.BRACE.broken : 1) : guard === "brace" ? FIGHT.BRACE.held : 0;
@@ -121,10 +141,10 @@ function strike(s: FightState, by: Side, move: Move, guard: Guard, atkTiming: Ti
   // Being tangled lasts through the attack it spoils and the next defense.
   const poisoned = landed && move === "venom" && d.hp > 0, tangled = landed && move === "web" && d.hp > 0;
   d.tangled = tangled || false;
-  if (poisoned) d.poison = { left: FIGHT.VENOM.turns, tick };
+  if (poisoned) d.poison = { tick };
   events.push({ type: "clash", by, move, guard, attack, defend, landed, critical, damage, poisoned, tangled, hp: d.hp });
   const credit = (k: StatKey, n: number) => { s.used[k] = Math.round(((s.used[k] ?? 0) + n) * 10) / 10; };
-  if (by === "me" && landed) credit(MOVE_STAT[move], damage + (poisoned ? tick * FIGHT.VENOM.turns : 0) + (tangled ? 11 : 0));
+  if (by === "me" && landed) credit(MOVE_STAT[move], damage + (tangled ? 11 : 0));
   if (by === "foe") { if (!landed) credit(GUARD_STAT[guard], force * (1 - share)); else if (guard === "brace") credit("defense", force * (1 - share)); }
 }
 
@@ -134,7 +154,7 @@ function startTurn(s: FightState, side: Side, events: FightEvent[]) {
   if (!f.poison) return;
   const damage = Math.min(f.hp, f.poison.tick);
   f.hp -= damage;
-  f.poison = f.poison.left > 1 ? { ...f.poison, left: f.poison.left - 1 } : null;
+  if (side === "foe") s.used.venom = (s.used.venom ?? 0) + damage;
   events.push({ type: "poison", on: side, damage, hp: f.hp });
 }
 
@@ -167,14 +187,16 @@ export function startFight(me: Stats, foe: Stats, rng: Rng): FightState {
 export function act(state: FightState, choice: { move?: Move; guard?: Guard; timing: Timing }, rng: Rng): { state: FightState; events: FightEvent[] } {
   const s: FightState = structuredClone(state), events: FightEvent[] = [];
   if (s.phase === "attack") {
-    if (!choice.move) throw new Error("Choose an attack.");
-    strike(s, "me", choice.move, chooseGuard(s.foe, s.me, choice.move, rng), choice.timing, foeTiming(rng), rng, events);
+    // Pages opened before one dose was the limit can still ask for a second.
+    const move = choice.move === "venom" && s.foe.poison ? followUp(s.me.stats) : choice.move;
+    if (!move || !movesFor(s.me, s.foe).includes(move)) throw new Error("Choose an attack.");
+    strike(s, "me", move, chooseGuard(s.foe, s.me, move, rng), choice.timing, foeTiming(rng), rng, events);
     if (over(s, events)) return { state: s, events };
     if (s.first === "foe") s.round++;
     foeTurn(s, rng, events);
   } else if (s.phase === "defend") {
     if (!choice.guard || !s.incoming) throw new Error("Choose a defense.");
-    strike(s, "foe", s.incoming, choice.guard, foeTiming(rng), choice.timing, rng, events);
+    strike(s, "foe", s.incoming, guardsFor(s.incoming).includes(choice.guard) ? choice.guard : "brace", foeTiming(rng), choice.timing, rng, events);
     if (over(s, events)) return { state: s, events };
     if (s.first === "me") s.round++;
     myTurn(s, events);

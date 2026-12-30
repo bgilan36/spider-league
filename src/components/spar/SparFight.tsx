@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import ShareButton from "@/components/share/ShareButton";
 import SpinningWeb from "@/components/upload/SpinningWeb";
 import { STAT_KEYS } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,7 @@ import D20 from "./D20";
 import SilkBurst from "./SilkBurst";
 import TimingBar from "./TimingBar";
 import { callSpar, SparError } from "./useSparring";
-import { FIGHT, GUARDS, GUARD_NAME, GUARD_STAT, MOVES, MOVE_NAME, MOVE_STAT, oddsToLand, oddsToStop, STAT_NAME, strengthOf, tell, type FightEvent, type FightState, type Guard, type LiveFight, type Move, type Roll, type Side, type SparCorner, type Timing, type TurnResult } from "./fight";
+import { FIGHT, followUp, guardsFor, GUARD_NAME, GUARD_STAT, movesFor, MOVE_NAME, MOVE_STAT, oddsToLand, oddsToStop, STAT_NAME, strengthOf, tell, type FightEvent, type FightState, type Guard, type LiveFight, type Move, type Roll, type Side, type SparCorner, type Timing, type TurnResult } from "./fight";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,8 +18,8 @@ const STEADY = "spar-always-plus-two";
 const readSteady = () => { try { const v = localStorage.getItem(STEADY); return v === null ? calm() : v === "1"; } catch { return calm(); } };
 
 type Mood = "choose" | "timing" | "rolling" | "playing" | "stuck" | "over";
-interface Look { hp: number; poison: number; tangled: boolean; float: { id: number; text: string } | null; burst?: "hit" | "block" }
-const lookOf = (f: FightState["me"]): Look => ({ hp: f.hp, poison: f.poison?.left ?? 0, tangled: f.tangled, float: null });
+interface Look { hp: number; poison: boolean; tangled: boolean; float: { id: number; text: string } | null; burst?: "hit" | "block" }
+const lookOf = (f: FightState["me"]): Look => ({ hp: f.hp, poison: !!f.poison, tangled: f.tangled, float: null });
 
 function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; max: number; side: Side; lost: boolean }) {
   const share = Math.max(0, look.hp / max);
@@ -26,7 +27,7 @@ function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; m
     <div className={cn("min-w-0 transition-opacity duration-500", lost && "opacity-45")}>
       <div key={look.float?.id ?? "still"} className={cn("relative aspect-[4/3] overflow-hidden rounded-xl bg-secondary sm:aspect-square max-sm:[@media(min-height:740px)]:aspect-square", look.float && look.burst !== "block" && "spar-hit")}>
         <img src={who.image_url} alt="" className="h-full w-full object-cover" />
-        {look.poison > 0 && <span className="absolute inset-0 bg-stat-venom/25 shadow-[inset_0_0_0_3px_hsl(var(--stat-venom))]" />}
+        {look.poison && <span className="absolute inset-0 bg-stat-venom/25 shadow-[inset_0_0_0_3px_hsl(var(--stat-venom))]" />}
         {look.tangled && <SpinningWeb done={false} quick />}
         {look.burst === "block" && <span className="spar-shield absolute inset-0 rounded-xl" />}
         {look.burst && <SilkBurst className="left-1/2 top-1/2 h-[118%] w-[118%] max-w-none -translate-x-1/2 -translate-y-1/2" />}
@@ -40,7 +41,7 @@ function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; m
         <div className={cn("h-full rounded-full transition-[width] duration-500", share > 0.5 ? "bg-stat-hp" : share > 0.25 ? "bg-stat-speed" : "bg-stat-damage")} style={{ width: `${share * 100}%` }} />
       </div>
       <p className="mt-1 flex min-h-5 gap-3 text-sm font-medium">
-        {look.poison > 0 && <span className="text-stat-venom">Poisoned</span>}
+        {look.poison && <span className="text-stat-venom">Poisoned</span>}
         {look.tangled && <span className="text-stat-webcraft">Tangled</span>}
       </p>
     </div>
@@ -73,6 +74,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
   const sent = useRef<{ timing: Timing; choice: Move | Guard } | null>(null);
   const alive = useRef(true);
   const floats = useRef(0);
+  const explained = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const names: Record<Side, string> = { me: at.mine.nickname, foe: at.opponent.nickname };
@@ -91,7 +93,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
         const hurt: Side = mineAttacks ? "foe" : "me";
         // Perfect timing pays off twice: when the marker stops, and again if the attack lands or the defense holds.
         const flawless = (mineAttacks ? e.attack : e.defend).timing === FIGHT.TIMING_BONUS[2] && e.landed === mineAttacks;
-        set(hurt)((v) => ({ ...v, hp: e.hp, tangled: e.tangled, poison: e.poisoned ? FIGHT.VENOM.turns : v.poison, burst: flawless ? (mineAttacks ? "hit" : "block") : undefined, float: { id: ++floats.current, text: e.damage ? `−${e.damage}` : "Dodged" } }));
+        set(hurt)((v) => ({ ...v, hp: e.hp, tangled: e.tangled, poison: e.poisoned || v.poison, burst: flawless ? (mineAttacks ? "hit" : "block") : undefined, float: { id: ++floats.current, text: e.damage ? `−${e.damage}` : "Dodged" } }));
         setLine(`${flawless ? (mineAttacks ? "Perfect hit. " : e.guard === "dodge" ? "Perfect dodge. " : "Perfect block. ") : ""}${tell(e, names)}`);
         await wait(1300 * slow);
       } else if (e.type === "poison") {
@@ -126,20 +128,28 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
       setMood("stuck");
     }
   };
-  const pick = (c: Move | Guard) => { setChoice(c); if (steady) void send(c, 1); else setMood("timing"); };
+  const pick = (c: Move | Guard) => { if (swapped && !defending) explained.current = true; setChoice(c); if (steady) void send(c, 1); else setMood("timing"); };
   const keepSteady = (on: boolean) => { setSteady(on); try { localStorage.setItem(STEADY, on ? "1" : "0"); } catch { /* just for this match then */ } };
 
   const f = at.fight, over = mood === "over", won = !!at.result?.won;
-  const incoming = f.incoming ? strengthOf(f.incoming, f.foe.stats) : null;
+  const incoming = f.incoming ? strengthOf(f.incoming, f.foe.stats, f.me.tangled) : null, about = Math.round(incoming?.hit ?? 0);
+  // One dose is the limit, so say what replaced it the first time it's missing.
+  const swapped = !!f.foe.poison && !explained.current;
   const title = over ? (won ? `${names.me} wins` : `${names.foe} wins`) : mood === "timing" || mood === "choose" ? (defending ? "Defend" : "Attack") : `Round ${f.round}`;
-  const prompt = defending && f.incoming
-    ? `${names.foe} ${f.incoming === "bite" ? `lunges to bite, for about ${Math.round(incoming!.hit)}` : f.incoming === "venom" ? `bares its venom: about ${Math.round(incoming!.hit)}, then ${incoming!.tick} a turn` : `throws a web: about ${Math.round(incoming!.hit)}, and it tangles`}.`
-    : `${names.me}'s turn to attack.`;
+  const coming: Record<Move, string> = {
+    bite: `lunges to bite, for about ${about}`, venom: `bares its venom: about ${about}, then ${incoming?.tick} every turn`, web: `throws a web: about ${about}, and it tangles`,
+    wrap: `moves in to wrap ${names.me} in silk, for about ${about}`, pounce: `pounces, too fast to dodge: about ${about}`,
+  };
+  const prompt = defending && f.incoming ? `${names.foe} ${coming[f.incoming]}.`
+    : swapped ? `The venom is in and working. ${MOVE_NAME[followUp(f.me.stats)]} takes its place.` : `${names.me}'s turn to attack.`;
   const gains = STAT_KEYS.filter((k) => at.result?.gains[k]);
 
   const options = defending
-    ? GUARDS.map((g) => ({ id: g, name: GUARD_NAME[g], stat: STAT_NAME[GUARD_STAT[g]], value: f.me.stats[GUARD_STAT[g]], odds: oddsToStop(g, f.incoming ?? "bite", f.me, f.foe), what: g === "dodge" ? "Take nothing, or all of it" : `Take a little, or about half` }))
-    : MOVES.map((m) => { const s = strengthOf(m, f.me.stats); return { id: m, name: MOVE_NAME[m], stat: STAT_NAME[MOVE_STAT[m]], value: f.me.stats[MOVE_STAT[m]], odds: oddsToLand(m, f.me, f.foe), what: m === "bite" ? `Hits for about ${Math.round(s.hit)}` : m === "venom" ? `About ${Math.round(s.hit)}, then ${s.tick} a turn for ${FIGHT.VENOM.turns}` : `About ${Math.round(s.hit)}, and −${FIGHT.WEB.tangle} to its next rolls` }; });
+    ? guardsFor(f.incoming).map((g) => ({ id: g, name: GUARD_NAME[g], stat: STAT_NAME[GUARD_STAT[g]], value: f.me.stats[GUARD_STAT[g]], odds: oddsToStop(g, f.incoming ?? "bite", f.me, f.foe), what: g === "dodge" ? "Take nothing, or all of it" : `Take a little, or about half` }))
+    : movesFor(f.me, f.foe).map((m) => { const s = strengthOf(m, f.me.stats, f.foe.tangled), hit = Math.round(s.hit); return { id: m, name: MOVE_NAME[m], stat: STAT_NAME[MOVE_STAT[m]], value: f.me.stats[MOVE_STAT[m]], odds: oddsToLand(m, f.me, f.foe), what: {
+      bite: `Hits for about ${hit}`, venom: `About ${hit}, then ${s.tick} every turn. Works once`, web: `About ${hit}, and −${FIGHT.WEB.tangle} to its next rolls`,
+      wrap: f.foe.tangled ? `About ${hit}. It's tangled, so this hits hard` : `About ${hit}, or ${Math.round(s.hit * FIGHT.WRAP.bound)} once it's tangled`, pounce: `About ${hit}, and it can't dodge`,
+    }[m] }; });
   const cheering = perfect && (mood === "timing" || mood === "rolling");
   const special = (r: Roll | null) => (r?.die === 20 ? "best" : r?.die === 1 ? "worst" : null);
 
@@ -179,7 +189,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
             </div>
           )}
           {mood === "timing" && choice && (
-            <TimingBar key={at.turn} round={f.round} label={defending ? GUARD_NAME[choice as Guard] : choice === "web" ? "Throw the web" : choice === "venom" ? "Inject venom" : "Bite"} onLock={(t) => { setPerfect(t === 2); window.setTimeout(() => void send(choice, t), t === 2 ? 620 : 220); }} onSkip={() => { keepSteady(true); void send(choice, 1); }} />
+            <TimingBar key={at.turn} round={f.round} label={defending ? GUARD_NAME[choice as Guard] : { bite: "Bite", venom: "Inject venom", web: "Throw the web", wrap: "Wrap it in silk", pounce: "Pounce" }[choice as Move]} onLock={(t) => { setPerfect(t === 2); window.setTimeout(() => void send(choice, t), t === 2 ? 620 : 220); }} onSkip={() => { keepSteady(true); void send(choice, 1); }} />
           )}
           {mood === "stuck" && <Button size="lg" className="w-full" onClick={() => sent.current && void send(sent.current.choice, sent.current.timing)}>Try again</Button>}
           {over && at.result && (
@@ -195,7 +205,11 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
               ) : (
                 <p className="rounded-xl bg-card px-4 py-3 text-sm">{won ? (at.result.no_points ? `${names.foe} was too far below ${names.me} for a win to earn points.` : `${names.me} has already earned all it can for now.`) : `${names.me} keeps every point. Losing a spar costs nothing.`}</p>
               )}
-              <Button size="lg" className="w-full" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
+              <div className="flex gap-3">
+                {won && <ShareButton size="lg" label="Share the win" className="flex-1" moment={{ kind: "spar", mine: at.mine, foe: at.opponent, rounds: at.result.rounds, hpLeft: f.me.hp, hpMax: f.me.max, gains: gains.map((k) => [STAT_NAME[k], at.result!.gains[k]!]) }} />}
+                <Button size="lg" className="flex-1" onClick={onClose}>{left > 0 && !won ? `Done, ${left} left today` : "Done"}</Button>
+              </div>
+              {won && left > 0 && <p className="text-center text-sm text-muted-foreground">{left === 1 ? "One more spar" : `${left} more spars`} left today</p>}
             </div>
           )}
           {(mood === "rolling" || mood === "playing") && <p className="sr-only"><Loader2 />Rolling</p>}

@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 export {
-  TOURNAMENT, SPARRING, STAT_KEYS, STAT_LABELS, STARTER_IMAGE_PATTERN, isStarterSpider, roundName,
+  TOURNAMENT, SPARRING, STAT_KEYS, STAT_LABELS, STARTER_IMAGE_PATTERN, cupCardPath, isStarterSpider, roundName,
 } from "../../supabase/functions/_shared/tournament-config.ts";
 export type { StatKey } from "../../supabase/functions/_shared/tournament-config.ts";
 import type { Bout } from "../../supabase/functions/_shared/cup-fight.ts";
@@ -92,10 +92,17 @@ export async function logEvent(event: AppEvent, props: Record<string, unknown> =
   }
 }
 
-/** Public share link: crawlers get an OG card; people get redirected to /cup/:weekId. */
-export function cupShareUrl(weekId: string) {
-  // App URL, not the og-card function: Supabase serves function HTML as text/plain.
-  return `https://spiderleague.app/cup/${encodeURIComponent(weekId)}`;
+/** Is this new catch in the week's lineup? Without a chosen lineup, the strongest few of the week are entered. */
+export async function isEntered(userId: string, spiderId: string): Promise<boolean> {
+  const db = supabase as any;
+  const { data: week } = await db.from("game_weeks").select("id, starts_at, locks_at").eq("status", "open").eq("is_test", false).order("starts_at", { ascending: false }).limit(1).maybeSingle();
+  if (!week) return false;
+  const [{ data: chosen }, { data: fresh }] = await Promise.all([
+    db.from("weekly_entries").select("spider_id").eq("week_id", week.id).eq("user_id", userId).eq("is_veteran", false),
+    db.from("spiders").select("id").eq("owner_id", userId).gte("created_at", week.starts_at).order("power_score", { ascending: false }).limit(TOURNAMENT.MAX_ENTRIES_PER_USER),
+  ]);
+  const ids = chosen?.length ? chosen.map((e: any) => e.spider_id) : (fresh ?? []).map((s: any) => s.id);
+  return ids.includes(spiderId);
 }
 
 export async function sha256Hex(blob: Blob): Promise<string> {
