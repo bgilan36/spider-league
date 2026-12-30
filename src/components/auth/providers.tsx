@@ -6,8 +6,6 @@ export type ProviderId = "google" | "apple" | "discord" | "facebook";
 export const PROVIDER_NAME: Record<string, string> = { google: "Google", apple: "Apple", discord: "Discord", facebook: "Facebook", email: "email and password" };
 
 const ORDER: ProviderId[] = ["google", "apple", "discord", "facebook"];
-/** Switched on in Supabase, but not working yet. Discord has an email address saved where its app ID should be. */
-const NOT_READY = new Set<ProviderId>(["discord"]);
 
 /** Marks from simple-icons, one color each so they sit on any button. */
 const MARK: Record<Exclude<ProviderId, "google">, string> = {
@@ -43,6 +41,6 @@ export function useSignInOptions(): { providers: ProviderId[]; passkeys: boolean
       return (await r.json()) as { external?: Record<string, boolean>; passkeys_enabled?: boolean };
     },
   });
-  const providers = data?.external ? ORDER.filter((p) => data.external![p] && !NOT_READY.has(p)) : (["google"] as ProviderId[]);
+  const providers = data?.external ? ORDER.filter((p) => data.external![p]) : (["google"] as ProviderId[]);
   return { providers, passkeys: !!data?.passkeys_enabled && typeof window !== "undefined" && "PublicKeyCredential" in window };
 }
