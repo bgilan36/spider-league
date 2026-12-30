@@ -6,9 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const APP_ORIGIN = "https://spiderleague.app";
-const CARD_VERSION = "v2";
+const CARD_VERSION = "v3";
 
 export type ShareKind = "spider" | "battle";
+
+/** Cards saved with an older design are remade the next time someone shares. */
+export const isCurrentCard = (url?: string | null) => !!url?.includes(`-${CARD_VERSION}.png`);
 
 export function buildShareUrl(kind: ShareKind, id: string): string {
   // Share the app's own URL. Supabase serves edge-function HTML as text/plain,
@@ -51,7 +54,7 @@ export async function ensureShareCard(opts: {
 }): Promise<{ shareUrl: string; imageUrl: string | null }> {
   const shareUrl = buildShareUrl(opts.kind, opts.id);
 
-  if (opts.existingImageUrl?.includes(`-${CARD_VERSION}.png`)) {
+  if (isCurrentCard(opts.existingImageUrl)) {
     return { shareUrl, imageUrl: opts.existingImageUrl };
   }
 

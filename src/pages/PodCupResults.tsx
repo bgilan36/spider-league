@@ -88,7 +88,7 @@ export default function PodCupResults() {
         <h1 className="text-3xl font-black">{podName} · {label}</h1>
       </div>
 
-      <ChampionReveal champion={champ} title={`${podName} Champion · ${label}`} recap={bracket.final_recap} />
+      <ChampionReveal champion={champ} result={null} title={`${podName} Champion · ${label}`} recap={bracket.final_recap} />
 
       <div className="grid grid-cols-3 gap-2">
         <Stat icon={Users} label="Spiders" value={bracket.participants.length} />

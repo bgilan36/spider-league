@@ -7,22 +7,24 @@ import { DesktopTabLinks } from '@/components/nav/AppTabs';
 import { HowItWorksModal } from '@/components/HowItWorksModal';
 import NotificationsDropdown from '@/components/NotificationsDropdown';
 import { UserProfileMenu } from '@/components/UserProfileMenu';
-
-const LOGO = '/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png';
+import LeagueBrand from '@/components/brand/LeagueBrand';
+import { cn } from '@/lib/utils';
 
 const GlobalHeader: React.FC = () => {
   const location = useLocation();
   const { user } = useAuth();
 
-  // The signed-out Home page has its own header.
-  if (location.pathname === '/' && !user) return null;
+  // The signed-out Home and sign-in pages carry their own logo.
+  if (!user && ['/', '/auth'].includes(location.pathname)) return null;
+  // Signed-in tabs need the room until the screen is wide.
+  const wide = user ? 'lg' : 'sm';
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-16 min-w-0 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-lg">
-          <img src={LOGO} alt="" className="h-8 w-8 object-contain" />
-          <span className="font-display text-base font-bold md:hidden lg:inline">Spider League</span>
+      <div className="mx-auto flex h-[4.5rem] min-w-0 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-16">
+        <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center rounded-lg">
+          <LeagueBrand layout="symbol" width={48} decorative className={wide === 'lg' ? 'lg:hidden' : 'sm:hidden'} />
+          <LeagueBrand width={220} decorative className={cn('hidden', wide === 'lg' ? 'lg:block' : 'sm:block')} />
         </Link>
 
         {user && <DesktopTabLinks pathname={location.pathname} />}

@@ -30,7 +30,7 @@ function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; m
         {look.tangled && <SpinningWeb done={false} quick />}
         {look.burst === "block" && <span className="spar-shield absolute inset-0 rounded-xl" />}
         {look.burst && <SilkBurst className="left-1/2 top-1/2 h-[118%] w-[118%] max-w-none -translate-x-1/2 -translate-y-1/2" />}
-        {look.float && <span className={cn("spar-float font-score absolute inset-x-0 top-1/3 text-center text-4xl font-extrabold [text-shadow:0_2px_10px_rgb(0_0_0/.9)]", look.burst ? "text-champion" : "text-white")}>{look.float.text}</span>}
+        {look.float && <span className={cn("spar-float font-score absolute inset-x-0 top-1/3 text-center text-4xl font-extrabold [text-shadow:0_2px_10px_rgb(0_0_0/.9)]", look.burst ? "text-primary" : "text-white")}>{look.float.text}</span>}
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <p className="truncate font-semibold">{who.nickname}</p>
@@ -49,7 +49,7 @@ function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; m
 
 function Sum({ roll, stat, right, perfect }: { roll: Roll | null; stat: string; right?: boolean; perfect?: boolean }) {
   if (!roll) return <div className="flex-1" />;
-  const part = (n: number, label: string, best?: boolean) => n !== 0 && <span className={cn("block text-sm", best ? "font-medium text-champion" : "text-muted-foreground")}><span className={cn("font-medium", !best && "text-foreground")}>{n > 0 ? `+${n}` : `−${-n}`}</span> {label}</span>;
+  const part = (n: number, label: string, best?: boolean) => n !== 0 && <span className={cn("block text-sm", best ? "font-medium text-primary" : "text-muted-foreground")}><span className={cn("font-medium", !best && "text-foreground")}>{n > 0 ? `+${n}` : `−${-n}`}</span> {label}</span>;
   return (
     <div className={cn("min-w-0 flex-1 leading-tight", right && "text-right")}>
       <span className="font-score block text-3xl font-extrabold leading-none">{roll.total}</span>
@@ -163,7 +163,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
           </div>
         )}
 
-        <p role="status" className={cn("min-h-12 text-center leading-snug", cheering ? "spar-cheer font-display text-xl font-bold text-champion" : mood === "choose" || mood === "timing" ? "text-muted-foreground" : "font-semibold")}>{mood === "choose" ? prompt : cheering ? "Perfect timing" : mood === "timing" ? "Tap when the marker crosses the blue." : over ? `It took ${at.result?.rounds === 1 ? "one round" : `${at.result?.rounds} rounds`}.` : line}</p>
+        <p role="status" className={cn("min-h-12 text-center leading-snug", cheering ? "spar-cheer font-display text-xl font-bold text-primary" : mood === "choose" || mood === "timing" ? "text-muted-foreground" : "font-semibold")}>{mood === "choose" ? prompt : cheering ? "Perfect timing" : mood === "timing" ? "Tap when the marker crosses the blue." : over ? `It took ${at.result?.rounds === 1 ? "one round" : `${at.result?.rounds} rounds`}.` : line}</p>
 
         <div className="min-h-[14.5rem] max-sm:mt-auto">
           {mood === "choose" && (

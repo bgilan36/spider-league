@@ -184,7 +184,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
                     <div className="flex items-baseline justify-between gap-2"><p className="truncate font-semibold">{o.nickname}</p><span className="font-score text-xl font-bold">{o.power_score}</span></div>
                     <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />
                     <p className="hidden truncate text-sm text-muted-foreground sm:block">Caught by {o.owner_name}</p>
-                    <p className={cn("mt-1 text-sm font-medium sm:mt-2", o.difficulty === "tougher" ? "text-champion" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</p>
+                    <p className={cn("mt-1 text-sm font-medium sm:mt-2", o.difficulty === "tougher" ? "text-critical" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</p>
                   </div>
                   <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
                 </li>

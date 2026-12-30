@@ -3,6 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { tell } from "@/components/spar/fight";
 import { holdConfetti } from "@/hooks/useConfetti";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import type { CupResult } from "@/lib/cupAward";
 import { STAT_KEYS, type Match, type Participant } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import { boutEvents, whyItWon, type Bout } from "../../../supabase/functions/_shared/cup-fight.ts";
@@ -23,7 +25,7 @@ function Face({ p, won }: { p: Participant; won: boolean }) {
 function Pip({ n, side }: { n: number; side: "a" | "b" }) {
   return (
     <svg viewBox="0 0 24 26" aria-hidden className="h-7 w-[1.6rem] shrink-0">
-      <polygon points="12,1 23,7 23,19 12,25 1,19 1,7" className={cn(n === 20 ? "fill-champion" : side === "a" ? "fill-primary" : "fill-foreground/80")} />
+      <polygon points="12,1 23,7 23,19 12,25 1,19 1,7" className={cn(n === 20 ? "fill-critical" : side === "a" ? "fill-primary" : "fill-foreground/80")} />
       <text x="12" y="17.5" textAnchor="middle" className="font-score fill-background text-[12px] font-extrabold">{n}</text>
     </svg>
   );
@@ -76,7 +78,7 @@ function BoutCard({ bout, n, a, b }: { bout: Bout; n: number; a: Participant; b:
 }
 
 /** What happened in one Cup match, and why. */
-export default function MatchRecap({ match, a, b, stage, played, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; onClose: () => void }) {
+export default function MatchRecap({ match, a, b, stage, played, result, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; /** The verified Cup result, only when this is the match that won it. */ result?: CupResult | null; onClose: () => void }) {
   useEffect(() => holdConfetti(), []);
   const score = [match.rounds.filter((r) => r.winner === "a").length, match.rounds.filter((r) => r.winner === "b").length];
   const aWon = match.winner_id === a.id, winner = aWon ? a : b;
@@ -87,6 +89,7 @@ export default function MatchRecap({ match, a, b, stage, played, onClose }: { ma
         <div className="pr-10">
           <DialogTitle className="font-display text-xl font-bold">{played ? `${winner.name} wins` : `${a.name} vs ${b.name}`}</DialogTitle>
           <DialogDescription>{stage}, best of three</DialogDescription>
+          {played && result && <p className="mt-3 flex items-center gap-2.5"><CupCrown result={result} /><CupTitle result={result} /></p>}
         </div>
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">

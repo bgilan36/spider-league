@@ -36,10 +36,10 @@ function unsubLink(token: string, kind: string) {
 }
 
 // ---------- Look and feel ----------
-// Light body for the widest support (mail apps recolour dark emails unpredictably), dark brand bar, one blue action.
-const INK = "#10151e", SOFT = "#5b6676", LINE = "#e3e7ee", BLUE = "#1f5fe0", PAGE = "#eef1f6";
+// Light body for the widest support (mail apps recolour dark emails unpredictably), Ink brand bar, one Deep Ice action.
+const INK = "#081523", SOFT = "#52646f", LINE = "#dfe7ea", ACTION = "#006680", PAGE = "#edf2f3";
 const FONT = "Archivo,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const LOGO = `${TOURNAMENT.SITE_URL}/lovable-uploads/12c04e49-1f4c-4ed1-b840-514c07b83c24.png`;
+const LOGO = `${TOURNAMENT.SITE_URL}/brand/spider-league/app/icon-192.png`;
 export const LOCKS = "Sunday at 5 pm Pacific";
 
 function shell(preheader: string, body: string, footer: string) {
@@ -48,7 +48,7 @@ function shell(preheader: string, body: string, footer: string) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}${"&#8199;&#65279;&#847; ".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td style="background:${INK};padding:16px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px"><img src="${LOGO}" width="28" height="28" alt="" style="display:block"></td><td style="font-size:16px;font-weight:700;color:#ffffff">Spider League</td></tr></table></td></tr>
+<tr><td style="background:${INK};padding:14px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:8px"><img src="${LOGO}" width="40" height="40" alt="" style="display:block"></td><td style="font-size:16px;font-weight:700;color:#ffffff">Spider League</td></tr></table></td></tr>
 ${body}
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:20px 28px;font-size:13px;line-height:20px;color:${SOFT}">${footer}</td></tr></table>
@@ -58,12 +58,12 @@ const row = (html: string, pad = "0 28px") => `<tr><td style="padding:${pad}">${
 const h1 = (t: string) => `<h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-0.3px;color:${INK}">${esc(t)}</h1>`;
 const p = (html: string, top = 12) => `<p style="margin:${top}px 0 0;font-size:16px;line-height:25px;color:${INK}">${html}</p>`;
 const button = (href: string, label: string) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:10px;background:${BLUE}"><a href="${esc(href)}" style="display:inline-block;padding:14px 26px;font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none">${esc(label)}</a></td></tr></table>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:10px;background:${ACTION}"><a href="${esc(href)}" style="display:inline-block;padding:14px 26px;font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none">${esc(label)}</a></td></tr></table>`;
 const wide = (src: string, alt: string) => `<img src="${esc(src)}" width="560" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0">`;
 const square = (src: string | null, alt: string, width: number) => src
   ? `<img src="${esc(src)}" width="${width}" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0;border-radius:12px">`
   : `<div style="border-radius:12px;background:${PAGE};padding:50% 0"></div>`;
-const textLink = (href: string, label: string) => `<a href="${esc(href)}" style="color:${BLUE};font-weight:700;text-decoration:none">${esc(label)}</a>`;
+const textLink = (href: string, label: string) => `<a href="${esc(href)}" style="color:${ACTION};font-weight:700;text-decoration:none">${esc(label)}</a>`;
 const listNames = (names: string[]) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 const footerFor = (token: string, kind: "weekly_results" | "friday_nudge") => {
   const a = `color:${SOFT};text-decoration:underline`;

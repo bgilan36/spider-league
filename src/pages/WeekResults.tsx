@@ -11,13 +11,19 @@ import BracketView from "@/components/week/BracketView";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import { cupResult } from "@/lib/cupAward";
 import { ensureCupCard } from "@/lib/cupShareImage";
 import { cupShareUrl, logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 
 const db = supabase as any;
 
+/** Each Cup gets its own page state, so one week's winner can never flash on another. */
 export default function WeekResults() {
   const { weekId = "" } = useParams();
+  return <Results key={weekId} weekId={weekId} />;
+}
+
+function Results({ weekId }: { weekId: string }) {
   useSearchParams();
   const { user, isDemo } = useAuth();
   const { toast } = useToast();
@@ -25,21 +31,27 @@ export default function WeekResults() {
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState<Record<string, boolean>>({});
   const viewedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    let stale = false;
     (async () => {
       setLoading(true);
-      const { data: w } = await db.from("game_weeks").select("*").eq("id", weekId).maybeSingle();
+      const { data: w, error: wErr } = await db.from("game_weeks").select("*").eq("id", weekId).maybeSingle();
+      if (stale) return;
       setWeek(w);
-      const { data: bs } = await db.from("brackets").select("*").eq("week_id", weekId);
+      const { data: bs, error: bErr } = await db.from("brackets").select("*").eq("week_id", weekId);
+      if (stale) return;
+      setFailed(!!(wErr || bErr));
       const all = (bs ?? []) as Bracket[];
       const visible = all.filter((b) => b.type === "global");
       setBrackets(visible);
       const ids = visible.map((b) => b.id);
       if (ids.length) {
         const { data: ms } = await db.from("matches").select("*").in("bracket_id", ids);
+        if (stale) return;
         setMatches(ms ?? []);
       }
       setLoading(false);
@@ -56,6 +68,7 @@ export default function WeekResults() {
       }
       if (user && w) await db.from("result_views").upsert({ user_id: user.id, week_id: weekId }, { onConflict: "user_id,week_id", ignoreDuplicates: true });
     })();
+    return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekId, user?.id]);
 
@@ -81,7 +94,7 @@ export default function WeekResults() {
   const share = async () => {
     const url = cupShareUrl(weekId);
     logEvent("share_clicked", { surface: "results" }, weekId);
-    if (user && gChamp && week && !week.is_test) await ensureCupCard(weekId, { name: gChamp.name, species: gChamp.species, imageUrl: gChamp.image_url, weekLabel: weekLabel(week), owner: gChamp.owner_name });
+    if (user && gChamp && result) await ensureCupCard(weekId, { result, name: gChamp.name, species: gChamp.species, imageUrl: gChamp.image_url, owner: gChamp.owner_name });
     const text = `The ${weekLabel(week)} Spider Cup champion has been crowned 🕷️`;
     try {
       if (navigator.share) await navigator.share({ title: "Spider League Spider Cup", text, url });
@@ -92,8 +105,19 @@ export default function WeekResults() {
   const champ = (b?: Bracket) => b?.participants.find((p) => p.id === b.champion_participant_id);
   const label = weekLabel(week);
   const gChamp = useMemo(() => champ(global), [global]);
+  const result = useMemo(() => cupResult(week, global), [week, global]);
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
+
+  if (failed) {
+    return (
+      <Page className="max-w-xl py-20 text-center sm:py-28">
+        <h1 className="font-display text-3xl font-extrabold">The results didn't load</h1>
+        <p className="mt-3 text-muted-foreground">Check your connection, then try again.</p>
+        <Button className="mt-6" onClick={() => window.location.reload()}>Try again</Button>
+      </Page>
+    );
+  }
 
   if (week?.status === "open") {
     return (
@@ -127,8 +151,8 @@ export default function WeekResults() {
         </div>
       ) : (
         <div className="space-y-10">
-          {finished.global && gChamp && <ChampionReveal champion={gChamp} title={`Champion, ${label.replace(/^W/, "w")}`} recap={global.final_recap} onShare={share} />}
-          <BracketView key={global.id} bracket={global} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
+          {finished.global && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} onShare={share} />}
+          <BracketView key={global.id} bracket={global} result={result} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
         </div>
       )}
     </Page>

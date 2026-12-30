@@ -58,6 +58,8 @@ export const TOURNAMENT = {
   EMAIL_FROM: "Spider League <hello@spiderleague.app>",
   EMAIL_REPLY_TO: "bgilan@gmail.com",
   SITE_URL: "https://spiderleague.app",
+  /** Part of the stored champion card's file name. Raise it when the card design changes. */
+  CUP_CARD_VERSION: "v2",
 } as const;
 
 /** Weekday sparring: small, capped gains between Cups. Used by the spar function and the app. */

@@ -53,6 +53,7 @@ export default {
 					DEFAULT: 'hsl(var(--champion))',
 					foreground: 'hsl(var(--champion-foreground))',
 				},
+				critical: 'hsl(var(--critical))',
 				stat: {
 					hp: 'hsl(var(--stat-hp))',
 					damage: 'hsl(var(--stat-damage))',

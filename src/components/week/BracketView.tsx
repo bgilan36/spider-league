@@ -4,6 +4,8 @@ import { Check } from "lucide-react";
 import { TOURNAMENT, roundLabels, type Bracket, type Match } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import MatchRecap from "@/components/week/MatchRecap";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import { isCupWinner, type CupResult } from "@/lib/cupAward";
 
 interface Props {
   bracket: Bracket;
@@ -12,9 +14,11 @@ interface Props {
   /** Animate round by round. */
   playback?: boolean;
   onFinished?: () => void;
+  /** The verified result, for the crown in the final. */
+  result?: CupResult | null;
 }
 
-export default function BracketView({ bracket, matches, myUserId, playback = true, onFinished }: Props) {
+export default function BracketView({ bracket, matches, myUserId, playback = true, onFinished, result }: Props) {
   const totalRounds = Math.log2(bracket.size);
   const [shown, setShown] = useState(playback ? 0 : totalRounds);
   const [banner, setBanner] = useState<string | null>(null);
@@ -60,14 +64,18 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
           const p = id ? byId.get(id) : undefined;
           const won = revealed && !!id && m.winner_id === id;
           const lost = revealed && !!id && !won;
+          const crowned = won && m.round_number === totalRounds && isCupWinner(result, { cupId: bracket.week_id, participantId: id });
           return (
-            <span key={i} className={cn("flex h-14 items-center gap-3 px-3", i === 0 && "border-b border-border")}>
+            <span key={i} className={cn("flex min-h-14 items-center gap-3 px-3 py-1.5", i === 0 && "border-b border-border")}>
               {!p ? <span className="text-muted-foreground">Bye, moves on</span> : (
                 <>
                   {p.image_url ? <img src={p.image_url} alt="" loading="lazy" className={cn("h-10 w-10 shrink-0 rounded-lg object-cover", lost && "opacity-40")} /> : <span className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />}
-                  <span className={cn("min-w-0 flex-1 truncate", won && "font-semibold", lost && "text-muted-foreground")}>{p.name}</span>
+                  <span className={cn("min-w-0 flex-1", won && "font-semibold", lost && "text-muted-foreground")}>
+                    <span className="flex items-center gap-2"><span className="truncate">{p.name}</span>{crowned && <CupCrown result={result} width={30} />}</span>
+                    {crowned && <CupTitle result={result} className="mt-0.5 text-xs" />}
+                  </span>
                   {revealed && !isBye && <span className={cn("font-score text-lg font-bold", won ? "text-foreground" : "text-muted-foreground")}>{m.rounds.filter((r) => r.winner === (i === 0 ? "a" : "b")).length}</span>}
-                  {won && <Check className="h-4 w-4 shrink-0 text-success" aria-label="Won" />}
+                  {won && !crowned && <Check className="h-4 w-4 shrink-0 text-success" aria-label="Won" />}
                 </>
               )}
             </span>
@@ -122,7 +130,7 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
 
       {open && (() => {
         const a = byId.get(open.spider_a_id ?? ""), b = byId.get(open.spider_b_id ?? "");
-        return a && b ? <MatchRecap match={open} a={a} b={b} stage={labels[open.round_number - 1]} played={open.round_number <= shown} onClose={() => setOpen(null)} /> : null;
+        return a && b ? <MatchRecap match={open} a={a} b={b} stage={labels[open.round_number - 1]} played={open.round_number <= shown} result={open.round_number === totalRounds && isCupWinner(result, { cupId: bracket.week_id, participantId: open.winner_id }) ? result : null} onClose={() => setOpen(null)} /> : null;
       })()}
     </div>
   );

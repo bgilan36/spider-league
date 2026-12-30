@@ -58,8 +58,8 @@ export const DesktopTabLinks: React.FC<{ pathname: string }> = ({ pathname }) =>
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex items-center px-3 text-sm font-medium transition-colors",
-                  active ? "text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground",
+                  "relative inline-flex items-center whitespace-nowrap px-2 text-sm lg:px-3 font-medium transition-colors",
+                  active ? "text-foreground after:absolute after:inset-x-2 lg:after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {tab.label}

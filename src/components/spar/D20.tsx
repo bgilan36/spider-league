@@ -16,7 +16,7 @@ export default function D20({ value, rolling, tone, special, charged }: { value:
   const shown = rolling ? flicker : value;
   return (
     <svg viewBox="0 0 100 100" aria-hidden className={cn("h-20 w-20 shrink-0 sm:h-24 sm:w-24", rolling && "d20-tumble", !rolling && value === null && "opacity-35", !rolling && value !== null && "d20-land", charged && "d20-charged")}>
-      <polygon points={HEX} className={cn("stroke-background", tone === "mine" ? "fill-primary" : "fill-foreground/80", !rolling && special === "best" && "fill-champion", !rolling && special === "worst" && "fill-muted-foreground")} strokeWidth={2} />
+      <polygon points={HEX} className={cn("stroke-background", tone === "mine" ? "fill-primary" : "fill-foreground/80", !rolling && special === "best" && "fill-critical", !rolling && special === "worst" && "fill-muted-foreground")} strokeWidth={2} />
       <polygon points={FACE} className="fill-background/20" />
       {EDGES.map((e) => <polyline key={e} points={e} className="fill-none stroke-background/45" strokeWidth={1.4} />)}
       <polygon points={FACE} className="fill-none stroke-background/60" strokeWidth={1.4} />

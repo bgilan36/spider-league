@@ -67,6 +67,12 @@ export function weekLabel(w: Pick<GameWeek, "starts_at" | "display_name"> | null
   return `Week of ${s}`;
 }
 
+/** For a Cup title: "week of Dec 21", with the year once it's no longer this one. */
+export function cupWeekLabel(w: Pick<GameWeek, "starts_at" | "display_name">): string {
+  const label = weekLabel(w).replace(/^W/, "w"), year = new Date(w.starts_at).getFullYear();
+  return w.display_name || year === new Date().getFullYear() ? label : `${label}, ${year}`;
+}
+
 export function isFresh(createdAt: string | null | undefined, w: GameWeek | null | undefined) {
   if (!createdAt || !w) return false;
   const t = new Date(createdAt).getTime();

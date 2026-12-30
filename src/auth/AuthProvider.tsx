@@ -243,7 +243,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWithGoogle, signInAsDemo, isDemo, resetDemo }}>
-      {signingIn && <SpiderLogoLoader />}
+      {signingIn && <SpiderLogoLoader label="Signing you in" />}
       {children}
     </AuthContext.Provider>
   );

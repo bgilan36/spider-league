@@ -1,13 +1,21 @@
 // One visual system for downloadable cards and link-preview cards.
 // These canvas colors are artwork colors, not interface theme colors.
-import brandMark from "@/assets/share-mark.png";
+import { artUrl, RATIO } from "@/components/brand/art";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
-export const ink = "#101923";
-export const paper = "#f6f5f0";
-export const red = "#ed4b52";
-export const muted = "#a7b4bd";
+export const ink = "#081523";
+export const paper = "#F5F8F7";
+export const ice = "#64DAF4";
+export const muted = "#A9B9C4";
+/** Bold condensed Archivo for names, numbers and headings. */
+export const heading = (size: number, weight = 800) => `${weight} condensed ${size}px Archivo, Impact, sans-serif`;
+export const label = (size: number, weight = 600) => `${weight} ${size}px Archivo, system-ui, sans-serif`;
+
+/** The page may not have used every weight yet, and a canvas won't wait for one. */
+export async function loadCardFonts() {
+  try { await Promise.all([heading(40), heading(40, 700), label(20), label(20, 700), `italic ${label(20, 500)}`].map((f) => document.fonts.load(f))); } catch { /* falls back to a system font */ }
+}
 
 export function createCard() {
   const canvas = document.createElement("canvas");
@@ -17,7 +25,7 @@ export function createCard() {
   if (!ctx) return null;
   ctx.fillStyle = ink;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  ctx.fillStyle = red;
+  ctx.fillStyle = ice;
   ctx.fillRect(0, 0, CARD_WIDTH, 6);
   return { canvas, ctx };
 }
@@ -44,12 +52,8 @@ export function cover(ctx: CanvasRenderingContext2D, image: HTMLImageElement | n
     const ih = image.naturalHeight * scale;
     ctx.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
   } else {
-    ctx.fillStyle = "#25333d";
+    ctx.fillStyle = "#14283A";
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = muted;
-    ctx.textAlign = "center";
-    ctx.font = "700 26px system-ui";
-    ctx.fillText("SPIDER LEAGUE", x + w / 2, y + h / 2);
   }
   ctx.restore();
 }
@@ -58,38 +62,35 @@ export function fitText(ctx: CanvasRenderingContext2D, value: string, maxWidth: 
   const text = (value || "Unknown").trim();
   let size = maxSize;
   do {
-    ctx.font = `${weight} ${size}px Oswald, Impact, sans-serif`;
+    ctx.font = heading(size, weight);
     if (ctx.measureText(text).width <= maxWidth) return text;
     size -= 2;
   } while (size >= 28);
-  ctx.font = `${weight} 28px Oswald, Impact, sans-serif`;
+  ctx.font = heading(28, weight);
   let output = text;
   while (output.length > 1 && ctx.measureText(output + "…").width > maxWidth) output = output.slice(0, -1);
   return output + "…";
 }
 
-export async function drawBrand(ctx: CanvasRenderingContext2D, label = "SPIDER LEAGUE") {
-  const logo = await loadCardImage(brandMark);
-  if (logo) ctx.drawImage(logo, 48, 33, 54, 54);
-  ctx.fillStyle = paper;
-  ctx.textAlign = "left";
-  ctx.font = "700 30px Oswald, Impact, sans-serif";
-  ctx.fillText(label, 116, 72);
+/** The league logo, unchanged, in the top left. */
+export async function drawBrand(ctx: CanvasRenderingContext2D) {
+  const logo = await loadCardImage(artUrl("league", "horizontal", "dark"));
+  if (logo) ctx.drawImage(logo, 48, 34, 320, 320 / RATIO.horizontal);
 }
 
 export function drawFooter(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = ink;
   ctx.fillRect(0, 540, CARD_WIDTH, 90);
-  ctx.fillStyle = "#45525a";
+  ctx.fillStyle = "#2A4152";
   ctx.fillRect(48, 540, CARD_WIDTH - 96, 1);
   ctx.fillStyle = paper;
   ctx.textAlign = "left";
-  ctx.font = "700 26px Oswald, Impact, sans-serif";
-  ctx.fillText("SPIDERLEAGUE.APP", 48, 591);
-  ctx.fillStyle = red;
+  ctx.font = heading(28, 700);
+  ctx.fillText("spiderleague.app", 48, 593);
+  ctx.fillStyle = muted;
   ctx.textAlign = "right";
-  ctx.font = "600 19px system-ui, sans-serif";
-  ctx.fillText("CATCH  /  COLLECT  /  BATTLE", CARD_WIDTH - 48, 587);
+  ctx.font = label(21);
+  ctx.fillText("A new Spider Cup every Sunday", CARD_WIDTH - 48, 592);
 }
 
 export function asPng(canvas: HTMLCanvasElement): Promise<Blob | null> {

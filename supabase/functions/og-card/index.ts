@@ -7,11 +7,13 @@
 //   /functions/v1/og-card?type=battle&id=<battle_id>
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { cupResult } from "../_shared/cup-award.ts";
+import { TOURNAMENT } from "../_shared/tournament-config.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP_ORIGIN = "https://spiderleague.app";
-const DEFAULT_OG = `${APP_ORIGIN}/spider-league-og.png?v=2`;
+const DEFAULT_OG = `${APP_ORIGIN}/brand/spider-league/app/og-1200x630.png`;
 
 const esc = (s: string) =>
   String(s ?? "")
@@ -57,8 +59,8 @@ function renderHtml(m: Meta): string {
 <meta http-equiv="refresh" content="0; url=${esc(m.redirectTo)}" />
 <script>window.location.replace(${JSON.stringify(m.redirectTo)});</script>
 </head>
-<body style="background:#0b0712;color:#fff;font-family:system-ui;padding:32px;text-align:center;">
-<p>Opening <a href="${esc(m.redirectTo)}" style="color:#ec4899;">${esc(m.title)}</a> on Spider League…</p>
+<body style="background:#081523;color:#F5F8F7;font-family:system-ui;padding:32px;text-align:center;">
+<p>Opening <a href="${esc(m.redirectTo)}" style="color:#64DAF4;">${esc(m.title)}</a> on Spider League…</p>
 <img src="${esc(m.image)}" alt="${esc(m.title)}" style="max-width:100%;height:auto;border-radius:12px;margin-top:16px;" />
 </body>
 </html>`;
@@ -93,17 +95,18 @@ Deno.serve(async (req) => {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
     const redirectTo = `${APP_ORIGIN}/cup/${id}`;
     const [{ data: week }, { data: bracket }] = await Promise.all([
-      supabase.from("game_weeks").select("starts_at, display_name, status, is_test").eq("id", id).maybeSingle(),
-      supabase.from("brackets").select("participants, champion_participant_id").eq("week_id", id).eq("type", "global").maybeSingle(),
+      supabase.from("game_weeks").select("id, starts_at, display_name, status, is_test, published_at, no_cup_reason, champion_spider_id").eq("id", id).maybeSingle(),
+      supabase.from("brackets").select("type, week_id, participants, champion_participant_id").eq("week_id", id).eq("type", "global").maybeSingle(),
     ]);
     if (!week || week.status !== "published" || week.is_test || !bracket) return fallback(redirectTo, "cup-not-found");
     const label = week.display_name || `Week of ${new Date(week.starts_at).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" })}`;
     const champ = (bracket.participants as any[]).find((p) => p.id === bracket.champion_participant_id);
-    const { data: files } = await supabase.storage.from("spiders").list("cup-cards", { search: `${id}-v1.png` });
-    const card = files?.length ? supabase.storage.from("spiders").getPublicUrl(`cup-cards/${id}-v1.png`).data.publicUrl : null;
+    const { data: files } = await supabase.storage.from("spiders").list("cup-cards", { search: `${id}-${TOURNAMENT.CUP_CARD_VERSION}.png` });
+    const crowned = cupResult(week, bracket);
+    const card = crowned && files?.length ? supabase.storage.from("spiders").getPublicUrl(`cup-cards/${id}-${TOURNAMENT.CUP_CARD_VERSION}.png`).data.publicUrl : null;
     return new Response(renderHtml({
-      title: `🏆 ${champ?.name ?? "Champion"} · Global Cup Champion · ${label}`,
-      description: `${champ?.name ?? "A spider"} won the Spider League Global Cup. See the full bracket and catch your own contender.`,
+      title: crowned ? `${champ.name}, Cup champion, ${label.replace(/^W/, "w")}` : `Spider Cup results, ${label.replace(/^W/, "w")}`,
+      description: `${champ?.name ?? "A spider"} won the Spider Cup. See the full bracket and catch your own contender.`,
       image: card || champ?.image_url || DEFAULT_OG,
       url: redirectTo, redirectTo, type: "article",
     }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
@@ -159,7 +162,7 @@ Deno.serve(async (req) => {
       const winSide = data.winner;
       const winnerName = winSide === "A" ? aName : winSide === "B" ? bName : null;
       const title = winnerName
-        ? `🏆 ${winnerName} wins! ${aName} vs ${bName}`
+        ? `${winnerName} wins! ${aName} vs ${bName}`
         : `${aName} vs ${bName} — Spider League`;
       const description = winnerName
         ? `${winnerName} won after ${data.turn_count ?? "?"} rounds on Spider League. Tap to watch the recap.`

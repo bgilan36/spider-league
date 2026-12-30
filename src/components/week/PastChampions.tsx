@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Crown, Loader2, Play } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
+import { CupCrown, CupTitle } from "@/components/brand/CupAward";
+import LeagueBrand from "@/components/brand/LeagueBrand";
 import SectionHeading from "@/components/ui/section-heading";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import { supabase } from "@/integrations/supabase/client";
+import { cupResult } from "@/lib/cupAward";
 import { splitSpecies } from "@/lib/species.js";
 import { weekLabel, type Bracket, type GameWeek } from "@/lib/tournament";
 
@@ -66,6 +69,7 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
           const champ = bracket.participants.find((p) => p.id === bracket.champion_participant_id);
           if (!champ) return null;
           const hidden = week.id === hideWinnerOf;
+          const result = hidden ? null : cupResult(week, bracket);
           return (
             <Link
               key={week.id}
@@ -85,14 +89,14 @@ export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string 
                 ) : champ.image_url ? (
                   <img src={champ.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" />
                 ) : (
-                  <div className="grid h-full place-items-center"><Crown className="h-10 w-10 text-champion" /></div>
+                  <div className="grid h-full place-items-center"><LeagueBrand layout="symbol" width={72} decorative /></div>
                 )}
                 {!hidden && <span className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-background/85 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Play className="ml-0.5 h-4 w-4" fill="currentColor" /></span>}
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">{weekLabel(week)}</p>
-              {!hidden && (
+              {hidden ? <p className="mt-3 text-sm text-muted-foreground">{weekLabel(week)}</p> : (
                 <>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-base font-semibold"><Crown className="h-4 w-4 shrink-0 text-champion" aria-hidden /><span className="truncate">{champ.name}</span></p>
+                  <p className="mt-3 flex items-center gap-2 text-base font-semibold"><span className="truncate">{champ.name}</span><CupCrown result={result} width={30} /></p>
+                  {result ? <CupTitle result={result} className="mt-0.5" /> : <p className="mt-0.5 text-sm text-muted-foreground">Winner, {weekLabel(week).replace(/^W/, "w")}</p>}
                   <p className="truncate text-sm text-muted-foreground">{splitSpecies(champ.species).common}{champ.owner_name ? `, caught by ${champ.owner_name}` : ""}</p>
                 </>
               )}

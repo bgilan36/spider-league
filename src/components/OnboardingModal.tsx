@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import LeagueBrand from "@/components/brand/LeagueBrand";
 import { Button } from "@/components/ui/button";
 import { Camera, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,7 +77,7 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) markComplete(); }}>
       <DialogContent
-        className="max-h-[90dvh] w-[95vw] max-w-md overflow-y-auto"
+        className="max-h-[90dvh] w-[95vw] max-w-md overflow-y-auto focus-visible:outline-none"
         // Keep the dialog's own focus handling from scrolling the page behind it.
         onOpenAutoFocus={(e) => {
           e.preventDefault();
@@ -84,6 +85,7 @@ const OnboardingModal = ({ open, onComplete }: OnboardingModalProps) => {
         }}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
+        <LeagueBrand layout="symbol" width={72} decorative />
         <DialogTitle className="font-display pr-8 text-2xl font-extrabold leading-tight">Welcome to Spider League</DialogTitle>
         <DialogDescription>One tournament a week. Here's how it goes.</DialogDescription>
         <ol className="divide-y divide-border border-y border-border">

@@ -1,38 +1,40 @@
-import { asPng, cover, createCard, drawBrand, drawFooter, fitText, loadCardImage, muted, paper } from "@/lib/shareCardCanvas";
+import { cupWeekLabel } from "@/lib/tournament";
+import { artUrl, RATIO } from "@/components/brand/art";
+import type { CupResult } from "@/lib/cupAward";
+import { asPng, cover, createCard, drawFooter, fitText, heading, ink, label, loadCardFonts, loadCardImage, muted, paper } from "@/lib/shareCardCanvas";
 import { supabase } from "@/integrations/supabase/client";
 
-const gold = "#ffd26c";
-export const CUP_CARD_VERSION = "v1";
+/** Gold is only used here and in CupAward. */
+const gold = "#FFCF4A";
 
-export async function generateCupShareImage(input: { name: string; species: string; imageUrl: string | null; weekLabel: string; owner?: string | null }) {
+/** The Cup champion's card. It needs the verified result, so an unfinished Cup can't have one. */
+export async function generateCupShareImage(input: { result: CupResult; name: string; species: string; imageUrl: string | null; owner?: string | null }) {
   const card = createCard();
   if (!card) return null;
   const { canvas, ctx } = card;
-  const image = input.imageUrl ? await loadCardImage(input.imageUrl) : null;
+  const [image, crest] = await Promise.all([input.imageUrl ? loadCardImage(input.imageUrl) : null, loadCardImage(artUrl("champion", "display", "dark")), loadCardFonts()]);
   cover(ctx, image, 616, 6, 584, 534);
   const shade = ctx.createLinearGradient(460, 0, 750, 0);
-  shade.addColorStop(0, "#101923");
-  shade.addColorStop(1, "#10192300");
+  shade.addColorStop(0, ink);
+  shade.addColorStop(1, `${ink}00`);
   ctx.fillStyle = shade;
   ctx.fillRect(460, 6, 290, 534);
-  ctx.fillStyle = gold;
-  ctx.fillRect(616, 6, 7, 534);
-  await drawBrand(ctx);
-  ctx.fillStyle = gold;
+  if (crest) ctx.drawImage(crest, 48, 44, 262, 262 / RATIO.display);
   ctx.textAlign = "left";
-  ctx.font = "700 22px system-ui, sans-serif";
-  ctx.fillText("🏆  GLOBAL CUP CHAMPION", 48, 150);
+  ctx.fillStyle = gold;
+  ctx.font = heading(38);
+  ctx.fillText("Cup champion", 48, 306);
   ctx.fillStyle = muted;
-  ctx.font = "600 24px system-ui, sans-serif";
-  ctx.fillText(input.weekLabel.toUpperCase(), 48, 188, 525);
+  ctx.font = label(24);
+  ctx.fillText(`Spider Cup, ${cupWeekLabel(input.result.week)}`, 48, 340, 525);
   ctx.fillStyle = paper;
-  ctx.fillText(fitText(ctx, input.name, 525, 76), 48, 290);
+  ctx.fillText(fitText(ctx, input.name, 525, 78), 48, 424);
   ctx.fillStyle = muted;
-  ctx.font = "italic 26px system-ui, sans-serif";
-  ctx.fillText(input.species || "Spider", 48, 338, 525);
+  ctx.font = `italic ${label(25, 500)}`;
+  ctx.fillText(input.species || "Spider", 48, 466, 525);
   if (input.owner) {
-    ctx.font = "600 22px system-ui, sans-serif";
-    ctx.fillText(`Caught by ${input.owner}`, 48, 380, 525);
+    ctx.font = label(23);
+    ctx.fillText(`Caught by ${input.owner}`, 48, 502, 525);
   }
   drawFooter(ctx);
   return asPng(canvas);

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/auth/AuthProvider";
+import LeagueBrand from "@/components/brand/LeagueBrand";
 
 export type AuthMode = "signup" | "login";
 
@@ -84,13 +85,14 @@ export default function AuthDialog({ mode, onModeChange }: { mode: AuthMode | nu
   };
   return (
     <Dialog open={mode !== null} onOpenChange={(o) => !o && onModeChange(null)}>
-      <DialogContent className="max-w-md p-0">
+      <DialogContent className="max-h-[94dvh] max-w-md overflow-y-auto p-0">
         <DialogHeader className="sr-only">
           <DialogTitle>{isSignUp ? "Create an account" : "Log in"}</DialogTitle>
           <DialogDescription>Use Google or your email.</DialogDescription>
         </DialogHeader>
           <Card className="w-full border-0 bg-transparent shadow-none">
-            <CardHeader>
+            <CardHeader className="pt-8 text-center">
+              <LeagueBrand layout="display" width={188} className="mx-auto mb-5" />
               <CardTitle>{isSignUp ? "Create an account" : "Log in"}</CardTitle>
               <CardDescription>
                 {isSignUp ? "Your first spider could be in Sunday's Cup." : "Welcome back."}
