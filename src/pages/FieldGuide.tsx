@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import PageMeta from "@/components/PageMeta";
@@ -12,11 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Page, PageTitle } from "@/components/ui/page";
 import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
-import { supabase } from "@/integrations/supabase/client";
 import type { ShareMoment } from "@/lib/share/moments";
-import { biteOf, buildGuide, COMMON_TOTAL, type Bite, type Catch, type GuideEntry } from "@/lib/spiderDex/guide";
+import { biteOf, buildGuide, COMMON_TOTAL, type Bite, type GuideEntry } from "@/lib/spiderDex/guide";
+import { useMyCatches } from "@/lib/spiderDex/useCatches";
 import { useSpeciesLibrary } from "@/lib/spiderDex/useSpeciesReference";
-import { isStarterSpider } from "@/lib/tournament";
+import { track } from "@/lib/track";
 
 type Show = "all" | "found" | "missing";
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
@@ -26,15 +25,7 @@ const SELECT = "h-11 min-w-0 flex-1 rounded-lg border border-input bg-background
 export default function FieldGuide() {
   const { user } = useAuth();
   const { data: library, isLoading, isError } = useSpeciesLibrary();
-  const mine = useQuery({
-    enabled: !!user,
-    queryKey: ["guide-catches", user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("spiders").select("id, nickname, species, image_url, power_score, created_at").eq("owner_id", user!.id).eq("is_approved", true);
-      if (error) throw error;
-      return (data as Catch[]).filter((s) => !isStarterSpider(s));
-    },
-  });
+  const mine = useMyCatches();
   const [show, setShow] = useState<Show>("all");
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState("");
@@ -53,6 +44,7 @@ export default function FieldGuide() {
   };
   const entries = guide.entries.filter(matches), others = guide.others.filter(matches);
   const open = params.get("species");
+  const openSpecies = (slug: string) => { track("species_opened", { species: slug }); setParams({ species: slug }); };
   const active = open ? [...guide.entries, ...guide.others].find((e) => e.slug === open) ?? null : null;
   const loading = isLoading || (!!user && mine.isPending);
 
@@ -63,7 +55,7 @@ export default function FieldGuide() {
 
   return (
     <Page>
-      <PageMeta title="Spider field guide" path="/species" description="Photos, habitats, ranges and field marks for the spiders of North America, and the ones you've found." />
+      <PageMeta title="Spider field guide: 133 spiders of North America" path="/species" description="Photos, habitats, ranges and field marks for 133 spiders of North America, from house spiders to black widows, and how to tell them apart." />
       <PageTitle title="Field guide" action={<ShareButton moment={share} />}>
         {library?.length ?? "The"} spiders of North America: how to spot them and where to look.{user && " Catch one and your photo fills its spot."}
       </PageTitle>
@@ -104,11 +96,11 @@ export default function FieldGuide() {
         <p className="rounded-xl border border-dashed border-input p-8 text-center text-muted-foreground">Nothing matches. Try another name or fewer filters.</p>
       ) : (
         <>
-          <div className={GRID}>{entries.map((e) => <GuideCard key={e.slug} entry={e} collecting={!!user} onOpen={() => setParams({ species: e.slug })} />)}</div>
+          <div className={GRID}>{entries.map((e) => <GuideCard key={e.slug} entry={e} collecting={!!user} onOpen={() => openSpecies(e.slug)} />)}</div>
           {others.length > 0 && (
             <section className="mt-14" aria-labelledby="others-title">
               <SectionHeading id="others-title" title="Your other finds" hint="Not in the guide, or the photo only shows the family." />
-              <div className={GRID}>{others.map((e) => <GuideCard key={e.slug} entry={e} collecting onOpen={() => setParams({ species: e.slug })} />)}</div>
+              <div className={GRID}>{others.map((e) => <GuideCard key={e.slug} entry={e} collecting onOpen={() => openSpecies(e.slug)} />)}</div>
             </section>
           )}
         </>

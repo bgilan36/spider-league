@@ -68,9 +68,12 @@ function Countdown({ locksAt }: { locksAt: string }) {
   );
 }
 
-/** Who else is in, as a short strip that leads to the bracket. */
-function Field({ weekId, revision }: { weekId: string; revision: string }) {
-  const { data } = useQuery({
+const AT = `${Math.round(TOURNAMENT.VETERAN_MULTIPLIER * 100)}%`;
+
+/** Everyone who would be in the Cup if it locked now. */
+function useField(weekId: string | undefined, revision: string) {
+  return useQuery({
+    enabled: !!weekId,
     queryKey: ["cup-field", weekId, revision],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("weekly-tournament", { body: { action: "preview_bracket", week_id: weekId } });
@@ -78,7 +81,12 @@ function Field({ weekId, revision }: { weekId: string; revision: string }) {
       return data as { participants: Participant[]; closed?: boolean };
     },
     refetchInterval: 60_000,
+    retry: 1,
   });
+}
+
+/** Who else is in, as a short strip that leads to the bracket. */
+function Field({ weekId, data }: { weekId: string; data: { participants: Participant[] } | undefined }) {
   const list = data?.participants ?? [];
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -122,26 +130,31 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
   const locked = (!tw.week && !!tw.lockedWeek) || lockPassed;
   const week = tw.week ?? tw.lockedWeek;
   const entries = locked && tw.lockedEntries.length ? tw.lockedEntries : (tw.entryIds.map((id) => tw.fresh.find((s) => s.id === id)).filter(Boolean) as MySpider[]);
+  const field = useField(week?.id, tw.entryIds.join(","));
+  // With no catch this week, one of their older spiders goes in for them. The server picks it, so wait for its answer.
+  const stand = entries.length || isDemo ? undefined : locked ? tw.lockedOlder : field.data?.participants.find((p) => p.is_veteran && p.owner_id === user?.id);
+  const asking = !entries.length && !locked && !isDemo && tw.totalSpiders > 0 && !!week && field.isPending;
   const lead = entries[0];
   const open = max - entries.length;
-  const leadUrl = lead?.image_url, until = week?.locks_at;
+  const leadUrl = lead?.image_url ?? stand?.image_url, until = week?.locks_at;
   useEffect(() => {
-    if (!tw.ready || !user) return;
+    if (!tw.ready || asking || !user) return;
     try {
       if (leadUrl && until) localStorage.setItem(leadKey(user.id), JSON.stringify({ url: leadUrl, until }));
       else localStorage.removeItem(leadKey(user.id));
     } catch { /* Only a head start; the photo still loads without it. */ }
-  }, [tw.ready, user, leadUrl, until]);
+  }, [tw.ready, asking, user, leadUrl, until]);
 
-  if (!tw.ready) return <Loading photo={lastLead(user?.id)} />;
+  if (!tw.ready || asking) return <Loading photo={lastLead(user?.id)} />;
 
-  const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
+  const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : stand ? `${stand.name} is in for you` : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
   const body = locked
     ? "Results come out shortly after 5 pm Pacific on Sunday."
     : isDemo
       ? "Photograph a real spider to see what it is and spar with it. To get one into Sunday's Cup, create an account."
     : lead
       ? open > 0 ? `One spider is enough. You can add ${open} more before entries lock.` : "Your lineup is full. You can still swap spiders until entries lock."
+      : stand ? `You haven't caught a spider this week, so an older one goes in at ${AT} strength. Catch a new one and it takes the spot at full strength.`
       : "Photograph a real spider this week and it enters Sunday's Cup on its own. One is enough, three is the most.";
 
   const saveEntries = async () => {
@@ -174,7 +187,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
 
       <section aria-labelledby="cup-title" className={FRAME}>
         <div className={PHOTO}>
-          <LeadPhoto src={leadUrl ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className={lead ? undefined : "object-[88%_50%]"} />
+          <LeadPhoto src={leadUrl ?? stage} alt={lead ? `${lead.nickname}, your strongest spider this week` : ""} className={leadUrl ? undefined : "object-[88%_50%]"} />
         </div>
         <div className="flex flex-col gap-6 p-5 sm:p-7 lg:p-9">
           <div>
@@ -205,7 +218,16 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
                   </Link>
                 </li>
               ))}
-              {!locked && Array.from({ length: open }, (_, i) => (
+              {stand && (
+                <li className="min-w-0">
+                  <Link to={`/spiders/${stand.id}`} className="group block">
+                    <img src={stand.image_url ?? ""} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                    <span className="mt-2 block truncate text-sm font-semibold group-hover:underline">{stand.name}</span>
+                    <span className="text-sm text-muted-foreground"><span className="font-score text-base font-semibold text-foreground">{stand.power}</span> Power, at {AT}</span>
+                  </Link>
+                </li>
+              )}
+              {!locked && Array.from({ length: stand ? 2 : open }, (_, i) => (
                 <li key={`open-${i}`}>
                   <Link to="/upload" aria-label="Upload a spider for this open spot" className="grid aspect-square place-items-center rounded-lg border-2 border-dashed border-input text-muted-foreground transition-colors hover:border-primary hover:text-primary">
                     <Plus className="h-6 w-6" />
@@ -222,7 +244,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
               <CreateAccountButton from="this_week" size="lg" variant="outline" className="flex-1 sm:flex-none" />
               {week && lead && <ShareButton size="lg" label="Share lineup" className="flex-1 sm:flex-none" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
             </div>
-            {week && <Field weekId={week.id} revision={tw.entryIds.join(",")} />}
+            {week && <Field weekId={week.id} data={field.data} />}
           </div>
         </div>
       </section>

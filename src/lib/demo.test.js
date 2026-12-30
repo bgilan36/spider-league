@@ -13,7 +13,7 @@ test("every page of the demo shows the way out and the way to an account", () =>
 });
 
 test("demo spiders are left out of the Cup, so the demo never says they're in it", () => {
-  assert.match(read("supabase/functions/weekly-tournament/pipeline.ts"), /!p\.is_veteran && !p\.is_demo/);
+  assert.match(read("supabase/functions/weekly-tournament/pipeline.ts"), /all\.filter\(\(p\) => !p\.is_demo && /);
   assert.match(read("src/components/week/ThisWeekCard.tsx"), /isDemo \? "Your demo lineup" : "You're in this week's Cup"/);
   assert.match(read("src/pages/SpiderCollection.tsx"), /!isDemo && tw\.entryIds\.includes/);
 });

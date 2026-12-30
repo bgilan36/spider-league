@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { catchDate } from "@/lib/dates";
 import { biteOf, type GuideEntry } from "@/lib/spiderDex/guide";
 import { speciesPhoto } from "@/lib/spiderDex/photo";
+import { speciesPath } from "@/lib/spiderDex/speciesUrl";
 
 const BITE = { harmless: "Harmless to people", mild: "Can bite, usually mild", dangerous: "Dangerous" };
 
@@ -33,6 +34,7 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
               </dl>
             </>
           )}
+          {s && <Link to={speciesPath(s.common_name)} className="inline-block font-medium text-primary hover:underline">Open the full page</Link>}
           <section aria-labelledby="yours-title" className="border-t border-border pt-5">
             <h3 id="yours-title" className="font-semibold">{catches.length ? `You've caught ${catches.length}` : "Not caught yet"}</h3>
             {catches.length ? (
@@ -50,7 +52,7 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
             ) : (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
                 <p className="text-muted-foreground">Take a clear photo from a safe distance and it fills this spot.</p>
-                <Button asChild><Link to={signedIn ? "/upload" : "/"}>{signedIn ? <><Camera /> Upload a spider</> : "Join the league"}</Link></Button>
+                <Button asChild><Link to={signedIn ? "/upload" : "/identify"}><Camera /> {signedIn ? "Upload a spider" : "Identify a spider"}</Link></Button>
               </div>
             )}
           </section>

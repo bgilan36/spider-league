@@ -4,7 +4,7 @@ import { runPipeline } from "./pipeline.ts";
 type Row = Record<string, any>;
 
 /** Just enough of the database client to run a week from lock to publish. */
-function fakeDb(tables: Record<string, Row[]>) {
+function fakeDb(tables: Record<string, Row[]>, older: Row[] | Error = []) {
   let n = 0;
   const from = (name: string) => {
     const rows = (tables[name] ??= []);
@@ -30,7 +30,8 @@ function fakeDb(tables: Record<string, Row[]>) {
     };
     return q;
   };
-  return { from } as any;
+  const rpc = (_name: string) => Promise.resolve(older instanceof Error ? { data: null, error: older } : { data: structuredClone(older), error: null });
+  return { from, rpc } as any;
 }
 
 Deno.test("a week runs from lock to a published champion, with every match kept as dice fights", async () => {
@@ -58,4 +59,30 @@ Deno.test("a week runs from lock to a published champion, with every match kept 
     assertEquals(m.winner_id, a > b ? m.spider_a_id : m.spider_b_id);
     for (const r of m.rounds) { assert(r.log.length > 0); assertEquals(Math.min(...r.hp), 0); }
   }
+});
+
+Deno.test("an older spider stands in for a player with no new catch, at reduced strength", async () => {
+  const stats = { hit_points: 60, damage: 60, speed: 60, defense: 60, venom: 60, webcraft: 60 };
+  const spider = (id: string, owner: string, power_score: number, created_at: string) => ({ id, owner_id: owner, nickname: id, species: "Wolf spider", image_url: "x.jpg", is_approved: true, created_at, power_score, ...stats });
+  const fresh = [spider("new1", "ana", 300, "2026-12-30T12:00:00.000Z"), spider("new2", "bo", 310, "2026-12-30T12:00:00.000Z")];
+  const older = [spider("old1", "cy", 340, "2026-11-01T12:00:00.000Z"), spider("old2", "di", 280, "2026-10-01T12:00:00.000Z")];
+  const setup = () => ({
+    game_weeks: [{ id: "w1", starts_at: "2026-12-27T00:00:00.000Z", locks_at: "2027-01-03T00:00:00.000Z", status: "open", is_test: false }],
+    spiders: [...fresh, ...older], profiles: ["ana", "bo", "cy", "di"].map((id) => ({ id, display_name: id, is_demo: false })),
+  }) as Record<string, Row[]>;
+
+  const tables = setup();
+  await runPipeline(fakeDb(tables, older), "w1");
+  const cup = tables.brackets[0];
+  assertEquals(cup.participants.length, 4);
+  const old1 = cup.participants.find((p: Row) => p.id === "old1"), new1 = cup.participants.find((p: Row) => p.id === "new1");
+  assertEquals([old1.power, old1.stats.damage, old1.is_veteran], [289, 51, true]);
+  assertEquals([new1.power, new1.stats.damage, new1.is_veteran], [300, 60, false]);
+  assertEquals(tables.weekly_entries.find((e) => e.spider_id === "old1")?.effective_power, 289);
+
+  // If the older spiders can't be read, the Cup still runs on the week's catches.
+  const without = setup();
+  const week = await runPipeline(fakeDb(without, new Error("not there yet")), "w1");
+  assertEquals(week.status, "published");
+  assertEquals(without.brackets[0].participants.length, 2);
 });

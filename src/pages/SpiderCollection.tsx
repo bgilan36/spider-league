@@ -238,7 +238,7 @@ const SpiderCollection = () => {
       <Helmet>
         <title>My spiders | Spider League</title>
         <meta name="description" content="Every spider you've caught in Spider League." />
-        <link rel="canonical" href={`${window.location.origin}/collection`} />
+        <meta name="robots" content="noindex" />
       </Helmet>
       <PageTitle
         title="My spiders"

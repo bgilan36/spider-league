@@ -27,7 +27,7 @@ async function openWeek(db: DB, weekId?: string) {
 
 const COLS = "id, owner_id, nickname, species, image_url, power_score, hit_points, damage, speed, defense, venom, webcraft";
 
-/** Same provisional field the lock step would freeze right now: fresh picks plus opted-in veterans (pods only). */
+/** Same provisional field the lock step would freeze right now: new catches, plus older spiders (the Cup) or opted-in veterans (pods). */
 async function provisionalField(db: DB, week: any, withVeterans: boolean) {
   const [fresh, choices] = await Promise.all([
     allRows(db.from("spiders").select(COLS)
@@ -43,6 +43,11 @@ async function provisionalField(db: DB, week: any, withVeterans: boolean) {
       const vets = await allRows(db.from("spiders").select(COLS).in("id", chunk.map((c: any) => c.spider_id)).order("id"));
       for (const v of vets) if (chunk.some((c: any) => c.spider_id === v.id && c.user_id === v.owner_id)) selected.push({ ...v, veteran: true });
     }
+  }
+  if (!withVeterans && TOURNAMENT.OLDER_SPIDERS) {
+    const { data: older, error } = await db.rpc("older_cup_spiders", { p_week: week.id });
+    if (error) console.warn("Older spiders not loaded:", error.message);
+    for (const s of (older ?? []) as any[]) selected.push({ ...s, veteran: true });
   }
   const owners = [...new Set(selected.map((s) => s.owner_id))];
   const profiles: any[] = [];

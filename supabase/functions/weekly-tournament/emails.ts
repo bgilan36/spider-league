@@ -158,21 +158,25 @@ ${row(`<div style="border-top:1px solid ${LINE};padding-top:20px;font-size:15px;
 }
 
 /** Friday reminder. Goes only to recent players who haven't caught anything this week. */
-export async function buildNudgeEmail(db: DB, week: any, _userId: string, token: string) {
+export async function buildNudgeEmail(db: DB, week: any, userId: string, token: string) {
   const { data } = await db.from("spiders").select("nickname, image_url, owner_id").eq("is_approved", true).gte("created_at", week.starts_at).lt("created_at", week.locks_at)
     .not("image_url", "like", STARTER_IMAGE_PATTERN).order("power_score", { ascending: false }).limit(200);
   const inSoFar = (data ?? []) as { nickname: string; image_url: string; owner_id: string }[];
   const campaign = `friday_nudge_${week.id}`;
+  // One of their older spiders may already be standing in, so the email says that rather than "you're not in".
+  const { data: older } = TOURNAMENT.OLDER_SPIDERS ? await db.rpc("older_cup_spiders", { p_week: week.id }) : { data: null };
+  const standIn = ((older ?? []) as { owner_id: string; nickname: string }[]).find((o) => o.owner_id === userId);
+  const title = standIn ? "Two days left to catch a new spider" : "Two days left to get in the Cup";
   const shown = inSoFar.slice(0, 3);
   const strip = shown.length === 3
     ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${shown.map((s, i) => `<td width="33%" valign="top" style="padding:0 ${[8, 4, 0][i]}px 0 ${[0, 4, 8][i]}px">${square(s.image_url, s.nickname, 160)}<div style="padding-top:8px;font-size:14px;line-height:19px;font-weight:700">${esc(s.nickname)}</div></td>`).join("")}</tr></table>`, "24px 28px 0")
     : shown.length ? row(wide(shown[0].image_url, shown[0].nickname), "24px 0 0") : "";
-  const who = inSoFar.length === 0 ? "Nobody has entered yet, so the field is wide open." : inSoFar.length === 1 ? `Only <b>${esc(inSoFar[0].nickname)}</b> is in so far.` : `${inSoFar.length} spiders are in so far${shown.length === 3 ? ", including these three" : ""}.`;
-  const body = `${row(h1("Two days left to get in the Cup"), "28px 28px 0")}
-${row(p(`You haven't caught a spider this week. One photo of a real one gets you in, and entries lock ${LOCKS}.`) + p(who))}
+  const who = inSoFar.length === 0 ? (standIn ? "Nobody has caught a new spider yet, so the field is wide open." : "Nobody has entered yet, so the field is wide open.") : inSoFar.length === 1 ? `Only <b>${esc(inSoFar[0].nickname)}</b> is in so far.` : `${inSoFar.length} spiders are in so far${shown.length === 3 ? ", including these three" : ""}.`;
+  const body = `${row(h1(title), "28px 28px 0")}
+${row(p(standIn ? `<b>${esc(standIn.nickname)}</b> is in for you at ${Math.round(TOURNAMENT.VETERAN_MULTIPLIER * 100)}% strength. Catch a new spider before entries lock ${LOCKS} and it takes the spot at full strength.` : `You haven't caught a spider this week. One photo of a real one gets you in, and entries lock ${LOCKS}.`) + p(who))}
 ${strip}${row(button(utm("/upload", campaign), "Upload a spider"), "24px 28px 0")}
 ${row(`<div style="border-top:1px solid ${LINE};padding-top:20px;font-size:15px;line-height:23px;color:${SOFT}">Good places to look: porch lights after dark, window corners, the garage, and any shrub with a web in it.</div>`, "28px 28px 28px")}`;
-  return { subject: "Two days left to get in the Cup", html: shell(inSoFar.length > 1 ? `${inSoFar.length} spiders are in. Yours could be next.` : "One photo of a real spider is all it takes.", body, footerFor(token, "friday_nudge")), unsub: unsubLink(token, "friday_nudge") };
+  return { subject: title, html: shell(inSoFar.length > 1 ? `${inSoFar.length} spiders are in. Yours could be next.` : "One photo of a real spider is all it takes.", body, footerFor(token, "friday_nudge")), unsub: unsubLink(token, "friday_nudge") };
 }
 
 /** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */

@@ -161,6 +161,7 @@ const UserCollection: React.FC = () => {
       <Helmet>
         <title>{`${name} | Spider League`}</title>
         <meta name="description" content={`${name}'s spiders in Spider League`} />
+        <meta name="robots" content="noindex" />
       </Helmet>
       <PageTitle
         title={

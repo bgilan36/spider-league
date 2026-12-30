@@ -14,6 +14,8 @@ import AboutUs from "./pages/AboutUs";
 import UserCollection from "./pages/UserCollection";
 import AdminDashboard from "./pages/AdminDashboard";
 import FieldGuide from "./pages/FieldGuide";
+import IdentifySpider from "./pages/IdentifySpider";
+import SpeciesPage from "./pages/SpeciesPage";
 import WeekResults from "./pages/WeekResults";
 import PublicCup from "./pages/PublicCup";
 import SpiderProfile from "./pages/SpiderProfile";
@@ -54,6 +56,8 @@ const App = () => (
                 <Route path="/leaderboard" element={<Navigate to="/" replace />} />
                 <Route path="/dex" element={<Navigate to="/species" replace />} />
                 <Route path="/species" element={<FieldGuide />} />
+                <Route path="/species/:slug" element={<SpeciesPage />} />
+                <Route path="/identify" element={<IdentifySpider />} />
                 <Route path="/battle-history" element={<Navigate to="/" replace />} />
                 <Route path="/battle/:battleId" element={<Navigate to="/" replace />} />
                 <Route path="/roadmap" element={<Navigate to="/" replace />} />

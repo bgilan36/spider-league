@@ -42,6 +42,6 @@ test("old Leaderboard and Dex addresses still lead somewhere", () => {
 });
 
 test("Home waits for the player's own week, so the stock spider isn't shown and then swapped", () => {
-  assert.match(thisWeek, /if \(!tw\.ready\) return <Loading/);
+  assert.match(thisWeek, /if \(!tw\.ready \|\| asking\) return <Loading/);
   assert.doesNotMatch(thisWeek.slice(0, thisWeek.indexOf("export default function")), /src=\{stage\}/);
 });

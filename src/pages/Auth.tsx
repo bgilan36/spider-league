@@ -41,7 +41,7 @@ const Auth = () => {
       <Helmet>
         <title>Log in | Spider League</title>
         <meta name="description" content="Log in to Spider League to upload spiders and enter the weekly Cup." />
-        <link rel="canonical" href={`${window.location.origin}/auth`} />
+        <meta name="robots" content="noindex" />
       </Helmet>
       <main className="mx-auto max-w-md px-6 py-10 sm:py-14">
         <Link to="/" aria-label="Spider League home" className="mx-auto mb-10 block w-fit rounded-lg">
