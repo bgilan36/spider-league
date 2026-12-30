@@ -10,6 +10,7 @@ import { useCountdown, type MySpider, type useThisWeek } from "@/hooks/useThisWe
 import { TOURNAMENT, logEvent, weekLabel, type Participant } from "@/lib/tournament";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/utils";
+import ShareButton from "@/components/share/ShareButton";
 import SpeciesName from "@/components/visual/SpeciesName";
 import { isRecentTournament } from "@/lib/homeTournament.js";
 import stage from "@/assets/share-spider-arena-ice.jpg";
@@ -172,7 +173,10 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
           </div>
 
           <div className="mt-auto space-y-4">
-            {!locked && <Button asChild size="lg" className="w-full sm:w-auto"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
+            <div className="flex flex-wrap gap-3 empty:hidden">
+              {!locked && <Button asChild size="lg" className="flex-1 sm:flex-none"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
+              {week && lead && <ShareButton size="lg" label="Share lineup" className="flex-1 sm:flex-none" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
+            </div>
             {week && <Field weekId={week.id} revision={tw.entryIds.join(",")} />}
           </div>
         </div>

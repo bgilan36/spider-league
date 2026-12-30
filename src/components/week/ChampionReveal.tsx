@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Share2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import ShareButton from "@/components/share/ShareButton";
+import type { ShareMoment } from "@/lib/share/moments";
 import { CupCrest } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import PowerLabel from "@/components/visual/PowerLabel";
@@ -20,11 +20,11 @@ interface Props {
   /** Used when there's no verified result, such as "Winner, week of Oct 12". */
   title: string;
   recap: string | null;
-  onShare?: () => void;
+  share?: ShareMoment | null;
 }
 
 /** The winner of a finished tournament. */
-export default function ChampionReveal({ champion, result, title, recap, onShare }: Props) {
+export default function ChampionReveal({ champion, result, title, recap, share }: Props) {
   const { fireConfetti } = useConfetti();
   const crowned = !!result;
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function ChampionReveal({ champion, result, title, recap, onShare
         <PowerLabel value={champion.power} size="lg" className="mt-5" />
         <div className="mt-6 space-y-3">{BARS.map(([stat, key]) => <StatBar key={key} stat={stat} value={champion.stats?.[key] ?? 0} />)}</div>
         {recap && <p className="mt-6 leading-relaxed text-foreground/85">{recap}</p>}
-        {onShare && <Button className="mt-6 self-start" variant="outline" onClick={onShare}><Share2 />Share</Button>}
+        {share && <ShareButton className="mt-6 self-start" moment={share} />}
       </div>
     </motion.section>
   );

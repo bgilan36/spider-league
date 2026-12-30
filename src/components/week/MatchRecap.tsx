@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { tell } from "@/components/spar/fight";
+import ShareButton from "@/components/share/ShareButton";
+import type { ShareMoment } from "@/lib/share/moments";
 import { holdConfetti } from "@/hooks/useConfetti";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import type { CupResult } from "@/lib/cupAward";
@@ -78,7 +80,7 @@ function BoutCard({ bout, n, a, b }: { bout: Bout; n: number; a: Participant; b:
 }
 
 /** What happened in one Cup match, and why. */
-export default function MatchRecap({ match, a, b, stage, played, result, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; /** The verified Cup result, only when this is the match that won it. */ result?: CupResult | null; onClose: () => void }) {
+export default function MatchRecap({ match, a, b, stage, played, result, share, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; /** The verified Cup result, only when this is the match that won it. */ result?: CupResult | null; share?: ShareMoment | null; onClose: () => void }) {
   useEffect(() => holdConfetti(), []);
   const score = [match.rounds.filter((r) => r.winner === "a").length, match.rounds.filter((r) => r.winner === "b").length];
   const aWon = match.winner_id === a.id, winner = aWon ? a : b;
@@ -97,6 +99,7 @@ export default function MatchRecap({ match, a, b, stage, played, result, onClose
           <p className="font-score pb-12 text-5xl font-extrabold leading-none">{played ? `${score[0]}–${score[1]}` : "vs"}</p>
           <Face p={b} won={!played || !aWon} />
         </div>
+        {played && share && <div className="flex justify-center"><ShareButton moment={share} label="Share this match" /></div>}
 
         {!played ? <p className="text-center text-muted-foreground">This match hasn't been played yet.</p> : (
           <>

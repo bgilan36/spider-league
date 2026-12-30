@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
-import { TOURNAMENT } from "../_shared/tournament-config.ts";
+import { cupCardPath, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { localParts, weekLabel, weekWindow } from "../_shared/tournament-engine.ts";
 import { ensureOpenWeek, log, runPipeline } from "./pipeline.ts";
 import { previewTest, sendFridayNudges, sendTest, sendWeeklyResults } from "./emails.ts";
@@ -111,12 +111,12 @@ Deno.serve(async (req) => {
       if (!/^\d{4}-W\d{2}$/.test(weekId)) return json({ error: "Bad week" }, 400);
       const { data: wk } = await admin.from("game_weeks").select("status").eq("id", weekId).maybeSingle();
       if (wk?.status !== "published") return json({ error: "Not published" }, 400);
-      const file = `${weekId}-${TOURNAMENT.CUP_CARD_VERSION}.png`, path = `cup-cards/${file}`;
-      const { data: existing } = await admin.storage.from("spiders").list("cup-cards", { search: file });
+      const path = cupCardPath(weekId);
+      const { data: existing } = await admin.storage.from("spiders").list("cup-cards", { search: path.split("/")[1] });
       if (existing?.length) return json({ ok: true, existed: true });
-      const bytes = Uint8Array.from(atob(String(body.png ?? "")), (c) => c.charCodeAt(0));
-      if (bytes.length < 1000 || bytes.length > 3_000_000 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return json({ error: "Bad image" }, 400);
-      await admin.storage.from("spiders").upload(path, bytes, { contentType: "image/png", upsert: false });
+      const bytes = Uint8Array.from(atob(String(body.image ?? "")), (c) => c.charCodeAt(0));
+      if (bytes.length < 1000 || bytes.length > 1_500_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return json({ error: "Bad image" }, 400);
+      await admin.storage.from("spiders").upload(path, bytes, { contentType: "image/jpeg", upsert: false });
       return json({ ok: true });
     }
 

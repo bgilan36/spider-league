@@ -4,6 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_KEY = "pendingReferralInviterId";
 
+export function rememberInviter(id: string) {
+  try { localStorage.setItem(STORAGE_KEY, id); } catch { /* they can still join */ }
+}
+
 /**
  * Captures ?ref=<inviter_user_id> from the URL on first load and stores it.
  * After sign-in, redeems the referral via record_referral RPC.

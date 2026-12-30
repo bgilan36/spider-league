@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { Page, PageTitle } from "@/components/ui/page";
@@ -10,10 +9,13 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { supabase } from "@/integrations/supabase/client";
+import PageMeta from "@/components/PageMeta";
+import ShareButton from "@/components/share/ShareButton";
 import CupCrownedBanner from "@/components/week/CupCrownedBanner";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import { useWeekCup } from "@/hooks/useWeekCup";
 import { isCupWinner } from "@/lib/cupAward";
+import type { ShareMoment } from "@/lib/share/moments";
 import { matchSpeciesSlug } from "@/lib/spiderDex/species";
 import { cn } from "@/lib/utils";
 
@@ -346,17 +348,16 @@ const Leaderboard = () => {
   const pastWeek = activeTab === "weekly" ? weeks.find((w) => w.id === selectedWeekId && w.id !== currentWeekId) : undefined;
   const cup = useWeekCup(pastWeek?.start_date);
 
+  const at = rows.findIndex((r) => r.user_id === user?.id), mine = rows[at];
+  const myRank: ShareMoment | null = mine && !pastWeek ? {
+    kind: "rank", rank: at + 1, score: mine.ranking_score, spiders: "spider_count" in mine ? mine.spider_count : (mine as WeeklyUserRanking).week_spider_count, top: mine.top_spider, period: activeTab === "weekly" ? "this week's" : undefined,
+  } : null;
+
   return (
     <Page narrow>
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} progress={progress} shouldTrigger={shouldTrigger} />
-      <Helmet>
-        <title>Leaderboard | Spider League</title>
-        <meta name="description" content="The top Spider League players, by the total Power of the spiders they've caught." />
-        <link rel="canonical" href="https://www.spiderleague.app/leaderboard" />
-        <meta property="og:title" content="Spider League leaderboard" />
-        <meta property="og:url" content="https://www.spiderleague.app/leaderboard" />
-      </Helmet>
-      <PageTitle title="Leaderboard">Players ranked by the total Power of every spider they've caught, plus experience.</PageTitle>
+      <PageMeta title="Leaderboard" path="/leaderboard" description="The top Spider League players, by the total Power of the spiders they've caught." />
+      <PageTitle title="Leaderboard" action={<ShareButton moment={myRank} label="Share my rank" />}>Players ranked by the total Power of every spider they've caught, plus experience.</PageTitle>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented label="Period" value={activeTab} onChange={setActiveTab} options={[{ value: "all-time", label: "All time" }, { value: "weekly", label: "By week" }]} />

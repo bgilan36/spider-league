@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import ShareButton from "@/components/share/ShareButton";
 import SpinningWeb from "@/components/upload/SpinningWeb";
 import { STAT_KEYS } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
@@ -195,7 +196,10 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
               ) : (
                 <p className="rounded-xl bg-card px-4 py-3 text-sm">{won ? (at.result.no_points ? `${names.foe} was too far below ${names.me} for a win to earn points.` : `${names.me} has already earned all it can for now.`) : `${names.me} keeps every point. Losing a spar costs nothing.`}</p>
               )}
-              <Button size="lg" className="w-full" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
+              <div className="flex gap-3">
+                {won && <ShareButton size="lg" label="Share the win" className="flex-1" moment={{ kind: "spar", mine: at.mine, foe: at.opponent, rounds: at.result.rounds, hpLeft: f.me.hp, hpMax: f.me.max, gains: gains.map((k) => [STAT_NAME[k], at.result!.gains[k]!]) }} />}
+                <Button size="lg" className="flex-1" onClick={onClose}>{left > 0 ? `Done, ${left} left today` : "Done"}</Button>
+              </div>
             </div>
           )}
           {(mood === "rolling" || mood === "playing") && <p className="sr-only"><Loader2 />Rolling</p>}

@@ -112,7 +112,7 @@ const src = files("src").map((f) => [f.replaceAll("\\", "/"), readFileSync(f, "u
 
 test("only the brand component and the Cup share card can draw the champion artwork", () => {
   const users = src.filter(([, s]) => /artUrl\("champion"|spider-league\/champion/.test(s)).map(([f]) => f);
-  assert.deepEqual(users.sort(), ["src/components/brand/CupAward.tsx", "src/lib/cupShareImage.ts"]);
+  assert.deepEqual(users.sort(), ["src/components/brand/CupAward.tsx", "src/lib/share/canvas.ts"]);
 });
 
 test("the old logos aren't referenced anywhere", () => {

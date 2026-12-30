@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { Camera, Share2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Page, PageTitle } from "@/components/ui/page";
-import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
@@ -12,8 +11,9 @@ import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import { cupResult } from "@/lib/cupAward";
-import { ensureCupCard } from "@/lib/cupShareImage";
-import { cupShareUrl, logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import ShareButton from "@/components/share/ShareButton";
+import { championMoment } from "@/lib/share/champion";
+import { logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 
 const db = supabase as any;
 
@@ -26,7 +26,6 @@ export default function WeekResults() {
 function Results({ weekId }: { weekId: string }) {
   useSearchParams();
   const { user, isDemo } = useAuth();
-  const { toast } = useToast();
   const [week, setWeek] = useState<GameWeek | null>(null);
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -91,21 +90,11 @@ function Results({ weekId }: { weekId: string }) {
     if (user) await db.from("result_views").upsert({ user_id: user.id, week_id: weekId, reached_champion: true, updated_at: new Date().toISOString() }, { onConflict: "user_id,week_id" });
   }, [user, isDemo, week?.is_test, weekId]);
 
-  const share = async () => {
-    const url = cupShareUrl(weekId);
-    logEvent("share_clicked", { surface: "results" }, weekId);
-    if (user && gChamp && result) await ensureCupCard(weekId, { result, name: gChamp.name, species: gChamp.species, imageUrl: gChamp.image_url, owner: gChamp.owner_name });
-    const text = `The ${weekLabel(week)} Spider Cup champion has been crowned 🕷️`;
-    try {
-      if (navigator.share) await navigator.share({ title: "Spider League Spider Cup", text, url });
-      else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
-    } catch { /* cancelled */ }
-  };
-
   const champ = (b?: Bracket) => b?.participants.find((p) => p.id === b.champion_participant_id);
   const label = weekLabel(week);
   const gChamp = useMemo(() => champ(global), [global]);
   const result = useMemo(() => cupResult(week, global), [week, global]);
+  const moment = useMemo(() => championMoment(week, gChamp, result, user?.id), [week, gChamp, result, user?.id]);
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
 
@@ -142,7 +131,7 @@ function Results({ weekId }: { weekId: string }) {
   return (
     <Page className="max-w-5xl">
       <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
-      <PageTitle title="Spider Cup" action={global ? <Button variant="outline" onClick={share}><Share2 />Share</Button> : undefined}>{label}</PageTitle>
+      <PageTitle title="Spider Cup" action={finished.global ? <ShareButton moment={moment} /> : undefined}>{label}</PageTitle>
       {!global ? (
         <div className="rounded-2xl bg-card p-8 text-center sm:p-12">
           <h2 className="text-xl font-semibold">There was no Cup this week</h2>
@@ -151,8 +140,8 @@ function Results({ weekId }: { weekId: string }) {
         </div>
       ) : (
         <div className="space-y-10">
-          {finished.global && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} onShare={share} />}
-          <BracketView key={global.id} bracket={global} result={result} matches={mFor(global)} myUserId={user?.id} onFinished={onGlobalFinished} />
+          {finished.global && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} share={moment} />}
+          <BracketView key={global.id} bracket={global} result={result} matches={mFor(global)} week={week} myUserId={user?.id} onFinished={onGlobalFinished} />
         </div>
       )}
     </Page>

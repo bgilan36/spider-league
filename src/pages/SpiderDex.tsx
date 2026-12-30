@@ -9,8 +9,10 @@ import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
 import { useAuth } from "@/auth/AuthProvider";
 import { useSpeciesProgress } from "@/lib/spiderDex/useSpeciesProgress";
+import ShareButton from "@/components/share/ShareButton";
 import SpeciesCard from "@/components/dex/SpeciesCard";
 import SpeciesDetailModal from "@/components/dex/SpeciesDetailModal";
+import type { ShareMoment } from "@/lib/share/moments";
 import type { DexEntry } from "@/lib/spiderDex/useSpeciesProgress";
 
 type Filter = "all" | "caught" | "uncaught";
@@ -44,6 +46,13 @@ export default function SpiderDex() {
     });
   }, [progress.wildEntries, filter, query]);
 
+  // Newest find first: the picture leads with it, and the message names it.
+  const share = useMemo((): ShareMoment | null => {
+    const since = (e: DexEntry) => e.catches.reduce((t, c) => (c.created_at && c.created_at < t ? c.created_at : t), "9");
+    const found = progress.entries.filter((e) => e.caught && e.bestSpider).sort((a, b) => since(b).localeCompare(since(a)));
+    return found.length ? { kind: "dex", found: progress.caughtCount, total: progress.totalCanon, photos: found.map((e) => e.bestSpider!.image_url), latest: `${found[0].species?.scientificName ?? ""} (${found[0].commonName})` } : null;
+  }, [progress]);
+
   const pct = progress.totalCanon > 0
     ? Math.round((progress.caughtCount / progress.totalCanon) * 100)
     : 0;
@@ -55,7 +64,7 @@ export default function SpiderDex() {
         <meta name="description" content="Every spider species you've caught, and the ones still to find." />
         <link rel="canonical" href={`${window.location.origin}/dex`} />
       </Helmet>
-      <PageTitle title="Dex" action={<Button asChild variant="outline"><Link to="/species">Field guide</Link></Button>}>
+      <PageTitle title="Dex" action={<><ShareButton moment={share} /><Button asChild variant="outline"><Link to="/species">Field guide</Link></Button></>}>
         The common spiders of North America. Catch one to fill its spot.
       </PageTitle>
 

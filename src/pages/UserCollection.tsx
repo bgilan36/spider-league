@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Page, PageTitle } from '@/components/ui/page';
 import SpiderTile, { TILE_GRID } from '@/components/visual/SpiderTile';
 import ProfileWall from '@/components/ProfileWall';
-import ReferralProgressCard from '@/components/ReferralProgressCard';
+import InviteCard from '@/components/InviteCard';
 import { useAuth } from '@/auth/AuthProvider';
 import { useToast } from '@/hooks/use-toast';
 
@@ -179,7 +179,7 @@ const UserCollection: React.FC = () => {
       )}
       {!loading && (
         <div className="mx-auto mt-16 max-w-3xl space-y-6">
-          {user?.id === userId && <ReferralProgressCard />}
+          {user?.id === userId && <InviteCard />}
           <ProfileWall profileUserId={userId!} profileDisplayName={name} />
         </div>
       )}

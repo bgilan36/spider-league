@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Share2 } from "lucide-react";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import { ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import SectionHeading from "@/components/ui/section-heading";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import ShareButton from "@/components/share/ShareButton";
+import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { trophyResult } from "@/lib/cupAward";
-import { cupShareUrl, logEvent, weekLabel } from "@/lib/tournament";
+import { cupWeekLabel, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
 
 /** Permanent trophies for a player. Hidden when they have none. */
 export default function TrophyShelf({ userId }: { userId: string }) {
-  const { toast } = useToast();
+  const { user } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   useEffect(() => {
     (async () => {
@@ -25,7 +24,7 @@ export default function TrophyShelf({ userId }: { userId: string }) {
       const sIds = [...new Set(list.map((t) => t.spider_id))];
       const pIds = [...new Set(list.map((t) => t.pod_id).filter(Boolean))];
       const [{ data: sp }, { data: pods }] = await Promise.all([
-        sIds.length ? db.from("spiders").select("id, nickname, image_url").in("id", sIds) : Promise.resolve({ data: [] }),
+        sIds.length ? db.from("spiders").select("id, nickname, species, power_score, image_url").in("id", sIds) : Promise.resolve({ data: [] }),
         pIds.length ? db.from("private_leagues").select("id, name").in("id", pIds) : Promise.resolve({ data: [] }),
       ]);
       const sm = new Map((sp ?? []).map((s: any) => [s.id, s]));
@@ -35,15 +34,6 @@ export default function TrophyShelf({ userId }: { userId: string }) {
   }, [userId]);
   const row = useScrollRow({ count: rows.length });
   if (!rows.length) return null;
-
-  const share = async (weekId: string) => {
-    logEvent("share_clicked", { surface: "trophy" }, weekId);
-    const url = cupShareUrl(weekId);
-    try {
-      if (navigator.share) await navigator.share({ title: "Spider League Spider Cup", url });
-      else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
-    } catch { /* cancelled */ }
-  };
 
   return (
     <section aria-labelledby="trophies-title">
@@ -56,7 +46,7 @@ export default function TrophyShelf({ userId }: { userId: string }) {
               <span className="flex items-center gap-2 font-semibold"><span className="truncate">{t.spiders?.nickname ?? "Spider"}</span><CupCrown result={t.result} width={30} /></span>
               {t.result ? <CupTitle result={t.result} className="mt-0.5" /> : <span className="mt-0.5 block text-sm text-muted-foreground">Won {t.private_leagues?.name ?? "a pod"}, {weekLabel(t.game_weeks).replace(/^W/, "w")}</span>}
             </Link>
-            {t.kind === "global_cup" && <Button size="icon" variant="ghost" aria-label="Share this trophy" onClick={() => share(t.week_id)}><Share2 /></Button>}
+            {t.result && t.spiders && <ShareButton iconOnly variant="ghost" label={`Share ${t.spiders.nickname}'s Cup win`} moment={{ kind: "champion", cupId: t.week_id, week: cupWeekLabel(t.result.week), result: t.result, name: t.spiders.nickname, species: t.spiders.species, image_url: t.spiders.image_url, power: t.spiders.power_score, mine: user?.id === userId }} />}
           </div>
         ))}
       </ScrollRow>

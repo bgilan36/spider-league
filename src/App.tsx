@@ -19,6 +19,7 @@ import SpeciesGuide from "./pages/SpeciesGuide";
 import WeekResults from "./pages/WeekResults";
 import PublicCup from "./pages/PublicCup";
 import SpiderProfile from "./pages/SpiderProfile";
+import ShortLink from "./pages/ShortLink";
 import EmailStatus from "./pages/EmailStatus";
 import UtmCapture from "@/components/week/UtmCapture";
 import { AuthProvider } from "@/auth/AuthProvider";
@@ -73,6 +74,7 @@ const App = () => (
                 <Route path="/pods/:podId/standings" element={<Navigate to="/" replace />} />
                 <Route path="/email" element={<EmailStatus />} />
                 <Route path="/spiders/:spiderId" element={<SpiderProfile />} />
+                <Route path="/s/:code" element={<ShortLink />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>

@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
-import { Share2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Page, PageTitle } from "@/components/ui/page";
-import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import { cupResult } from "@/lib/cupAward";
-import { ensureCupCard } from "@/lib/cupShareImage";
-import { cupShareUrl, logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import PageMeta from "@/components/PageMeta";
+import JoinCard from "@/components/share/JoinCard";
+import ShareButton from "@/components/share/ShareButton";
+import { championMoment } from "@/lib/share/champion";
+import { cupCardPath, roundLabels, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 
 const db = supabase as any;
 
@@ -24,7 +24,9 @@ export default function PublicCup() {
 
 function Cup({ weekId }: { weekId: string }) {
   const { user, isDemo } = useAuth();
-  const { toast } = useToast();
+  /** A shared match link opens straight on that match. */
+  const matchCode = useSearchParams()[0].get("m");
+  const [card, setCard] = useState<string | null>(null);
   const [week, setWeek] = useState<GameWeek | null>(null);
   const [bracket, setBracket] = useState<Bracket | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -58,16 +60,14 @@ function Cup({ weekId }: { weekId: string }) {
 
   const label = weekLabel(week);
   const champ = bracket?.participants.find((p) => p.id === bracket.champion_participant_id);
-  const result = cupResult(week, bracket);
-  const share = async () => {
-    logEvent("share_clicked", { surface: "cup" }, weekId);
-    if (user && champ && result) await ensureCupCard(weekId, { result, name: champ.name, species: champ.species, imageUrl: champ.image_url, owner: champ.owner_name });
-    const url = cupShareUrl(weekId);
-    try {
-      if (navigator.share) await navigator.share({ title: `Spider Cup, ${label}`, url });
-      else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }
-    } catch { /* cancelled */ }
-  };
+  const result = useMemo(() => cupResult(week, bracket), [week, bracket]);
+  const moment = useMemo(() => championMoment(week, champ, result, user?.id), [week, champ, result, user?.id]);
+  // Link previews use the champion's card once someone has shared this Cup, and the photo until then.
+  useEffect(() => {
+    if (!result) return;
+    const path = cupCardPath(weekId);
+    void supabase.storage.from("spiders").list("cup-cards", { search: path.split("/")[1] }).then(({ data }) => { if (data?.length) setCard(supabase.storage.from("spiders").getPublicUrl(path).data.publicUrl); });
+  }, [result, weekId]);
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
   if (failed) {
@@ -85,7 +85,7 @@ function Cup({ weekId }: { weekId: string }) {
       const reason = week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week.";
       return (
         <Page className="max-w-xl py-20 text-center">
-          <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title><meta name="description" content={reason} /></Helmet>
+          <PageMeta title={`Spider Cup, ${label}`} description={reason} path={`/cup/${weekId}`} />
           <h1 className="font-display text-3xl font-extrabold">No Cup that week</h1>
           <p className="mt-3 text-muted-foreground">{reason}</p>
           <Button asChild size="lg" className="mt-6"><Link to={user ? "/upload" : "/"}>{user ? "Upload a spider" : "Join the league"}</Link></Button>
@@ -101,22 +101,22 @@ function Cup({ weekId }: { weekId: string }) {
     );
   }
 
+  const sharedMatch = matchCode ? matches.find((m) => m.id.startsWith(matchCode) && m.winner_id) : undefined;
+  const shared = sharedMatch && (() => {
+    const who = (id: string | null) => bracket.participants.find((p) => p.id === id), w = who(sharedMatch.winner_id), l = who(sharedMatch.winner_id === sharedMatch.spider_a_id ? sharedMatch.spider_b_id : sharedMatch.spider_a_id);
+    const wins = (side: string) => sharedMatch.rounds.filter((r) => r.winner === side).length, s = [wins("a"), wins("b")];
+    return w && l ? { winner: w.name, loser: l.name, image: w.image_url, score: `${Math.max(...s)}–${Math.min(...s)}`, stage: roundLabels(bracket.size)[sharedMatch.round_number - 1] } : null;
+  })();
+
   return (
     <Page className="max-w-5xl">
-      <Helmet>
-        <title>{`${champ.name} won the Spider Cup, ${label} | Spider League`}</title>
-        <meta name="description" content={`${champ.name} won the Spider League Spider Cup for the ${label}.`} />
-      </Helmet>
-      <PageTitle title="Spider Cup" action={<Button variant="outline" onClick={share}><Share2 />Share</Button>}>{label}</PageTitle>
+      <PageMeta title={shared ? `${shared.winner} beat ${shared.loser}, ${shared.score}` : `${champ.name} won the Spider Cup, ${label.replace(/^W/, "w")}`} path={`/cup/${weekId}${shared ? `?m=${matchCode}` : ""}`} image={(shared ? shared.image : card) ?? champ.image_url}
+        description={shared ? `${shared.stage}, Spider Cup, ${label.replace(/^W/, "w")}. See every roll, and enter a spider of your own by Sunday.` : `See the full bracket and how every match was won, and enter a spider of your own by Sunday.`} />
+      <PageTitle title="Spider Cup" action={<ShareButton moment={moment} />}>{label}</PageTitle>
       <div className="space-y-12">
         <ChampionReveal champion={champ} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={bracket.final_recap} />
-        {!user && (
-          <div className="flex flex-col items-start justify-between gap-5 rounded-2xl bg-card p-6 sm:flex-row sm:items-center sm:p-8">
-            <div><h2 className="font-display text-xl font-bold">Think you can find a better one?</h2><p className="mt-1.5 text-muted-foreground">Photograph a real spider this week and it's in Sunday's Cup.</p></div>
-            <Button asChild size="lg"><Link to="/">Join the league</Link></Button>
-          </div>
-        )}
-        <BracketView bracket={bracket} result={result} matches={matches} myUserId={user?.id} playback={false} />
+        <JoinCard title="Think you can find a better one?" />
+        <BracketView bracket={bracket} result={result} matches={matches} week={week} myUserId={user?.id} playback={false} openMatch={matchCode} />
       </div>
     </Page>
   );

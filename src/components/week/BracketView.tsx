@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
-import { TOURNAMENT, roundLabels, type Bracket, type Match } from "@/lib/tournament";
+import { matchMoment } from "@/lib/share/champion";
+import { TOURNAMENT, roundLabels, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import MatchRecap from "@/components/week/MatchRecap";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
@@ -16,14 +17,18 @@ interface Props {
   onFinished?: () => void;
   /** The verified result, for the crown in the final. */
   result?: CupResult | null;
+  /** The Cup's week. With it, a finished match can be shared. */
+  week?: GameWeek | null;
+  /** Start of a match's ID, from a shared link, to open right away. */
+  openMatch?: string | null;
 }
 
-export default function BracketView({ bracket, matches, myUserId, playback = true, onFinished, result }: Props) {
+export default function BracketView({ bracket, matches, myUserId, playback = true, onFinished, result, week, openMatch }: Props) {
   const totalRounds = Math.log2(bracket.size);
   const [shown, setShown] = useState(playback ? 0 : totalRounds);
   const [banner, setBanner] = useState<string | null>(null);
   const [full, setFull] = useState(false);
-  const [open, setOpen] = useState<Match | null>(null);
+  const [open, setOpen] = useState<Match | null>(() => (openMatch && matches.find((m) => m.id.startsWith(openMatch) && m.spider_b_id)) || null);
   const byId = useMemo(() => new Map(bracket.participants.map((p) => [p.id, p])), [bracket]);
   const labels = roundLabels(bracket.size);
 
@@ -130,7 +135,7 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
 
       {open && (() => {
         const a = byId.get(open.spider_a_id ?? ""), b = byId.get(open.spider_b_id ?? "");
-        return a && b ? <MatchRecap match={open} a={a} b={b} stage={labels[open.round_number - 1]} played={open.round_number <= shown} result={open.round_number === totalRounds && isCupWinner(result, { cupId: bracket.week_id, participantId: open.winner_id }) ? result : null} onClose={() => setOpen(null)} /> : null;
+        return a && b ? <MatchRecap match={open} a={a} b={b} stage={labels[open.round_number - 1]} played={open.round_number <= shown} result={open.round_number === totalRounds && isCupWinner(result, { cupId: bracket.week_id, participantId: open.winner_id }) ? result : null} share={matchMoment(open, a, b, labels[open.round_number - 1], week ?? null, myUserId ?? undefined)} onClose={() => setOpen(null)} /> : null;
       })()}
     </div>
   );
