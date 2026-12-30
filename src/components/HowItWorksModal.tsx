@@ -16,7 +16,7 @@ const ATTRIBUTES = [
 
 const SPAR_USES = [
   ["HP", "How much it can take"], ["Speed", "Who strikes first, and dodging"], ["Defense", "Bracing, which softens every hit"],
-  ["Damage", "Bite, the hardest single hit"], ["Venom", "Poison that keeps hurting for three turns"], ["Webcraft", "Webs that tangle, so its next rolls are worse"],
+  ["Damage", "Bite, the hardest single hit"], ["Venom", "One dose of poison that hurts every turn until the end"], ["Webcraft", "Webs that tangle, so its next rolls are worse. Then wraps, which hit a tangled spider hardest"],
 ];
 
 export const HowItWorksModal = () => (

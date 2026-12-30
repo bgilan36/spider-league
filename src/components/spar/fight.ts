@@ -1,9 +1,9 @@
 import type { StatKey } from "@/lib/tournament";
 import type { FightEvent, FightState, Fighter, Guard, Move, Side } from "../../../supabase/functions/_shared/spar-fight.ts";
-export { FIGHT, MOVES, GUARDS, MOVE_STAT, GUARD_STAT, oddsToLand, oddsToStop, strengthOf } from "../../../supabase/functions/_shared/spar-fight.ts";
+export { FIGHT, followUp, guardsFor, movesFor, GUARDS, MOVE_STAT, GUARD_STAT, oddsToLand, oddsToStop, strengthOf } from "../../../supabase/functions/_shared/spar-fight.ts";
 export type { FightEvent, FightState, Fighter, Guard, Move, Side, Timing, Roll } from "../../../supabase/functions/_shared/spar-fight.ts";
 
-export const MOVE_NAME: Record<Move, string> = { bite: "Bite", venom: "Venom", web: "Web" };
+export const MOVE_NAME: Record<Move, string> = { bite: "Bite", venom: "Venom", web: "Web", wrap: "Wrap", pounce: "Pounce" };
 export const GUARD_NAME: Record<Guard, string> = { dodge: "Dodge", brace: "Brace" };
 export const STAT_NAME: Record<StatKey, string> = { hit_points: "HP", damage: "Damage", speed: "Speed", defense: "Defense", venom: "Venom", webcraft: "Webcraft" };
 
@@ -19,8 +19,7 @@ export function tell(e: FightEvent, names: Record<Side, string>): string {
   const by = names[e.by], to = names[e.by === "me" ? "foe" : "me"];
   if (!e.landed) return e.guard === "dodge" ? `${to} dodges it completely.` : `${to} holds firm and takes only ${e.damage}.`;
   const lead = e.critical ? "Critical hit. " : "";
-  const did = e.move === "bite" ? `${by} bites for ${e.damage}` : e.move === "venom" ? `${by}'s fangs do ${e.damage}` : `${by}'s web hits for ${e.damage}`;
+  const did = e.move === "bite" ? `${by} bites for ${e.damage}` : e.move === "venom" ? `${by}'s fangs do ${e.damage}` : e.move === "wrap" ? `${by} wraps ${to} in silk for ${e.damage}` : e.move === "pounce" ? `${by} pounces for ${e.damage}` : `${by}'s web hits for ${e.damage}`;
   return `${lead}${did}${e.poisoned ? " and the venom takes hold" : e.tangled ? ` and tangles ${to}` : e.guard === "brace" ? ", softened by the brace" : ""}.`;
 }
 
-export const lastingEffects = (f: Fighter) => ({ poison: f.poison?.left ?? 0, tangled: f.tangled });

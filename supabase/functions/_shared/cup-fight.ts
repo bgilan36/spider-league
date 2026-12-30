@@ -43,7 +43,8 @@ export interface Tally {
   faced: number; dodged: number; held: number; softened: number;
   dice: number; rolls: number; criticals: number; ones: number; tangles: number;
 }
-const empty = (): Tally => ({ dealt: { bite: 0, venom: 0, web: 0 }, poison: 0, total: 0, tried: { bite: 0, venom: 0, web: 0 }, landed: { bite: 0, venom: 0, web: 0 }, faced: 0, dodged: 0, held: 0, softened: 0, dice: 0, rolls: 0, criticals: 0, ones: 0, tangles: 0 });
+const none = (): Record<Move, number> => ({ bite: 0, venom: 0, web: 0, wrap: 0, pounce: 0 });
+const empty = (): Tally => ({ dealt: none(), poison: 0, total: 0, tried: none(), landed: none(), faced: 0, dodged: 0, held: 0, softened: 0, dice: 0, rolls: 0, criticals: 0, ones: 0, tangles: 0 });
 
 /** What each side did across some bouts: [a, b]. */
 export function tally(bouts: Pick<Bout, "log">[]): [Tally, Tally] {
@@ -63,7 +64,7 @@ export function tally(bouts: Pick<Bout, "log">[]): [Tally, Tally] {
 }
 
 function decidedBy(t: Tally): StatKey {
-  const scores: [StatKey, number][] = [["damage", t.dealt.bite], ["venom", t.dealt.venom], ["webcraft", t.dealt.web + t.tangles * 11], ["speed", t.dodged * 20], ["defense", t.held * 15 + t.softened * 8]];
+  const scores: [StatKey, number][] = [["damage", t.dealt.bite], ["venom", t.dealt.venom], ["webcraft", t.dealt.web + t.dealt.wrap + t.tangles * 11], ["speed", t.dealt.pounce + t.dodged * 20], ["defense", t.held * 15 + t.softened * 8]];
   return scores.sort((x, y) => y[1] - x[1])[0][0];
 }
 
@@ -91,7 +92,7 @@ export function playMatch(a: Stats, b: Stats, rng: Rng, toWin = 2): { bouts: Bou
 
 const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
-const VERB: Record<Move, string> = { bite: "bite", venom: "use its venom", web: "land a web" };
+const VERB: Record<Move, string> = { bite: "bite", venom: "use its venom", web: "land a web", wrap: "wrap it in silk", pounce: "pounce" };
 
 /** Two or three plain sentences on why the winner won, strongest reason first. */
 export function whyItWon(a: Corner, b: Corner, bouts: Bout[]): string[] {
@@ -103,6 +104,8 @@ export function whyItWon(a: Corner, b: Corner, bouts: Bout[]): string[] {
   const of = (n: number) => (n === w.total ? `all ${n} points it dealt` : `${n} of the ${w.total} points it dealt`);
   const lead = top === "bite" ? `${wn}'s bite did the damage: ${of(w.dealt.bite)}.`
     : top === "venom" ? `${wn}'s venom did the damage: ${of(w.dealt.venom)}${w.poison ? `, ${w.poison} of them from poison` : ""}.`
+    : top === "wrap" ? `${wn}'s wraps did the damage: ${of(w.dealt.wrap)}.`
+    : top === "pounce" ? `${wn}'s pounces did the damage: ${of(w.dealt.pounce)}.`
     : `${wn}'s webs did the damage: ${of(w.dealt.web)}${w.tangles ? `, and they tangled ${ln} ${times(w.tangles)}` : ""}.`;
 
   const more: [number, string][] = [];
