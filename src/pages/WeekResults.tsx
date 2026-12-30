@@ -14,6 +14,7 @@ import { cupResult } from "@/lib/cupAward";
 import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
 import { logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
+import { withIdentified } from "@/lib/identified";
 
 const db = supabase as any;
 
@@ -46,13 +47,12 @@ function Results({ weekId }: { weekId: string }) {
       setFailed(!!(wErr || bErr));
       const all = (bs ?? []) as Bracket[];
       const visible = all.filter((b) => b.type === "global");
-      setBrackets(visible);
       const ids = visible.map((b) => b.id);
-      if (ids.length) {
-        const { data: ms } = await db.from("matches").select("*").in("bracket_id", ids);
-        if (stale) return;
-        setMatches(ms ?? []);
-      }
+      const { data: ms } = ids.length ? await db.from("matches").select("*").in("bracket_id", ids) : { data: [] };
+      const shown = await withIdentified(db, visible, ms ?? []);
+      if (stale) return;
+      setBrackets(shown.brackets);
+      setMatches(shown.matches);
       setLoading(false);
       const openKey = `${weekId}:open`;
       if (!viewedRef.current.has(openKey)) {
