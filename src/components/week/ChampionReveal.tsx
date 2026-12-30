@@ -2,14 +2,15 @@ import { useEffect } from "react";
 import { motion } from "framer-motion";
 import ShareButton from "@/components/share/ShareButton";
 import type { ShareMoment } from "@/lib/share/moments";
-import { CupCrest } from "@/components/brand/CupAward";
+import { CupLogo, CupTitle } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import PowerLabel from "@/components/visual/PowerLabel";
 import StatBar, { type StatKey as BarKey } from "@/components/visual/StatBar";
 import { splitSpecies } from "@/lib/species.js";
+import { cn } from "@/lib/utils";
 import { useConfetti } from "@/hooks/useConfetti";
 import type { CupResult } from "@/lib/cupAward";
-import { cupWeekLabel, type Participant } from "@/lib/tournament";
+import type { Participant } from "@/lib/tournament";
 
 const BARS: [BarKey, string][] = [["hp", "hit_points"], ["damage", "damage"], ["speed", "speed"], ["defense", "defense"], ["venom", "venom"], ["webcraft", "webcraft"]];
 
@@ -44,12 +45,12 @@ export default function ChampionReveal({ champion, result, title, recap, share }
       {champion.image_url ? <img src={champion.image_url} alt={champion.name} className="aspect-square h-full w-full object-cover" /> : <div className="grid aspect-[2/1] w-full place-items-center bg-secondary md:aspect-auto"><LeagueBrand layout="symbol" width={128} decorative /></div>}
       <div className="flex flex-col p-6 sm:p-8">
         {result ? (
-          <div className="flex items-center gap-6 sm:gap-7">
-            <CupCrest result={result} width={112} className="w-24 sm:w-28" />
-            <p className="min-w-0"><span className="font-display block text-2xl font-extrabold leading-tight text-champion">Cup champion</span><span className="mt-1 block text-muted-foreground">Spider Cup, <span className="whitespace-nowrap">{cupWeekLabel(result.week)}</span></span></p>
-          </div>
+          <>
+            <CupLogo result={result} width={248} className="w-[12.5rem] sm:w-[15.5rem]" />
+            <CupTitle result={result} short className="mt-7" />
+          </>
         ) : <p className="font-semibold text-muted-foreground">{title}</p>}
-        <h2 className="font-display mt-5 break-words text-4xl font-extrabold leading-[1.05] sm:text-5xl">{champion.name}</h2>
+        <h2 className={cn("font-display break-words text-4xl font-extrabold leading-[1.05] sm:text-5xl", result ? "mt-1" : "mt-5")}>{champion.name}</h2>
         <p className="mt-2 text-muted-foreground">{champion.is_wild ? "A wild challenger" : splitSpecies(champion.species).common}{champion.owner_name ? `, caught by ${champion.owner_name}` : ""}</p>
         <PowerLabel value={champion.power} size="lg" className="mt-5" />
         <div className="mt-6 space-y-3">{BARS.map(([stat, key]) => <StatBar key={key} stat={stat} value={champion.stats?.[key] ?? 0} />)}</div>
