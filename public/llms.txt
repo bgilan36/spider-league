@@ -1,17 +1,30 @@
 # Spider League
 
-> Snap a photo of any spider, get AI-generated battle stats, build a collection, and compete in weekly Spider League matchups with friends.
+> A free web game about real spiders. Players photograph a spider, find out what species it is, and enter it in the Spider Cup, a tournament that runs every Sunday.
 
-Spider League is a web app where players photograph real spiders, get them identified and statted by AI, then battle them in turn-based matches and weekly rankings. Players can also form private "friend pods" to compete in their own mini-leagues.
+Spider League identifies spiders from photos and keeps a field guide to 133 spiders of North America. It names an exact species only when the photo supports it, and gives the genus or family otherwise. Every identified spider gets six attributes (hit points, damage, speed, defense, venom, webcraft) based on how its species lives. The spiders are photographed where they are and are never caught or harmed.
 
 ## Pages
 
-- [Home](/): Overview of Spider League, recent battles, and weekly rankings.
-- [Upload a Spider](/upload): Photograph and submit a new spider to your collection.
-- [My Collection](/collection): Manage your roster of spider fighters.
-- [Leaderboard](/leaderboard): Top-ranked trainers by Power and XP.
-- [Battle History](/battle-history): Past battles, statistics, and challenge records.
+- [What spider is this?](https://spiderleague.app/identify): Identify a spider from a photo, free. Can be tried without an account.
+- [Field guide](https://spiderleague.app/species): 133 North American spiders with photos, field marks, habitat, range, size and bite.
+- [Home](https://spiderleague.app/): How a week works, the reigning champion and the newest catches.
 
-## Optional
+## Species pages people ask about
 
-- [Sign In](/auth): Sign in or create an account.
+- [Brown Recluse](https://spiderleague.app/species/brown-recluse)
+- [Western Black Widow](https://spiderleague.app/species/western-black-widow)
+- [Southern Black Widow](https://spiderleague.app/species/southern-black-widow)
+- [False Widow](https://spiderleague.app/species/false-widow)
+- [Jorō Spider](https://spiderleague.app/species/joro-spider)
+- [Wolf Spider](https://spiderleague.app/species/wolf-spider)
+- [Common House Spider](https://spiderleague.app/species/common-house-spider)
+- [Bold Jumping Spider](https://spiderleague.app/species/bold-jumping-spider)
+- [Yellow Sac Spider](https://spiderleague.app/species/yellow-sac-spider)
+- [Hobo Spider](https://spiderleague.app/species/hobo-spider)
+
+## Facts
+
+- Price: free
+- Works in any web browser, on a phone or computer
+- Entries for each Spider Cup lock on Sunday at 5 pm Pacific time

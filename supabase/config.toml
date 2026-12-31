@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.add-spider]
 verify_jwt = false
+
+[functions.clean-photos]
+verify_jwt = false

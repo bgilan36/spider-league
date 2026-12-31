@@ -20,7 +20,7 @@ const STEPS = [
   ["Photograph a spider", "Any real spider, anywhere. Keep your distance, take a clear photo and leave it where it was."],
   ["See what you've got", "We identify the species and give it six attributes based on how that spider really lives: how it hunts, how it's built, what its web is like."],
   ["Spar during the week", "Match it against other players' spiders. Win, and it gets a little stronger before Sunday."],
-  ["Watch the Cup on Sunday", `Entries lock ${TOURNAMENT.LOCK_LABEL.replace("5pm PT", "5 pm Pacific")}. The bracket plays out round by round until one spider is left.`],
+  ["Watch the Cup on Sunday", `Entries lock ${TOURNAMENT.LOCK_LABEL.replace("5pm PT", "5 pm Pacific")}. No new spider that week? One of your older ones goes in for you.`],
 ];
 
 export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loading }: Props) {

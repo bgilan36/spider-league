@@ -2,6 +2,7 @@ import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "@/components/PageMeta";
+import SiteFooter from "@/components/SiteFooter";
 import JoinCard from "@/components/share/JoinCard";
 import ShareButton from "@/components/share/ShareButton";
 import { Loader2 } from "lucide-react";
@@ -156,6 +157,7 @@ export default function SpiderProfile() {
   ];
 
   return (
+    <>
     <Page className="max-w-5xl">
       <PageMeta title={`${spider.nickname}, ${inSentence(name.common)}`} path={`/spiders/${spider.id}`} image={isCurrentCard(spider.share_image_url, spider.power_score) ? spider.share_image_url : spider.image_url}
         description={`${spider.power_score} Power on Spider League. Photograph a spider of your own and enter it in Sunday's Spider Cup.`} />
@@ -240,6 +242,8 @@ export default function SpiderProfile() {
         </section>
       </div>
     </Page>
+    <SiteFooter />
+    </>
   );
 }
 

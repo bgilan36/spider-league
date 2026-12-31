@@ -10,6 +10,7 @@ import BracketView from "@/components/week/BracketView";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import SiteFooter from "@/components/SiteFooter";
 import { cupResult } from "@/lib/cupAward";
 import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
@@ -130,6 +131,7 @@ function Results({ weekId }: { weekId: string }) {
   }
 
   return (
+    <>
     <Page className="max-w-5xl">
       <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
       <PageTitle title="Spider Cup" action={finished.global ? <ShareButton moment={moment} /> : undefined}>{label}</PageTitle>
@@ -147,5 +149,7 @@ function Results({ weekId }: { weekId: string }) {
         </div>
       )}
     </Page>
+    <SiteFooter />
+    </>
   );
 }

@@ -13,6 +13,7 @@ import AuthDialog, { type AuthMode } from "@/components/home/AuthDialog";
 import VisitorLanding from "@/components/home/VisitorLanding";
 import LeaderboardPreview from "@/components/home/LeaderboardPreview";
 import NewCatches from "@/components/home/NewCatches";
+import PageMeta from "@/components/PageMeta";
 import SiteFooter from "@/components/SiteFooter";
 import ThisWeekCard from "@/components/week/ThisWeekCard";
 import PastChampions from "@/components/week/PastChampions";
@@ -53,7 +54,7 @@ function Visitor() {
   };
   return (
     <>
-      <Helmet><title>Spider League: photograph real spiders and enter the weekly Spider Cup</title></Helmet>
+      <PageMeta plainTitle title="Spider League: photograph real spiders and enter the weekly Spider Cup" path="/" description="A free game about real spiders. Photograph one, find out what species it is, and enter it in the Spider Cup, a tournament every Sunday." />
       <VisitorLanding onCreateAccount={() => setMode("signup")} onLogIn={() => setMode("login")} loading={busy} onDemo={startDemo} />
       <AuthDialog mode={mode} onModeChange={setMode} />
     </>
@@ -81,7 +82,7 @@ function PlayerHome({ userId }: { userId: string }) {
       <Helmet>
         <title>This week | Spider League</title>
         <meta name="description" content="Your lineup for Sunday's Spider Cup, sparring and past tournaments." />
-        <link rel="canonical" href="https://www.spiderleague.app/" />
+        <link rel="canonical" href="https://spiderleague.app/" />
       </Helmet>
       <PublishErrorPanel />
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-4 sm:space-y-16 sm:px-6 sm:py-8">

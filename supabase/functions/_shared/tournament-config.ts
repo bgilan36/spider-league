@@ -17,6 +17,8 @@ export const TOURNAMENT = {
   LOCK_LABEL: "Sunday at 5pm PT",
 
   MAX_ENTRIES_PER_USER: 3,
+  /** Players who are around but have no new catch are represented by an older spider, at this share of its strength. */
+  OLDER_SPIDERS: true,
   VETERAN_MULTIPLIER: 0.85,
 
   MIN_POD_BRACKET: 8,

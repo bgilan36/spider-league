@@ -35,6 +35,8 @@ export function useThisWeek() {
   const [entryIds, setEntryIds] = useState<string[]>([]);
   const [lockedEntries, setLockedEntries] = useState<MySpider[]>([]);
   const [veteranId, setVeteranId] = useState<string | null>(null);
+  /** Once entries lock: the older spider that went in for them. */
+  const [lockedOlder, setLockedOlder] = useState<{ id: string; name: string; image_url: string; power: number } | undefined>();
   const [explicit, setExplicit] = useState(false);
   const [pods, setPods] = useState<PodActivity[]>([]);
   const [unwatched, setUnwatched] = useState<GameWeek | null>(null);
@@ -76,7 +78,9 @@ export function useThisWeek() {
     } else {
       setLockedEntries([]);
     }
-    setVeteranId(ents.find((e) => e.is_veteran)?.spider_id ?? null);
+    const older = ents.find((e) => e.is_veteran)?.spider_id ?? null, olderSpider = mine.find((s) => s.id === older);
+    setVeteranId(older);
+    setLockedOlder(!open && olderSpider ? { id: olderSpider.id, name: olderSpider.nickname, image_url: olderSpider.image_url, power: Math.round(olderSpider.power_score * TOURNAMENT.VETERAN_MULTIPLIER) } : undefined);
     setReady(true);
     const isUnwatched = published && !viewRes.data?.reached_champion;
     setUnwatched(isUnwatched ? published : null);
@@ -91,7 +95,7 @@ export function useThisWeek() {
 
   useEffect(() => { load(); }, [load]);
 
-  return { loading, ready, week, lockedWeek, fresh, veterans, totalSpiders, entryIds, lockedEntries, veteranId, explicit, pods, unwatched, unwatchedBracket, lastPublished, reload: load };
+  return { loading, ready, week, lockedWeek, fresh, veterans, totalSpiders, entryIds, lockedEntries, lockedOlder, veteranId, explicit, pods, unwatched, unwatchedBracket, lastPublished, reload: load };
 }
 
 export function useCountdown(target: string | null | undefined) {

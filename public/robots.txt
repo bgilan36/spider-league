@@ -1,16 +1,6 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Everyone is welcome, including the crawlers behind ChatGPT, Claude, Perplexity, Gemini and Copilot.
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://www.spiderleague.app/sitemap.xml
+Sitemap: https://spiderleague.app/sitemap.xml

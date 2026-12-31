@@ -7,6 +7,9 @@ import { roundLabels, TOURNAMENT, type Participant } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import SectionHeading from "@/components/ui/section-heading";
 
+/** Older spiders fight at a share of their strength, so this week's catches keep the edge. */
+const AT = `${Math.round(TOURNAMENT.VETERAN_MULTIPLIER * 100)}%`;
+
 interface Preview {
   week: { id: string; locks_at: string; status: string } | null;
   participants: Participant[];
@@ -24,7 +27,7 @@ function Fighter({ spider, mine }: { spider: Participant | null; mine?: string }
       {spider.image_url && <img src={spider.image_url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{spider.name}</span>
-        <span className={cn("block truncate text-sm", own ? "text-primary" : "text-muted-foreground")}>{own ? "Yours" : spider.owner_name}</span>
+        <span className={cn("block truncate text-sm", own ? "text-primary" : "text-muted-foreground")}>{own ? "Yours" : spider.owner_name}{spider.is_veteran && `, at ${AT}`}</span>
       </span>
       <span className="font-score text-lg font-bold">{spider.power}</span>
     </Link>

@@ -28,15 +28,13 @@
     
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Spider League" />
-    <meta property="og:image" content="https://www.spiderleague.app/brand/spider-league/app/og-1200x630.png" />
+    <meta property="og:image" content="https://spiderleague.app/brand/spider-league/app/og-1200x630.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Spider League" />
-    <meta property="og:url" content="https://www.spiderleague.app/" />
-    <link rel="canonical" href="https://www.spiderleague.app/" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://www.spiderleague.app/brand/spider-league/app/og-1200x630.png" />
+    <meta name="twitter:image" content="https://spiderleague.app/brand/spider-league/app/og-1200x630.png" />
     <meta property="og:title" content="Spider League">
   <meta name="twitter:title" content="Spider League">
   <meta property="og:description" content="Photograph real spiders, find out what they are, and enter them in the Spider Cup every Sunday.">
@@ -47,14 +45,26 @@
     "@graph": [
       {
         "@type": "Organization",
+        "@id": "https://spiderleague.app/#organization",
         "name": "Spider League",
-        "url": "https://www.spiderleague.app/",
-        "logo": "https://www.spiderleague.app/brand/spider-league/app/icon-512.png"
+        "url": "https://spiderleague.app/",
+        "logo": "https://spiderleague.app/brand/spider-league/app/icon-512.png"
       },
       {
         "@type": "WebSite",
+        "@id": "https://spiderleague.app/#website",
         "name": "Spider League",
-        "url": "https://www.spiderleague.app/"
+        "url": "https://spiderleague.app/",
+        "publisher": { "@id": "https://spiderleague.app/#organization" }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Spider League",
+        "url": "https://spiderleague.app/",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "description": "A free game where you photograph real spiders, find out what species they are, and enter them in a weekly tournament.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     ]
   }

@@ -7,7 +7,7 @@ import type { ShareMoment } from "@/lib/share/moments";
 import { holdConfetti } from "@/hooks/useConfetti";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import type { CupResult } from "@/lib/cupAward";
-import { STAT_KEYS, type Match, type Participant } from "@/lib/tournament";
+import { STAT_KEYS, TOURNAMENT, type Match, type Participant } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import { boutEvents, whyItWon, type Bout } from "../../../supabase/functions/_shared/cup-fight.ts";
 
@@ -19,6 +19,7 @@ function Face({ p, won }: { p: Participant; won: boolean }) {
       {p.image_url ? <img src={p.image_url} alt="" className={cn("mx-auto aspect-square w-full max-w-36 rounded-xl object-cover", !won && "opacity-45")} /> : <span className="mx-auto block aspect-square w-full max-w-36 rounded-xl bg-secondary" />}
       <p className={cn("mt-2 -mx-2 break-words text-sm font-semibold leading-snug sm:mx-0 sm:text-base", !won && "text-muted-foreground")}>{p.name}</p>
       <p className="truncate text-sm text-muted-foreground">{p.owner_name ?? "Wild"}</p>
+      {p.is_veteran && <p className="text-sm text-muted-foreground">Older spider, at {Math.round(TOURNAMENT.VETERAN_MULTIPLIER * 100)}%</p>}
     </div>
   );
 }

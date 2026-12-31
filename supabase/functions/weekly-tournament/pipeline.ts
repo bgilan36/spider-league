@@ -71,6 +71,17 @@ export async function lockEntries(db: DB, week: any, explicitWeekId: string) {
     }
   }
 
+  if (TOURNAMENT.OLDER_SPIDERS) {
+    const { data: older, error } = await db.rpc("older_cup_spiders", { p_week: week.id });
+    // The Cup still runs on new catches alone if this ever fails.
+    if (error) await log(db, week.id, "older_spiders", "error", { message: error.message });
+    const listed = new Set(rows.map((r) => r.spider_id));
+    for (const s of (older ?? []) as any[]) {
+      if (listed.has(s.id)) continue;
+      rows.push({ week_id: week.id, spider_id: s.id, user_id: s.owner_id, is_veteran: true, effective_power: Math.round(s.power_score * TOURNAMENT.VETERAN_MULTIPLIER), is_auto: true, frozen_at: frozenAt });
+    }
+  }
+
   await db.from("weekly_entries").delete().eq("week_id", week.id);
   if (rows.length) {
     const { error } = await db.from("weekly_entries").insert(rows);
@@ -166,8 +177,8 @@ export async function buildAndSimulate(db: DB, week: any) {
   const all = await loadParticipants(db, week.id);
   const summary: any[] = [];
 
-  // Global Cup: fresh catches from real (non-demo) players only.
-  const globalReal = all.filter((p) => !p.is_veteran && !p.is_demo);
+  // Global Cup: real (non-demo) players only. New catches at full strength, older spiders at a share of it.
+  const globalReal = all.filter((p) => !p.is_demo && (TOURNAMENT.OLDER_SPIDERS || !p.is_veteran));
   // Real spiders only: bracket size = next power of two of real entries; top seeds get byes.
   if (globalReal.length >= 2) {
     const size = bracketSize(globalReal.length, 2);

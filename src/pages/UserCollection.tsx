@@ -8,6 +8,7 @@ import { Page, PageTitle } from '@/components/ui/page';
 import SpiderTile, { TILE_GRID } from '@/components/visual/SpiderTile';
 import ProfileWall from '@/components/ProfileWall';
 import PlayerAvatar from "@/components/PlayerAvatar";
+import SiteFooter from "@/components/SiteFooter";
 import InviteCard from '@/components/InviteCard';
 import { useAuth } from '@/auth/AuthProvider';
 import { useToast } from '@/hooks/use-toast';
@@ -157,10 +158,12 @@ const UserCollection: React.FC = () => {
   const name = userProfile?.display_name || (location.state as { playerName?: string } | null)?.playerName || "This player";
 
   return (
+    <>
     <Page>
       <Helmet>
         <title>{`${name} | Spider League`}</title>
         <meta name="description" content={`${name}'s spiders in Spider League`} />
+        <meta name="robots" content="noindex" />
       </Helmet>
       <PageTitle
         title={
@@ -189,6 +192,8 @@ const UserCollection: React.FC = () => {
         </div>
       )}
     </Page>
+    <SiteFooter />
+    </>
   );
 };
 

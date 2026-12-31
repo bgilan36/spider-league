@@ -81,11 +81,13 @@ const SpiderUpload = () => {
       });
       if (id !== run.current) return;
       setFound(result); setMatch(result.matches[0]); setNickname((n) => n || result.nickname); setStage("found");
+      logEvent("identified", { level: result.tier, sure: result.quality, seconds: Math.round((performance.now() - started) / 1000) });
       window.__lovableEvents?.track?.("project.identification_succeeded", { account_type: isDemo ? "demo" : "real", source: "server", tier: result.tier, confidence_bucket: result.quality, seconds: Math.round((performance.now() - started) / 1000) });
     } catch (e) {
       if (id !== run.current) return;
       const err = e instanceof IdentifyError ? e : new IdentifyError("We couldn't read that photo. Try another one.", "OTHER");
       setFailure(err); setStage("failed");
+      logEvent("identify_failed", { reason: err.code.toLowerCase(), seconds: Math.round((performance.now() - started) / 1000) });
       window.__lovableEvents?.track?.("project.identification_failed", { account_type: isDemo ? "demo" : "real", reason: err.code.toLowerCase() });
     }
   };
@@ -102,6 +104,7 @@ const SpiderUpload = () => {
     if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) { toast({ title: "That isn't a photo", description: "Choose an image file.", variant: "destructive" }); return; }
     const ready = await ensureJpeg(file);
     setOriginal(ready); setCropFile(ready);
+    logEvent("photo_chosen");
     window.__lovableEvents?.track?.("project.photo_selected", { account_type: isDemo ? "demo" : "real" });
   };
 
@@ -175,7 +178,7 @@ const SpiderUpload = () => {
       <Helmet>
         <title>Upload a spider | Spider League</title>
         <meta name="description" content="Upload a photo of a real spider to find out what it is and enter it in the Spider Cup." />
-        <link rel="canonical" href={`${window.location.origin}/upload`} />
+        <meta name="robots" content="noindex" />
       </Helmet>
       <input ref={fileInput} type="file" accept="image/*,.heic,.heif" className="hidden" aria-label="Spider photo" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ""; }} />
 

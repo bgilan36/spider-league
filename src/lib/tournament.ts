@@ -79,18 +79,7 @@ export function isFresh(createdAt: string | null | undefined, w: GameWeek | null
   return t >= new Date(w.starts_at).getTime() && t < new Date(w.locks_at).getTime();
 }
 
-export type AppEvent = "spider_uploaded" | "entry_changed" | "results_viewed" | "share_clicked" | "email_visit" | "app_visit";
-
-export async function logEvent(event: AppEvent, props: Record<string, unknown> = {}, weekId?: string | null) {
-  try {
-    const { data } = await supabase.auth.getSession();
-    await supabase.from("app_events" as any).insert({
-      event, props, week_id: weekId ?? null, user_id: data.session?.user?.id ?? null,
-    });
-  } catch {
-    /* analytics must never break the app */
-  }
-}
+export { track as logEvent } from "@/lib/track";
 
 /** Is this new catch in the week's lineup? Without a chosen lineup, the strongest few of the week are entered. */
 export async function isEntered(userId: string, spiderId: string): Promise<boolean> {
