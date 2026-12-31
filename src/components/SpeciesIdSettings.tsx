@@ -8,17 +8,27 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { catchDate } from "@/lib/dates";
 
-/** Admin: how sure identification must be, how often players keep its answer, and a retry for spiders it missed. */
+type Spider = { id: string; nickname: string; image_url: string; created_at: string };
+const COLS = "id, nickname, image_url, created_at";
+
+/** Admin: how sure identification must be, how often players keep its answer, and another look at spiders it missed or never saw. */
 export default function SpeciesIdSettings() {
   const [minConfidence, setMinConfidence] = useState(70);
   const [kept, setKept] = useState<{ total: number; same: number } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [missed, setMissed] = useState<{ id: string; nickname: string; image_url: string; created_at: string }[]>([]);
+  const [missed, setMissed] = useState<Spider[]>([]);
+  const [older, setOlder] = useState<Spider[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
 
   const loadMissed = useCallback(async () => {
-    const { data } = await supabase.from("spiders").select("id, nickname, image_url, created_at").ilike("species", "unverified%").order("created_at", { ascending: false }).limit(100);
-    setMissed(data ?? []);
+    const real = () => (supabase.from("spiders") as any).select(COLS).not("image_url", "like", "%/starter-spider.png%").order("created_at", { ascending: false });
+    const [{ data: none }, { data: old }] = await Promise.all([
+      real().ilike("species", "unverified%").limit(100),
+      // Named by the identifier we used before December 28.
+      real().is("identified_at", null).not("species", "ilike", "unverified%").limit(1000),
+    ]);
+    setMissed(none ?? []);
+    setOlder(old ?? []);
   }, []);
 
   useEffect(() => {
@@ -38,7 +48,7 @@ export default function SpeciesIdSettings() {
     toast({ title: error ? "That didn't save" : "Saved", description: error?.message });
   };
 
-  const retry = async (list: typeof missed) => {
+  const retry = async (list: Spider[]) => {
     let done = 0;
     for (const [i, s] of list.entries()) {
       setProgress(list.length === 1 ? `Looking at ${s.nickname}` : `Looking at ${s.nickname} (${i + 1} of ${list.length})`);
@@ -83,6 +93,14 @@ export default function SpeciesIdSettings() {
             </>
           )}
         </div>
+        {older.length > 0 && (
+          <div className="border-t border-border pt-5">
+            <p className="font-medium">{older.length} older spider{older.length === 1 ? " was" : "s were"} named by the identifier we used before December 28.</p>
+            <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">It got many of them wrong. Until they're checked again, their photos stay off the species pages. Checking can change a spider's species and its attributes. Its name and any points from sparring stay.</p>
+            <Button className="mt-3" variant="outline" onClick={() => retry(older)} disabled={!!progress}>{progress && <Loader2 className="animate-spin" />}{progress ?? "Check them again"}</Button>
+            <p className="mt-2 text-sm text-muted-foreground">Allow about 15 seconds each, and keep this page open.</p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

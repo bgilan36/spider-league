@@ -90,6 +90,7 @@ serve(async (req) => {
       owner_id: userId, nickname, species: picked.species, image_url: bucket.getPublicUrl(photo).data.publicUrl, is_approved: true,
       ...stats, power_score: ATTRIBUTE_KEYS.reduce((n, k) => n + picked.attributes[k], 0), rng_seed: hash.slice(0, 16), image_hash: hash,
       latitude: place.latitude, longitude: place.longitude, location_name: place.name, location_accuracy_m: place.accuracy,
+      identified_at: find!.status === "identified" ? new Date().toISOString() : null,
     }).select(COLS).single();
     if (error) {
       await release();

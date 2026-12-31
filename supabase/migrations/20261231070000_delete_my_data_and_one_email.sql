@@ -262,3 +262,16 @@ BEGIN
     VALUES (w.id, p_spider_id, uid, true, round(pw * 0.85)::int, false);
   RETURN jsonb_build_object('ok', true, 'week_id', w.id, 'count', 1);
 END $$;
+
+-- 10. The identifier used before December 28 got many older spiders wrong, so a black widow's page could show something else entirely.
+--     Player photos only appear on a species' page once today's identifier has looked at them. Admin, Identification checks the older ones.
+ALTER TABLE public.spiders ADD COLUMN IF NOT EXISTS identified_at timestamptz;
+UPDATE public.spiders SET identified_at = updated_at WHERE identified_at IS NULL AND created_at >= '2026-12-27' AND species NOT ILIKE 'unverified%' AND image_url NOT LIKE '%/starter-spider.png%';
+CREATE OR REPLACE FUNCTION public.league_catches()
+RETURNS TABLE(id uuid, nickname text, species text, image_url text, power_score integer, created_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+  SELECT s.id, s.nickname, s.species, s.image_url, s.power_score, s.created_at
+  FROM public.spiders s JOIN public.profiles p ON p.id = s.owner_id
+  WHERE s.is_approved AND s.identified_at IS NOT NULL AND NOT coalesce(p.is_demo, false) AND s.image_url NOT LIKE '%/starter-spider.png%'
+  ORDER BY s.created_at DESC LIMIT 1000;
+$$;
