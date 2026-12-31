@@ -2,6 +2,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0
 import { cupResult } from "../_shared/cup-award.ts";
 import { STARTER_IMAGE_PATTERN, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { finishDepth, localParts, openWeekFor, type Participant } from "../_shared/tournament-engine.ts";
+import { commonKind, withIdentified } from "../_shared/identified.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
 import { relaunchEmail, weeklyEmail, type Footer, type Mail } from "./email-templates.ts";
@@ -79,8 +80,6 @@ const wants = (s: any) => !!s?.unsubscribe_token && s.email_communications_enabl
 
 const longDay = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { timeZone: TOURNAMENT.TIMEZONE, weekday: "long", month: "long", day: "numeric" });
 const nextCupDay = (now = new Date()) => longDay(openWeekFor(now).locksAt);
-/** "Black and Yellow Garden Spider" from "Argiope aurantia (Black and Yellow Garden Spider)". */
-const kindOf = (species: string) => species.match(/\(([^()]+)\)\s*$/)?.[1] ?? species;
 const plainName = (n: string) => n.replace(/\s+unverified$/i, "");
 
 /** Null when no Cup ran, because "nothing happened" isn't worth an email. */
@@ -89,7 +88,8 @@ async function weekFacts(db: DB, week: any) {
   const cup = (brackets ?? [])[0];
   if (!cup?.champion_participant_id) return null;
   const { data } = await db.from("matches").select("round_number, slot, spider_a_id, spider_b_id, winner_id, is_upset, commentary").eq("bracket_id", cup.id).order("round_number");
-  return { cup, matches: (data ?? []) as any[] };
+  const known = await withIdentified(db, [cup], (data ?? []) as any[]);
+  return { cup: known.brackets[0], matches: known.matches };
 }
 
 export async function buildWeeklyEmail(db: DB, week: any, userId: string, token: string, address: string, facts?: Awaited<ReturnType<typeof weekFacts>>): Promise<Mail | null> {
@@ -110,7 +110,7 @@ export async function buildWeeklyEmail(db: DB, week: any, userId: string, token:
   const { count } = await db.from("spiders").select("id", { count: "exact", head: true }).eq("owner_id", userId).eq("is_approved", true).not("image_url", "like", STARTER_IMAGE_PATTERN);
   return weeklyEmail({
     weekId: week.id, entered: field.length, finalNote: final?.commentary ?? null, mine, hasSpider: !!count, nextCup: nextCupDay(), updates: updatesFor(week), fact: factFor(week),
-    champion: { name: verified ? plainName(champ.name) : champ.name, kind: kindOf(champ.species), owner: champ.owner_name, image_url: champ.image_url, mine: verified && champ.owner_id === userId, verified },
+    champion: { name: verified ? plainName(champ.name) : champ.name, kind: commonKind(champ.species), owner: champ.owner_name, image_url: champ.image_url, mine: verified && champ.owner_id === userId, verified },
   }, footerFor(token, "weekly_results", address));
 }
 

@@ -105,6 +105,17 @@ Deno.test("active players get the Sunday email, everyone else the relaunch, and 
   const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals([again.sent.length, t.email_log.length], [0, 4]);
 });
+Deno.test("a winner we identified after the Cup gets its real name, and one we still can't name doesn't get a label", async () => {
+  const { db, t } = world();
+  Object.assign(t.brackets[0].participants[0], { name: "Clover Unverified", species: "Unverified Spider" });
+  t.matches[0].commentary = "Clover Unverified swept Mine.";
+  const unknown = (await buildWeeklyEmail(db, week, "p1", "t", "PO Box 1"))!;
+  assert(unknown.html.includes(">Caught by Larry<") && !unknown.html.includes("Unverified Spider"));
+  assertEquals(unknown.subject, "Clover won the Spider Cup");
+  t.spiders.push({ id: "c1", owner_id: "p9", nickname: "Clover", species: "Dysdera crocata (Woodlouse Hunter)" });
+  const known = (await buildWeeklyEmail(db, week, "p1", "t", "PO Box 1"))!;
+  assert(known.html.includes("Woodlouse Hunter, caught by Larry") && known.html.includes("Clover swept Mine.") && !known.html.includes("Unverified"));
+});
 Deno.test("the Sunday email talks about a spider they found that week, not an old one we entered for them", async () => {
   const { db, t } = world();
   assert((await buildWeeklyEmail(db, week, "p0", "t", "PO Box 1"))!.html.includes("How Mine did"));
