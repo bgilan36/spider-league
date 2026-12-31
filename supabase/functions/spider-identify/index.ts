@@ -278,9 +278,10 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
     if (spiderId != null) {
       // Second chance for a spider saved while identification was down. Owner or admin only.
       if (typeof spiderId !== "string" || !/^[0-9a-f-]{36}$/i.test(spiderId)) return json({ error: "Unknown spider." }, 400);
-      const { data: row } = await service.from("spiders").select("id, owner_id, nickname, species, image_url, latitude, longitude, location_name, created_at").eq("id", spiderId).maybeSingle();
+      const { data: row } = await service.from("spiders").select("id, owner_id, nickname, species, image_url, latitude, longitude, location_name, created_at, identified_at").eq("id", spiderId).maybeSingle();
       if (!row || (row.owner_id !== userId && !(await isAdmin()))) return json({ error: "Unknown spider." }, 404);
-      if (!NEEDS_ID.test(row.species)) return json({ error: "This spider already has a species." }, 409);
+      // A spider named by an earlier identifier can be checked again too, but only by an admin, since that can change its attributes.
+      if (!NEEDS_ID.test(row.species) && (row.identified_at || !(await isAdmin()))) return json({ error: "This spider already has a species." }, 409);
       if (!String(row.image_url).startsWith(`${url}/storage/v1/object/public/`)) return json({ error: "This spider's photo can't be read." }, 422);
       const res = await fetch(row.image_url);
       const mime = (res.headers.get("content-type") ?? "").split(";")[0];
