@@ -2,8 +2,8 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { catchesFrom, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
-import { relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
-import { sendRelaunch, sendWeekly } from "./emails.ts";
+import { DESIGNS, relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
+import { buildWeeklyEmail, sendRelaunch, sendWeekly } from "./emails.ts";
 
 type Row = Record<string, any>;
 const footer = { why: "Why.", stop: "https://x/stop", stopLabel: "Stop", address: "PO Box 1, San Francisco" };
@@ -24,24 +24,15 @@ Deno.test("the gold logo is only for a verified winner, and the winner's own ema
   assertEquals(wild.subject, "A wild spider won the Spider Cup");
   assertEquals(weeklyEmail({ ...facts, champion: { ...facts.champion, mine: true } }, footer).subject, "Your spider won the Spider Cup");
 });
-const juniper = { name: "Juniper", image_url: "https://x/j.jpg", power: 300, canEnter: true };
-const clover = { id: "c1", name: "Clover", kind: "Garden Spider", image_url: "https://x/c.jpg", power: 335, owner: "Larry" };
-const relaunch = { spider: juniper, champion: clover, nextCup: "Sunday, January 10", inviteUrl: "https://spiderleague.app/?ref=1" };
-Deno.test("every relaunch design invites them back to the next Cup, mentions what's new, and lets them stop", () => {
-  for (const design of ["spider", "rival", "letter"] as const) for (const spider of [juniper, null]) {
-    const { html, subject } = relaunchEmail({ ...relaunch, spider }, footer, design);
-    for (const want of ["Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop", spider ? "Juniper" : "Add my first spider"]) assert(html.includes(want), `${design}: ${want}`);
-    assert(/[Ss]par/.test(html) && !html.includes("undefined") && !html.includes("null"), design); assert(subject.length < 60);
+const relaunch = { nextCup: "Sunday, January 10", inviteUrl: "https://spiderleague.app/?ref=1" };
+Deno.test("every relaunch design says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
+  for (const design of DESIGNS) {
+    const { html, subject } = relaunchEmail(relaunch, footer, design);
+    for (const want of ["new Spider League", "one comes out the champion", "Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop"]) assert(html.includes(want), `${design}: ${want}`);
+    assert(/[Ss]par/.test(html) && !html.includes("undefined") && !html.includes("Brian"), design);
+    assertEquals(html.split("border-radius:10px").length, 2, `${design}: one button`);
+    assert(subject.length <= 30, subject);
   }
-});
-Deno.test("the relaunch designs say what's true for that player", () => {
-  const retired = relaunchEmail({ ...relaunch, spider: { ...juniper, canEnter: false } }, footer);
-  assert(retired.html.includes("already won a Cup") && !retired.html.includes("Log in and enter"));
-  assertEquals(relaunchEmail(relaunch, footer, "rival").subject, "Could Juniper beat Clover?");
-  assert(relaunchEmail({ ...relaunch, spider: { ...juniper, power: 340 } }, footer, "rival").html.includes("Juniper is the stronger spider"));
-  assert(relaunchEmail(relaunch, footer, "rival").html.includes("/spiders/c1?"));
-  assertEquals(relaunchEmail({ ...relaunch, champion: null }, footer, "rival").subject, "Juniper has unfinished business"); // nobody to beat yet
-  assert(relaunchEmail(relaunch, footer, "letter").html.includes("Brian"));
 });
 Deno.test("a different fact each week", () => {
   const facts = ["2026-12-28", "2027-01-04", "2027-01-11"].map((d) => factFor({ starts_at: `${d}T08:00:00Z` }));
@@ -111,10 +102,16 @@ Deno.test("nothing goes out while a switch is off or there's no mailing address"
 Deno.test("active players get the Sunday email, everyone else the relaunch, and nobody gets both", async () => {
   const { db, t } = world();
   const { sent } = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
-  assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "Juniper has unfinished business"], ["p1@example.com", "There's a spider tournament every Sunday now"], ["p2@example.com", "There's a spider tournament every Sunday now"]]);
+  assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "There's a new Spider League"], ["p1@example.com", "There's a new Spider League"], ["p2@example.com", "There's a new Spider League"]]);
   assert(sent.every((m) => m.reply_to === "hello@spiderleague.app" && m.html.includes("PO Box 1") && m.headers["List-Unsubscribe"].includes("t-p")));
   const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals([again.sent.length, t.email_log.length], [0, 4]);
+});
+Deno.test("the Sunday email talks about a spider they found that week, not an old one we entered for them", async () => {
+  const { db, t } = world();
+  assert((await buildWeeklyEmail(db, week, "p0", "t", "PO Box 1"))!.html.includes("How Mine did"));
+  t.brackets[0].participants[1].is_veteran = true;
+  assert(!(await buildWeeklyEmail(db, week, "p0", "t", "PO Box 1"))!.html.includes("How Mine did"));
 });
 Deno.test("the relaunch waits for its day, for the evening, and for the Cup to finish", async () => {
   for (const at of ["2027-01-02T18:00:00-08:00", "2027-01-04T10:00:00-08:00", "2027-01-04T22:00:00-08:00"]) assertEquals((await capture([], () => sendRelaunch(world().db, new Date(at)))).sent.length, 0);

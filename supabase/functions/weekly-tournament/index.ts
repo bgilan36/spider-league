@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       case "email_status": return json(await emailStatus(admin));
       case "email_preview":
       case "email_test": {
-        const what: Sample = { which: body.which, first: body.first === true };
+        const what: Sample = { which: body.which };
         if (!["weekly", ...DESIGNS].includes(what.which)) return json({ error: "Unknown email" }, 400);
         try {
           return json(action === "email_test" ? { ok: true, ...(await sendTest(admin, what, adminId)) } : { ok: true, ...(await sample(admin, what, adminId)).mail });
