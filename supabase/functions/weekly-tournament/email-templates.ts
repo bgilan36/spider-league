@@ -117,7 +117,7 @@ export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
   // The spider that meets them on the home page, once they know what this is about.
   lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/spider.jpg" width="560" alt="A jumping spider with blue-green fangs" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
   return {
-    subject: "There's a new Spider League",
+    subject: "Spider League has changed",
     text: `${note.join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
     // No colors, so the mail app's own light or dark setting decides them.
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
