@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { motion } from "framer-motion";
 import CaughtBy from "@/components/CaughtBy";
 import ShareButton from "@/components/share/ShareButton";
 import type { ShareMoment } from "@/lib/share/moments";
@@ -22,25 +21,24 @@ interface Props {
   title: string;
   recap: string | null;
   share?: ShareMoment | null;
+  /** They've already had the confetti. */
+  quiet?: boolean;
 }
 
 /** The winner of a finished tournament. */
-export default function ChampionReveal({ champion, result, title, recap, share }: Props) {
+export default function ChampionReveal({ champion, result, title, recap, share, quiet }: Props) {
   const { fireConfetti } = useConfetti();
-  const crowned = !!result;
+  const crowned = !!result, cheer = crowned && !quiet;
   useEffect(() => {
-    if (!crowned) return;
+    if (!cheer) return;
     const t = setTimeout(() => fireConfetti("champion"), 1100);
     return () => clearTimeout(t);
-  }, [champion.id, crowned, fireConfetti]);
+  }, [champion.id, cheer, fireConfetti]);
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: "easeOut" }}
+    <section
       aria-label={`${champion.name} ${crowned ? "is the Cup champion" : "won"}`}
-      className="overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-2"
+      className={cn("overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-2", !quiet && "animate-in fade-in slide-in-from-bottom-4 duration-700 motion-reduce:animate-none")}
     >
       {champion.image_url ? <img src={champion.image_url} alt={champion.name} className="aspect-square h-full w-full object-cover" /> : <div className="grid aspect-[2/1] w-full place-items-center bg-secondary md:aspect-auto"><LeagueBrand layout="symbol" width={128} decorative /></div>}
       <div className="flex flex-col p-6 sm:p-8">
@@ -57,6 +55,6 @@ export default function ChampionReveal({ champion, result, title, recap, share }
         {recap && <p className="mt-6 leading-relaxed text-foreground/85">{recap}</p>}
         {share && <ShareButton className="mt-6 self-start" moment={share} />}
       </div>
-    </motion.section>
+    </section>
   );
 }

@@ -1,3 +1,5 @@
+import { kindName } from "./kind-name.ts";
+
 /** Spiders identified after their Cup. Used by the site and by the Sunday email. */
 const UNIDENTIFIED = /^(unverified|unidentified)/i;
 interface Spider { id: string; nickname: string; species: string }
@@ -46,6 +48,5 @@ export async function withIdentified<B extends Cup, M extends Fight>(db: any, br
 export function commonKind(species: string): string {
   const label = species.replace(/\s*\(species unconfirmed\)/i, "").trim();
   const common = label.match(/^[^(]+\((.+)\)$/)?.[1] ?? label;
-  if (UNIDENTIFIED.test(common)) return "";
-  return (common.charAt(0).toUpperCase() + common.slice(1)).replace(/(spider|weaver|widow|jumper|recluse|tarantula)s$/i, "$1"); // Some older labels are plural.
+  return UNIDENTIFIED.test(common) ? "" : kindName(common);
 }

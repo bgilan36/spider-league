@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Camera } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
+import CreateAccountLink from "@/components/auth/CreateAccountLink";
 import PageMeta from "@/components/PageMeta";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default function IdentifySpider() {
         <div className="mt-6 flex flex-wrap gap-3">
           {user
             ? <Button asChild size="lg"><Link to="/upload"><Camera /> Identify a photo</Link></Button>
-            : <><Button size="lg" onClick={tryIt} disabled={busy}><Camera /> Identify a photo</Button><Button asChild size="lg" variant="outline"><Link to="/" state={{ auth: "signup" }}>Create an account</Link></Button></>}
+            : <><Button size="lg" onClick={tryIt} disabled={busy}><Camera /> Identify a photo</Button><CreateAccountLink size="lg" variant="outline" next="/upload" /></>}
         </div>
 
         <div className="mt-14 grid gap-12 md:grid-cols-2">
@@ -67,7 +68,7 @@ export default function IdentifySpider() {
           <section className="mt-14" aria-labelledby="often-title">
             <h2 id="often-title" className={H2}>The spiders our players find most</h2>
             <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {often.map((e) => <li key={e.slug}><Link to={speciesPath(e.name)} className="group block"><img src={e.catches[0].image_url} alt={`${e.name} photographed by a player`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /><span className="mt-2 block text-sm font-semibold leading-snug group-hover:underline">{e.name}</span></Link></li>)}
+              {often.map((e) => <li key={e.slug}><Link to={speciesPath(e.species!.common_name)} className="group block"><img src={e.catches[0].image_url} alt={`${e.name} photographed by a player`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /><span className="mt-2 block text-sm font-semibold leading-snug group-hover:underline">{e.name}</span></Link></li>)}
             </ul>
             <Link to="/species" className="mt-6 inline-block font-medium text-primary hover:underline">See all {library?.length ?? ""} species in the field guide</Link>
           </section>

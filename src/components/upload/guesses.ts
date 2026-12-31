@@ -2,8 +2,8 @@
 export interface Guess { id: string; name: string; cue: string; families: string[]; facts: string[] }
 
 export const GUESSES: Guess[] = [
-  { id: "orb", name: "Orb weaver", cue: "Round wheel of a web", families: ["Araneidae", "Nephilidae", "Tetragnathidae", "Uloboridae"], facts: [
-    "Many orb weavers eat their old web and spin a fresh one, often every night.",
+  { id: "orb", name: "Orbweaver", cue: "Round wheel of a web", families: ["Araneidae", "Nephilidae", "Tetragnathidae", "Uloboridae"], facts: [
+    "Many orbweavers eat their old web and spin a fresh one, often every night.",
     "A web like that can take less than an hour to build, mostly by touch.",
   ] },
   { id: "jumping", name: "Jumping spider", cue: "Two huge front eyes", families: ["Salticidae"], facts: [

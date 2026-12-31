@@ -43,7 +43,7 @@ const GlobalHeader: React.FC = () => {
               <UserProfileMenu />
             </>
           ) : (
-            <Button asChild variant="outline" className={LOG_IN_BUTTON}><Link to="/auth">Log in</Link></Button>
+            <Button asChild variant="outline" className={LOG_IN_BUTTON}><Link to="/auth" state={{ next: location.pathname + location.search }}>Log in</Link></Button>
           )}
         </div>
       </div>

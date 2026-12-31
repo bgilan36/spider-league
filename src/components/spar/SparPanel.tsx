@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
 import SectionHeading from "@/components/ui/section-heading";
 import SpeciesName from "@/components/visual/SpeciesName";
 import StatBar, { type StatKey as BarKey } from "@/components/visual/StatBar";
 import { useAuth } from "@/auth/AuthProvider";
+import { useRoom } from "@/hooks/useRoom";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { LiveFight } from "./fight";
@@ -14,7 +16,22 @@ import SparFight from "./SparFight";
 import { callSpar, SparError, untilReset, useSparring, type Opponent, type SparringSpider } from "./useSparring";
 
 const BARS: [BarKey, keyof SparringSpider][] = [["hp", "hit_points"], ["damage", "damage"], ["speed", "speed"], ["defense", "defense"], ["venom", "venom"], ["webcraft", "webcraft"]];
-const DIFFICULTY = { easier: "A little weaker", even: "Even match", tougher: "Tougher, worth 1 more" } as const;
+const DIFFICULTY = { easier: "Easier", even: "Even match", tougher: "Tougher, +1 bonus" } as const;
+
+const OPPONENT_WAITING = "h-[7.9rem] animate-pulse rounded-xl bg-secondary/60 sm:h-[24rem]";
+
+/** The panel's shape, so the page below doesn't move when it arrives. */
+function Loading({ room }: { room?: number }) {
+  return (
+    <section role="status" aria-label="Loading sparring" className="overflow-hidden" style={{ height: room }}>
+      <SectionHeading title="Sparring" hint="A win makes your spider stronger." />
+      <div className="rounded-2xl bg-card p-4 sm:p-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8" aria-hidden>
+        <div className="flex animate-pulse gap-4 lg:block"><div className="aspect-square w-28 rounded-xl bg-secondary/60 lg:aspect-[5/4] lg:w-full" /><div className="flex-1 space-y-3 lg:mt-4"><div className="h-6 w-3/4 rounded bg-secondary/60" /><div className="h-4 w-1/2 rounded bg-secondary/60" /></div></div>
+        <div className="mt-[8.25rem] lg:mt-9"><ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">{[0, 1, 2].map((i) => <li key={i} className={OPPONENT_WAITING} />)}</ul><div className="mt-4 h-5 w-64 max-w-full animate-pulse rounded bg-secondary/60" /></div>
+      </div>
+    </section>
+  );
+}
 
 /** Weekday sparring: pick a spider, pick one of three opponents, fight it out, win small gains. */
 export default function SparPanel({ onChanged, startWith }: { onChanged?: () => void; startWith?: string }) {
@@ -22,7 +39,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   const { toast } = useToast();
   const { data, isPending, isError, refresh, refetch } = useSparring(user?.id, startWith);
   const [chosen, setChosen] = useState<string | null>(startWith ?? null);
-  const top = useRef<HTMLElement>(null);
+  const { ref: top, room } = useRoom<HTMLElement>("sparring");
   const [fighting, setFighting] = useState<string | null>(null);
   const [match, setMatch] = useState<LiveFight | null>(null);
   const requestId = useRef<{ key: string; id: string } | null>(null);
@@ -59,8 +76,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetsAt]);
 
-  // Nothing to show until the feature answers, and nothing at all if it can't.
-  if (isPending) return <section aria-label="Sparring"><div className="h-72 animate-pulse rounded-2xl bg-card" /></section>;
+  if (isPending) return <Loading room={room} />;
 
   const fight = async (o: Opponent) => {
     if (!mine || fighting) return;
@@ -90,7 +106,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
   );
 
   if (isError || !data) {
-    return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center gap-4 rounded-2xl bg-card p-6"><p className="text-sm text-muted-foreground">Sparring didn't load.</p><Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button></div></section>;
+    return <section aria-labelledby="spar-title">{heading}<LoadFailed what="Sparring" onRetry={refetch} /></section>;
   }
   if (!mine) {
     return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6"><p className="max-w-[48ch] text-muted-foreground">You need a spider of your own to spar. Starter spiders stay on the bench.</p><Button asChild><Link to="/upload">Upload a spider</Link></Button></div></section>;
@@ -177,17 +193,19 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               {(offer.data?.opponents ?? [null, null, null]).map((o, i) => o ? (
-                <li key={o.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border p-2.5 sm:block sm:p-3">
-                  <img src={o.image_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover sm:aspect-square sm:h-auto sm:w-full" />
-                  <div className="min-w-0 flex-1 sm:mt-3">
-                    <div className="flex items-baseline justify-between gap-2"><p className="truncate font-semibold">{o.nickname}</p><span className="font-score text-xl font-bold">{o.power_score}</span></div>
+                <li key={o.id} className="flex min-w-0 gap-3 rounded-xl border border-border p-2.5 sm:flex-col sm:p-3">
+                  <img src={o.image_url} alt="" loading="lazy" className="h-[6.5rem] w-24 shrink-0 rounded-lg object-cover max-[359px]:h-20 max-[359px]:w-20 sm:aspect-square sm:h-auto sm:w-full" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <p className="line-clamp-2 break-words font-semibold leading-snug max-sm:line-clamp-1">{o.nickname}</p>
                     <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />
                     <p className="hidden truncate text-sm text-muted-foreground sm:block">Caught by {o.owner_name}</p>
-                    <p className={cn("mt-1 text-sm font-medium sm:mt-2", o.difficulty === "tougher" ? "text-critical" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</p>
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-1 max-[359px]:flex-col max-[359px]:items-stretch sm:block sm:pt-3">
+                      <p className="min-w-0 text-sm leading-snug text-muted-foreground"><span className="font-score text-xl font-bold leading-none text-foreground">{o.power_score}</span> Power<span className={cn("block font-medium", o.difficulty === "tougher" ? "text-critical" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</span></p>
+                      <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
+                    </div>
                   </div>
-                  <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
                 </li>
-              ) : <li key={i} className="h-24 animate-pulse rounded-xl bg-secondary/60 sm:h-80" />)}
+              ) : <li key={i} className={OPPONENT_WAITING} />)}
             </ul>
           )}
           <p className="mt-4 text-sm text-muted-foreground">Losing costs nothing. A spider can earn up to {data.maxPerWeek} points a week.</p>

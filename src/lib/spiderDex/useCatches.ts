@@ -21,7 +21,7 @@ export function useMyCatches() {
 /** Every real spider the league has photographed. Demo and starter spiders are left out by the database. */
 export function useLeagueCatches() {
   return useQuery({
-    queryKey: ["league-catches"],
+    queryKey: ["league-catches"], retry: 1,
     staleTime: 1000 * 60 * 10,
     queryFn: async () => {
       const { data, error } = await (supabase.rpc as any)("league_catches");

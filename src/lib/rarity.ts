@@ -1,3 +1,5 @@
+import type React from "react";
+
 /**
  * Single source of truth for spider rarity tiers.
  * Tier colors live as CSS vars (--rarity-*) and Tailwind tokens (rarity.*).
@@ -96,14 +98,3 @@ export function rarityFrameStyle(
     ["--rarity-tier" as any]: `var(--${rarityMeta(input).cssVar})`,
   };
 }
-
-/** Tier inferred from raw power score — used when no explicit rarity exists. */
-export function rarityFromPower(power: number): RarityTier {
-  if (power >= 700) return "LEGENDARY";
-  if (power >= 550) return "EPIC";
-  if (power >= 400) return "RARE";
-  if (power >= 250) return "UNCOMMON";
-  return "COMMON";
-}
-
-import type React from "react";

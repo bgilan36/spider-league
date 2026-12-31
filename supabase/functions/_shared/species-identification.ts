@@ -3,6 +3,7 @@
  * Two readings that agree on the species get the species. Readings that only agree
  * on the genus or family get the genus or family. Nothing is forced to a species.
  */
+import { FAMILY_COMMON } from "./family-names.ts";
 import { FAMILY_TRAITS } from "./spider-attributes.ts";
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -43,19 +44,7 @@ export const GENUS_MIN = 55;
 export const FAMILY_MIN = 40;
 
 /** Plain names for the families, used when we can't go further than the family. */
-export const FAMILY_COMMON: Record<string, string> = {
-  Araneidae: "Orb weaver", Nephilidae: "Golden orb weaver", Tetragnathidae: "Long-jawed orb weaver", Uloboridae: "Hackled orb weaver",
-  Deinopidae: "Net-casting spider", Theridiidae: "Cobweb spider", Linyphiidae: "Sheetweb weaver", Pholcidae: "Cellar spider",
-  Agelenidae: "Funnel weaver", Coelotidae: "Sheetweb spider", Desidae: "Intertidal spider", Amaurobiidae: "Lace weaver", Dictynidae: "Mesh weaver",
-  Filistatidae: "Crevice weaver", Segestriidae: "Tube-dwelling spider", Lycosidae: "Wolf spider", Pisauridae: "Nursery web spider",
-  Dolomedidae: "Fishing spider", Ctenidae: "Wandering spider", Zoropsidae: "False wolf spider", Miturgidae: "Prowling spider",
-  Oxyopidae: "Lynx spider", Sparassidae: "Huntsman spider", Selenopidae: "Wall crab spider", Philodromidae: "Running crab spider",
-  Gnaphosidae: "Ground spider", Corinnidae: "Corinnid sac spider", Trachelidae: "Ground sac spider", Clubionidae: "Sac spider",
-  Cheiracanthiidae: "Yellow sac spider", Anyphaenidae: "Ghost spider", Thomisidae: "Crab spider", Salticidae: "Jumping spider",
-  Dysderidae: "Woodlouse hunter", Scytodidae: "Spitting spider", Mimetidae: "Pirate spider", Sicariidae: "Recluse spider",
-  Theraphosidae: "Tarantula", Halonoproctidae: "Trapdoor spider", Ctenizidae: "Trapdoor spider", Antrodiaetidae: "Folding-door spider",
-  Atypidae: "Purseweb spider", Atracidae: "Australian funnel-web spider", Actinopodidae: "Mouse spider",
-};
+export { FAMILY_COMMON };
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "");

@@ -1,3 +1,6 @@
+import { kindName } from "../../supabase/functions/_shared/kind-name.ts";
+export { kindName };
+
 /**
  * Species are stored as "Scientific name (Common name)". People read the common
  * name first, so split the two. Older rows carry "(species unconfirmed)" or a bare name.
@@ -13,5 +16,5 @@ export function splitSpecies(label) {
   if (m) { scientific = m[1].trim(); common = m[2].trim(); }
   if (!common) common = cleaned;
   const level = /idae\b/.test(scientific) ? "family" : /\ssp\.$/.test(scientific) ? "genus" : unconfirmed ? "family" : scientific && looksLatin(scientific) ? "species" : "unknown";
-  return { common: common.charAt(0).toUpperCase() + common.slice(1), scientific: scientific.replace(/\s+family$/i, "").replace(/idae\s+sp\.$/, "idae"), level };
+  return { common: kindName(common), scientific: scientific.replace(/\s+family$/i, "").replace(/idae\s+sp\.$/, "idae"), level };
 }

@@ -1,615 +1,158 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/auth/AuthProvider';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { useEffect, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bug, Heart, Loader2, Reply } from "lucide-react";
+import ClickableUsername from "@/components/ClickableUsername";
+import ConfirmDelete from "@/components/ConfirmDelete";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { 
-  MessageSquare, 
-  Trash2, 
-  Loader2, 
-  Heart, 
-  Reply
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { formatDistanceToNow } from 'date-fns';
-import ClickableUsername from './ClickableUsername';
-import { z } from 'zod';
+import { Button } from "@/components/ui/button";
+import SectionHeading from "@/components/ui/section-heading";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/auth/AuthProvider";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { ago } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
-interface ProfileWallProps {
-  profileUserId: string;
-  profileDisplayName: string;
+const db = supabase as any;
+const MAX = 1000;
+
+interface Note { id: string; by: string; name: string; url: string | null; message: string; at: string }
+interface Post extends Note { likes: string[]; spiders: string[]; replies: Note[] }
+type Reaction = "likes" | "spiders";
+const TABLE: Record<Reaction, string> = { likes: "profile_wall_likes", spiders: "profile_wall_spider_reactions" };
+
+async function loadWall(owner: string): Promise<Post[]> {
+  const { data: posts, error } = await db.from("profile_wall_posts").select("id, poster_user_id, message, created_at").eq("profile_user_id", owner).order("created_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  if (!posts.length) return [];
+  const about = (table: string, columns: string) => db.from(table).select(columns).in("post_id", posts.map((p: any) => p.id));
+  const [likes, spiders, replies] = await Promise.all([about(TABLE.likes, "post_id, user_id"), about(TABLE.spiders, "post_id, user_id"), about("profile_wall_replies", "id, post_id, user_id, message, created_at").order("created_at")]);
+  const people = [...new Set([...posts.map((p: any) => p.poster_user_id), ...(replies.data ?? []).map((r: any) => r.user_id)])];
+  const { data: profiles } = await db.from("profiles").select("id, display_name, avatar_url").in("id", people);
+  const by = new Map<string, any>((profiles ?? []).map((p: any) => [p.id, p]));
+  const note = (id: string, user: string, message: string, at: string): Note => ({ id, by: user, name: by.get(user)?.display_name || "A player", url: by.get(user)?.avatar_url ?? null, message, at });
+  const from = (rows: any, post: string) => (rows.data ?? []).filter((r: any) => r.post_id === post);
+  return posts.map((p: any) => ({
+    ...note(p.id, p.poster_user_id, p.message, p.created_at),
+    likes: from(likes, p.id).map((l: any) => l.user_id), spiders: from(spiders, p.id).map((l: any) => l.user_id),
+    replies: from(replies, p.id).map((r: any) => note(r.id, r.user_id, r.message, r.created_at)),
+  }));
 }
 
-interface WallPost {
-  id: string;
-  profile_user_id: string;
-  poster_user_id: string;
-  message: string;
-  created_at: string;
-  poster_profile?: {
-    display_name: string;
-    avatar_url: string | null;
+/** One box for writing, for messages and for replies. */
+function Compose({ label, button, autoFocus, onSend, onCancel }: { label: string; button: string; autoFocus?: boolean; onSend: (text: string) => Promise<boolean>; onCancel?: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const left = MAX - text.length;
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    if (await onSend(text.trim())) setText("");
+    setBusy(false);
   };
-  likes_count?: number;
-  replies_count?: number;
-  spider_reactions_count?: number;
-  user_has_liked?: boolean;
-  user_has_spider_reacted?: boolean;
+  return (
+    <form onSubmit={send}>
+      <Textarea aria-label={label} placeholder={label} value={text} maxLength={MAX} rows={2} autoFocus={autoFocus} onChange={(e) => setText(e.target.value)} />
+      <div className="mt-2 flex items-center justify-end gap-2">
+        {left < 100 && <span className="mr-auto text-sm text-muted-foreground">{left} characters left</span>}
+        {onCancel && <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" size="sm" disabled={busy || !text.trim()}>{busy && <Loader2 className="animate-spin" />}{button}</Button>
+      </div>
+    </form>
+  );
 }
 
-interface WallReply {
-  id: string;
-  post_id: string;
-  user_id: string;
-  message: string;
-  created_at: string;
-  user_profile?: {
-    display_name: string;
-    avatar_url: string | null;
-  };
+function ReactionButton({ icon: Icon, name, count, on, onClick }: { icon: typeof Heart; name: string; count: number; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${name}${count ? `, ${count}` : ""}`} onClick={onClick} className={cn("flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-2 text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+      <Icon className={cn("h-4 w-4", on && "fill-current")} />{count > 0 && count}
+    </button>
+  );
 }
 
-const wallPostSchema = z.object({
-  message: z
-    .string()
-    .trim()
-    .min(1, 'Message cannot be empty')
-    .max(1000, 'Message must be less than 1000 characters')
-});
-
-const ProfileWall = ({ profileUserId, profileDisplayName }: ProfileWallProps) => {
+/** What other players have written on someone's page. Only players can read it. */
+export default function ProfileWall({ profileUserId, profileDisplayName }: { profileUserId: string; profileDisplayName: string }) {
   const { user } = useAuth();
-  const [posts, setPosts] = useState<WallPost[]>([]);
-  const [newMessage, setNewMessage] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState<{ message?: string }>({});
-  const [replyingToPost, setReplyingToPost] = useState<string | null>(null);
-  const [replyMessage, setReplyMessage] = useState('');
-  const [replies, setReplies] = useState<{ [key: string]: WallReply[] }>({});
-  const [showReplies, setShowReplies] = useState<{ [key: string]: boolean }>({});
-
-  const isOwnProfile = user?.id === profileUserId;
-
-  const fetchPosts = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('profile_wall_posts')
-        .select('id, profile_user_id, poster_user_id, message, created_at')
-        .eq('profile_user_id', profileUserId)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        // Fetch poster profiles
-        const posterIds = [...new Set(data.map(p => p.poster_user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, display_name, avatar_url')
-          .in('id', posterIds);
-
-        const profilesMap = new Map(
-          profiles?.map(p => [p.id, { display_name: p.display_name || 'Unknown', avatar_url: p.avatar_url }]) || []
-        );
-
-        // Fetch like counts
-        const postIds = data.map(p => p.id);
-        const { data: likesData } = await supabase
-          .from('profile_wall_likes')
-          .select('post_id, user_id')
-          .in('post_id', postIds);
-
-        const likesCountMap = new Map<string, number>();
-        const userLikesMap = new Map<string, boolean>();
-        likesData?.forEach(like => {
-          likesCountMap.set(like.post_id, (likesCountMap.get(like.post_id) || 0) + 1);
-          if (user && like.user_id === user.id) {
-            userLikesMap.set(like.post_id, true);
-          }
-        });
-
-        // Fetch spider reactions
-        const { data: spiderReactionsData } = await supabase
-          .from('profile_wall_spider_reactions')
-          .select('post_id, user_id')
-          .in('post_id', postIds);
-
-        const spiderReactionsCountMap = new Map<string, number>();
-        const userSpiderReactionsMap = new Map<string, boolean>();
-        spiderReactionsData?.forEach(reaction => {
-          spiderReactionsCountMap.set(reaction.post_id, (spiderReactionsCountMap.get(reaction.post_id) || 0) + 1);
-          if (user && reaction.user_id === user.id) {
-            userSpiderReactionsMap.set(reaction.post_id, true);
-          }
-        });
-
-        // Fetch reply counts
-        const { data: repliesData } = await supabase
-          .from('profile_wall_replies')
-          .select('post_id')
-          .in('post_id', postIds);
-
-        const repliesCountMap = new Map<string, number>();
-        repliesData?.forEach(reply => {
-          repliesCountMap.set(reply.post_id, (repliesCountMap.get(reply.post_id) || 0) + 1);
-        });
-
-        const postsWithData = data.map(post => ({
-          ...post,
-          poster_profile: profilesMap.get(post.poster_user_id) || { display_name: 'Unknown', avatar_url: null },
-          likes_count: likesCountMap.get(post.id) || 0,
-          spider_reactions_count: spiderReactionsCountMap.get(post.id) || 0,
-          replies_count: repliesCountMap.get(post.id) || 0,
-          user_has_liked: userLikesMap.get(post.id) || false,
-          user_has_spider_reacted: userSpiderReactionsMap.get(post.id) || false
-        }));
-
-        setPosts(postsWithData);
-      } else {
-        setPosts([]);
-      }
-    } catch (error: any) {
-      console.error('Error fetching wall posts:', error);
-      toast.error('Failed to load wall posts');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchReplies = async (postId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('profile_wall_replies')
-        .select('id, post_id, user_id, message, created_at')
-        .eq('post_id', postId)
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const userIds = [...new Set(data.map(r => r.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, display_name, avatar_url')
-          .in('id', userIds);
-
-        const profilesMap = new Map(
-          profiles?.map(p => [p.id, { display_name: p.display_name || 'Unknown', avatar_url: p.avatar_url }]) || []
-        );
-
-        const repliesWithProfiles = data.map(reply => ({
-          ...reply,
-          user_profile: profilesMap.get(reply.user_id) || { display_name: 'Unknown', avatar_url: null }
-        }));
-
-        setReplies(prev => ({ ...prev, [postId]: repliesWithProfiles }));
-      }
-    } catch (error: any) {
-      console.error('Error fetching replies:', error);
-    }
-  };
-
-  const handleLikePost = async (postId: string) => {
-    if (!user) {
-      toast.error('You must be logged in to like posts');
-      return;
-    }
-
-    try {
-      const post = posts.find(p => p.id === postId);
-      if (!post) return;
-
-      if (post.user_has_liked) {
-        // Unlike
-        const { error } = await supabase
-          .from('profile_wall_likes')
-          .delete()
-          .eq('post_id', postId)
-          .eq('user_id', user.id);
-
-        if (error) throw error;
-      } else {
-        // Like
-        const { error } = await supabase
-          .from('profile_wall_likes')
-          .insert({
-            post_id: postId,
-            user_id: user.id
-          });
-
-        if (error) throw error;
-      }
-
-      fetchPosts();
-    } catch (error: any) {
-      console.error('Error toggling like:', error);
-      toast.error('Failed to update like');
-    }
-  };
-
-  const handleSpiderReaction = async (postId: string) => {
-    if (!user) {
-      toast.error('You must be logged in to react');
-      return;
-    }
-
-    try {
-      const post = posts.find(p => p.id === postId);
-      if (!post) return;
-
-      if (post.user_has_spider_reacted) {
-        // Remove reaction
-        const { error } = await supabase
-          .from('profile_wall_spider_reactions')
-          .delete()
-          .eq('post_id', postId)
-          .eq('user_id', user.id);
-
-        if (error) throw error;
-      } else {
-        // Add reaction
-        const { error } = await supabase
-          .from('profile_wall_spider_reactions')
-          .insert({
-            post_id: postId,
-            user_id: user.id
-          });
-
-        if (error) throw error;
-      }
-
-      fetchPosts();
-    } catch (error: any) {
-      console.error('Error toggling spider reaction:', error);
-      toast.error('Failed to update reaction');
-    }
-  };
-
-  const handlePostMessage = async () => {
-    if (!user) {
-      toast.error('You must be logged in to post');
-      return;
-    }
-
-    if (user.id === profileUserId) {
-      toast.error('You cannot post on your own wall');
-      return;
-    }
-
-    const validation = wallPostSchema.safeParse({ message: newMessage });
-    if (!validation.success) {
-      setErrors({ message: validation.error.errors[0]?.message });
-      return;
-    }
-
-    setErrors({});
-    setSubmitting(true);
-
-    try {
-      const { error } = await supabase
-        .from('profile_wall_posts')
-        .insert({
-          profile_user_id: profileUserId,
-          poster_user_id: user.id,
-          message: validation.data.message
-        });
-
-      if (error) throw error;
-
-      toast.success('Message posted!');
-      setNewMessage('');
-      fetchPosts();
-    } catch (error: any) {
-      console.error('Error posting message:', error);
-      toast.error(error.message || 'Failed to post message');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleReply = async (postId: string) => {
-    if (!user || !replyMessage.trim()) return;
-
-    const validation = wallPostSchema.safeParse({ message: replyMessage });
-    if (!validation.success) {
-      toast.error(validation.error.errors[0]?.message);
-      return;
-    }
-
-    try {
-      const { error } = await supabase
-        .from('profile_wall_replies')
-        .insert({
-          post_id: postId,
-          user_id: user.id,
-          message: validation.data.message
-        });
-
-      if (error) throw error;
-
-      toast.success('Reply posted!');
-      setReplyMessage('');
-      setReplyingToPost(null);
-      fetchPosts();
-      fetchReplies(postId);
-    } catch (error: any) {
-      console.error('Error posting reply:', error);
-      toast.error('Failed to post reply');
-    }
-  };
-
-  const handleDeletePost = async (postId: string) => {
-    try {
-      const { error } = await supabase
-        .from('profile_wall_posts')
-        .delete()
-        .eq('id', postId);
-
-      if (error) throw error;
-
-      toast.success('Post deleted');
-      setPosts(posts.filter(p => p.id !== postId));
-    } catch (error: any) {
-      console.error('Error deleting post:', error);
-      toast.error('Failed to delete post');
-    }
-  };
-
-  const toggleReplies = async (postId: string) => {
-    if (!showReplies[postId]) {
-      await fetchReplies(postId);
-    }
-    setShowReplies(prev => ({ ...prev, [postId]: !prev[postId] }));
-  };
+  const { toast } = useToast();
+  const client = useQueryClient();
+  const key = ["wall", profileUserId];
+  const { data: posts = [], isPending, isError, refetch } = useQuery({ enabled: !!user, queryKey: key, queryFn: () => loadWall(profileUserId) });
+  const [replying, setReplying] = useState<string | null>(null);
+  const own = user?.id === profileUserId;
 
   useEffect(() => {
-    fetchPosts();
-
-    const channel = supabase
-      .channel(`wall-posts-${profileUserId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'profile_wall_posts',
-          filter: `profile_user_id=eq.${profileUserId}`
-        },
-        () => {
-          fetchPosts();
-        }
-      )
+    if (!user) return;
+    const channel = supabase.channel(`wall-posts-${profileUserId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profile_wall_posts", filter: `profile_user_id=eq.${profileUserId}` }, () => { void client.invalidateQueries({ queryKey: ["wall", profileUserId] }); })
       .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [profileUserId, user, client]);
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [profileUserId, user]);
+  if (!user) return null;
+
+  const sorry = (title: string) => toast({ title, description: "Check your connection and try again.", variant: "destructive" });
+  const write = async (table: string, row: object) => {
+    const { error } = await db.from(table).insert(row);
+    if (error) { sorry("That didn't send"); return false; }
+    await refetch();
+    return true;
+  };
+  const remove = async (table: string, id: string) => {
+    const { error } = await db.from(table).delete().eq("id", id);
+    if (error) sorry("That wasn't deleted");
+    await refetch();
+  };
+  const react = async (post: Post, kind: Reaction) => {
+    const on = post[kind].includes(user.id);
+    // Shown at once, and put right if it didn't save.
+    client.setQueryData<Post[]>(key, (all) => all?.map((p) => (p.id === post.id ? { ...p, [kind]: on ? p[kind].filter((u) => u !== user.id) : [...p[kind], user.id] } : p)));
+    const { error } = on ? await db.from(TABLE[kind]).delete().eq("post_id", post.id).eq("user_id", user.id) : await db.from(TABLE[kind]).insert({ post_id: post.id, user_id: user.id });
+    if (error) { sorry("That didn't save"); void refetch(); }
+  };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-primary" />
-          Profile Wall
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {user && !isOwnProfile && (
-          <div className="space-y-2">
-            <Textarea
-              placeholder={`Leave a message on ${profileDisplayName}'s wall...`}
-              value={newMessage}
-              onChange={(e) => {
-                setNewMessage(e.target.value);
-                setErrors({});
-              }}
-              className={errors.message ? 'border-destructive' : ''}
-              maxLength={1000}
-              rows={3}
-            />
-            {errors.message && (
-              <p className="text-sm text-destructive">{errors.message}</p>
-            )}
-            
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                {newMessage.length}/1000
-              </span>
-              
-              <Button
-                onClick={handlePostMessage}
-                disabled={submitting || !newMessage.trim()}
-                size="sm"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Posting...
-                  </>
-                ) : (
-                  'Post Message'
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
-          </div>
-        ) : posts.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <MessageSquare className="w-12 h-12 mx-auto mb-2 opacity-50" />
-            <p>No messages yet</p>
-            {!isOwnProfile && user && (
-              <p className="text-sm mt-1">Be the first to leave a message!</p>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {posts.map((post) => {
-              const canDelete = user && (user.id === post.poster_user_id || user.id === profileUserId);
-              
-              return (
-                <div
-                  key={post.id}
-                  className="p-4 bg-gradient-to-r from-muted/30 to-muted/10 rounded-2xl border border-border/30 hover:border-primary/20 transition-all"
-                >
-                  <div className="flex items-start gap-3">
-                    <PlayerAvatar id={post.poster_user_id} url={post.poster_profile?.avatar_url} className="h-8 w-8" />
-                    
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ClickableUsername
-                            userId={post.poster_user_id}
-                            displayName={post.poster_profile?.display_name}
-                            variant="link"
-                            size="sm"
-                            className="font-semibold p-0 h-auto"
-                          />
-                          <span className="text-xs text-muted-foreground">
-                            {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
-                          </span>
-                        </div>
-                        
-                        {canDelete && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 flex-shrink-0"
-                            onClick={() => handleDeletePost(post.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-                      
-                      <p className="text-sm break-words whitespace-pre-wrap mb-2">
-                        {post.message}
-                      </p>
-
-                      {/* Actions */}
-                      <div className="-ml-3 mt-3 flex flex-wrap items-center gap-x-1 gap-y-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-2"
-                          onClick={() => handleLikePost(post.id)}
-                        >
-                          <Heart className={`h-4 w-4 ${post.user_has_liked ? 'fill-red-500 text-red-500' : ''}`} />
-                          <span className="text-xs">{post.likes_count || 0}</span>
-                        </Button>
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-2"
-                          onClick={() => handleSpiderReaction(post.id)}
-                          title="React with spider emoji"
-                        >
-                          <span className={`text-lg ${post.user_has_spider_reacted ? 'scale-125' : ''} transition-transform`}>
-                            🕷️
-                          </span>
-                          <span className="text-xs">{post.spider_reactions_count || 0}</span>
-                        </Button>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-2"
-                          onClick={() => toggleReplies(post.id)}
-                        >
-                          <MessageSquare className="h-4 w-4" />
-                          <span className="text-xs">{post.replies_count || 0}</span>
-                        </Button>
-
-                        {user && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 gap-2"
-                            onClick={() => setReplyingToPost(post.id)}
-                          >
-                            <Reply className="h-4 w-4" />
-                            <span className="text-xs">Reply</span>
-                          </Button>
-                        )}
-                      </div>
-
-                      {/* Reply Form */}
-                      {replyingToPost === post.id && (
-                        <div className="mt-3 space-y-2">
-                          <Textarea
-                            placeholder="Write a reply..."
-                            value={replyMessage}
-                            onChange={(e) => setReplyMessage(e.target.value)}
-                            className="text-sm"
-                            rows={2}
-                            maxLength={1000}
-                          />
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setReplyingToPost(null);
-                                setReplyMessage('');
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={() => handleReply(post.id)}
-                              disabled={!replyMessage.trim()}
-                            >
-                              Post Reply
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Replies */}
-                      {showReplies[post.id] && replies[post.id] && (
-                        <div className="mt-3 space-y-2 pl-4 border-l-2 border-primary/20">
-                          {replies[post.id].map(reply => (
-                            <div key={reply.id} className="flex items-start gap-2">
-                              <PlayerAvatar id={reply.user_id} url={reply.user_profile?.avatar_url} className="h-6 w-6" />
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <ClickableUsername
-                                    userId={reply.user_id}
-                                    displayName={reply.user_profile?.display_name}
-                                    variant="link"
-                                    size="sm"
-                                    className="font-medium p-0 h-auto text-xs"
-                                  />
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatDistanceToNow(new Date(reply.created_at), { addSuffix: true })}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-muted-foreground mt-0.5">{reply.message}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+    <section aria-labelledby="wall-title">
+      <SectionHeading id="wall-title" title="Wall" hint={own ? "Messages from other players." : undefined} />
+      {!own && <Compose label={`Write to ${profileDisplayName}`} button="Post" onSend={(message) => write("profile_wall_posts", { profile_user_id: profileUserId, poster_user_id: user.id, message })} />}
+      {isPending ? <div className="mt-6 h-20 animate-pulse rounded-xl bg-card" role="status" aria-label="Loading messages" />
+        : isError ? <p className="mt-6 text-muted-foreground">The messages didn't load. <button type="button" className="font-medium text-primary hover:underline" onClick={() => refetch()}>Try again</button></p>
+        : !posts.length ? <p className="mt-6 text-muted-foreground">{own ? "Nobody has written here yet." : "Nobody has written here yet. Yours would be the first."}</p>
+        : (
+          <ul className="mt-6 divide-y divide-border border-y border-border">
+            {posts.map((p) => (
+              <li key={p.id} className="flex gap-3 py-5">
+                <PlayerAvatar id={p.by} url={p.url} className="h-10 w-10 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-2">
+                    <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 leading-snug"><ClickableUsername userId={p.by} displayName={p.name} /><time dateTime={p.at} className="text-sm text-muted-foreground">{ago(p.at)}</time></p>
+                    {(own || p.by === user.id) && <ConfirmDelete what="message" className="-my-1.5" onDelete={() => remove("profile_wall_posts", p.id)} />}
                   </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed">{p.message}</p>
+                  <div className="-ml-2 mt-1.5 flex items-center gap-1">
+                    <ReactionButton icon={Heart} name="Like" count={p.likes.length} on={p.likes.includes(user.id)} onClick={() => react(p, "likes")} />
+                    <ReactionButton icon={Bug} name="Send a spider" count={p.spiders.length} on={p.spiders.includes(user.id)} onClick={() => react(p, "spiders")} />
+                    <button type="button" aria-expanded={replying === p.id} onClick={() => setReplying(replying === p.id ? null : p.id)} className="flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Reply className="h-4 w-4" />Reply</button>
+                  </div>
+                  {p.replies.length > 0 && (
+                    <ul className="mt-3 space-y-4 border-l border-border pl-4">
+                      {p.replies.map((r) => (
+                        <li key={r.id} className="flex gap-2.5">
+                          <PlayerAvatar id={r.by} url={r.url} className="h-7 w-7 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-2"><p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm leading-snug"><ClickableUsername userId={r.by} displayName={r.name} /><time dateTime={r.at} className="text-muted-foreground">{ago(r.at)}</time></p>{(own || r.by === user.id) && <ConfirmDelete what="reply" className="-my-1.5" onDelete={() => remove("profile_wall_replies", r.id)} />}</div>
+                            <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">{r.message}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {replying === p.id && <div className="mt-3"><Compose label={`Reply to ${p.name}`} button="Reply" autoFocus onCancel={() => setReplying(null)} onSend={async (message) => { const ok = await write("profile_wall_replies", { post_id: p.id, user_id: user.id, message }); if (ok) setReplying(null); return ok; }} /></div>}
                 </div>
-              );
-            })}
-          </div>
+              </li>
+            ))}
+          </ul>
         )}
-      </CardContent>
-    </Card>
+    </section>
   );
-};
-
-export default ProfileWall;
+}

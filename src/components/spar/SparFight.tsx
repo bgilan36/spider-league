@@ -156,7 +156,7 @@ export default function SparFight({ live, left, onClose }: { live: LiveFight; le
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="flex max-h-[100dvh] flex-col gap-3 max-sm:h-[100dvh] max-sm:w-screen max-sm:rounded-none max-sm:border-0 sm:max-h-[94dvh] sm:max-w-xl sm:gap-4">
+      <DialogContent className="flex max-h-[100dvh] flex-col gap-3 max-sm:h-[100dvh] max-sm:w-screen max-sm:rounded-none max-sm:border-0 sm:max-h-[94dvh] sm:max-w-xl sm:gap-4">
         <DialogTitle className="font-display min-h-7 pr-10 text-xl font-bold">{title}</DialogTitle>
         <DialogDescription className="sr-only">Sparring against {names.foe}, caught by {at.opponent.owner_name}. The first to zero HP loses.</DialogDescription>
 

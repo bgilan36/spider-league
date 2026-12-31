@@ -256,12 +256,12 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
   /** Keeps our own copy of the answer, so saving the spider doesn't depend on what the browser sends back. */
   let remember = async (_status: "identified" | "unclear" | "unavailable", _choices: unknown[] = []): Promise<string | undefined> => undefined;
   try {
-    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Log in to identify a spider." }, 401);
     const url = Deno.env.get("SUPABASE_URL") ?? "";
     const supabase = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: authHeader } } });
     const { data: claims, error: claimsError } = await supabase.auth.getClaims(authHeader.replace("Bearer ", ""));
     const userId = claims?.claims?.sub as string | undefined;
-    if (claimsError || !userId) return json({ error: "Unauthorized" }, 401);
+    if (claimsError || !userId) return json({ error: "You've been logged out. Log in again to identify this spider." }, 401);
 
     const service = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     const isAdmin = async () => !!(await service.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle()).data;

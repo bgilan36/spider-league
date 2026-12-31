@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Page, PageTitle } from "@/components/ui/page";
+import { Page, PageTitle, StatusPage } from "@/components/ui/page";
+import CreateAccountLink from "@/components/auth/CreateAccountLink";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
-import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import CupWaiting from "@/components/week/CupWaiting";
 import SiteFooter from "@/components/SiteFooter";
 import { cupResult } from "@/lib/cupAward";
 import PageMeta from "@/components/PageMeta";
@@ -72,36 +73,21 @@ function Cup({ weekId }: { weekId: string }) {
     void supabase.storage.from("spiders").list("cup-cards", { search: path.split("/")[1] }).then(({ data }) => { if (data?.length) setCard(supabase.storage.from("spiders").getPublicUrl(path).data.publicUrl); });
   }, [result, weekId]);
 
-  if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
-  if (failed) {
-    return (
-      <Page className="max-w-xl py-20 text-center sm:py-28">
-        <h1 className="font-display text-3xl font-extrabold">The results didn't load</h1>
-        <p className="mt-3 text-muted-foreground">Check your connection, then try again.</p>
-        <Button className="mt-6" onClick={() => window.location.reload()}>Try again</Button>
-      </Page>
-    );
-  }
-  if (!week || week.status !== "published" || !bracket || !champ) {
-    // Published week with no Spider Cup at all — explain why.
-    if (week?.status === "published" && week.is_test === false && !bracket) {
-      const reason = week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "The Spider Cup needs at least two real spiders entered — not enough were entered this week.";
+  if (loading) return <CupWaiting winner />;
+  if (failed) return <StatusPage title="The Cup didn't load" action={<Button onClick={() => window.location.reload()}>Try again</Button>}>Check your connection, then try again.</StatusPage>;
+  if (!week) return <StatusPage title="There's no Cup here" action={<Button asChild><Link to="/">Go to Spider League</Link></Button>}>The link may be old or mistyped.</StatusPage>;
+  if (week.status !== "published" || !bracket || !champ) {
+    // A published week with no Cup at all: say why.
+    if (week.status === "published" && week.is_test === false && !bracket) {
+      const reason = week.no_cup_reason?.replaceAll("Global Cup", "Spider Cup") ?? "It takes at least two real spiders to run one, and not enough were entered.";
       return (
-        <Page className="max-w-xl py-20 text-center">
+        <>
           <PageMeta title={`Spider Cup, ${label}`} description={reason} path={`/cup/${weekId}`} />
-          <h1 className="font-display text-3xl font-extrabold">No Cup that week</h1>
-          <p className="mt-3 text-muted-foreground">{reason}</p>
-          <Button asChild size="lg" className="mt-6"><Link to={user ? "/upload" : "/"}>{user ? "Upload a spider" : "Join the league"}</Link></Button>
-        </Page>
+          <StatusPage title="There was no Cup that week" action={user ? <Button asChild><Link to="/upload">Upload a spider</Link></Button> : <CreateAccountLink />}>{reason}</StatusPage>
+        </>
       );
     }
-    return (
-      <Page className="max-w-xl py-20 text-center">
-        <h1 className="font-display text-3xl font-extrabold">Results aren't out yet</h1>
-        <p className="mt-3 text-muted-foreground">They come out shortly after 5 pm Pacific on Sunday.</p>
-        <Button asChild className="mt-6"><Link to="/">Go to Spider League</Link></Button>
-      </Page>
-    );
+    return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Go to Spider League</Link></Button>}>They come out shortly after 5 pm Pacific on Sunday.</StatusPage>;
   }
 
   const sharedMatch = matchCode ? matches.find((m) => m.id.startsWith(matchCode) && m.winner_id) : undefined;
@@ -113,7 +99,7 @@ function Cup({ weekId }: { weekId: string }) {
 
   return (
     <>
-    <Page className="max-w-5xl">
+    <Page>
       <PageMeta title={shared ? `${shared.winner} beat ${shared.loser}, ${shared.score}` : `${champ.name} won the Spider Cup, ${label.replace(/^W/, "w")}`} path={`/cup/${weekId}${shared ? `?m=${matchCode}` : ""}`} image={(shared ? shared.image : card) ?? champ.image_url}
         description={shared ? `${shared.stage}, Spider Cup, ${label.replace(/^W/, "w")}. See every roll, and enter a spider of your own by Sunday.` : `See the full bracket and how every match was won, and enter a spider of your own by Sunday.`} />
       <PageTitle title="Spider Cup" action={<ShareButton moment={moment} />}>{label}</PageTitle>

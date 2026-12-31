@@ -16,7 +16,7 @@ import { myData } from "@/lib/myData";
 const EMAIL = "hello@spiderleague.app";
 const mail = <a href={`mailto:${EMAIL}`} className="font-medium text-primary underline-offset-4 hover:underline">{EMAIL}</a>;
 
-/** Works signed out too, so there's one address to give anyone who asks, and one the app stores will accept. */
+/** Works logged out too, so there's one address to give anyone who asks, and one the app stores will accept. */
 export default function DeleteAccount() {
   const { user, loading, isDemo } = useAuth();
   const client = useQueryClient();
@@ -65,7 +65,7 @@ export default function DeleteAccount() {
                   <DownloadMyData className="mt-4" />
                 </section>
                 <form onSubmit={remove} className="mt-8 border-t border-border pt-8">
-                  <p className="text-muted-foreground">You're signed in as <b className="break-words text-foreground">{user.email}</b>.</p>
+                  <p className="text-muted-foreground">You're logged in as <b className="break-words text-foreground">{user.email}</b>.</p>
                   <Label htmlFor="confirm" className="mt-5 block">Type DELETE to confirm</Label>
                   <Input id="confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="mt-2 max-w-60" />
                   {error && <p role="alert" className="mt-3 text-sm font-medium">{error}</p>}
@@ -78,7 +78,7 @@ export default function DeleteAccount() {
             ) : (
               <section className="mt-10 border-t border-border pt-8">
                 <p>{isDemo ? "You're in the demo, which has nothing of yours in it. To delete a real account, leave the demo and log in." : "Log in to the account you want to delete. Then open your picture at the top right, choose Settings, and select Delete my account."}</p>
-                {!isDemo && <Button asChild className="mt-5"><Link to="/auth">Log in</Link></Button>}
+                {!isDemo && <Button asChild className="mt-5"><Link to="/auth" state={{ next: "/delete-account" }}>Log in</Link></Button>}
                 <p className="mt-6 text-muted-foreground">Can't log in? Write to {mail} from the address on the account and we'll delete it for you.</p>
               </section>
             )}

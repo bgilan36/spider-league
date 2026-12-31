@@ -19,3 +19,16 @@ export function weekStartIso(now = new Date()): string {
   const noon = monday + 20 * 3_600_000;
   return new Date(monday - (pacific(noon).getTime() - noon)).toISOString();
 }
+
+/** "Just now", "5 minutes ago", "yesterday", "4 days ago", and the date after a week. */
+export function ago(iso: string, now = new Date()): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "";
+  const mins = Math.floor((now.getTime() - t) / 60_000), hours = Math.floor(mins / 60);
+  const some = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (mins < 1) return "just now";
+  if (mins < 60) return some(mins, "minute");
+  if (hours < 24) return some(hours, "hour");
+  const days = Math.max(1, Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86_400_000));
+  return days === 1 ? "yesterday" : days < 7 ? some(days, "day") : catchDate(iso, now);
+}

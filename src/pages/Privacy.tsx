@@ -4,7 +4,7 @@ import PageMeta from "@/components/PageMeta";
 import SiteFooter from "@/components/SiteFooter";
 import { Page } from "@/components/ui/page";
 
-const UPDATED = "December 30, 2026", EMAIL = "hello@spiderleague.app";
+const UPDATED = "December 31, 2026", EMAIL = "hello@spiderleague.app";
 const mail = <a href={`mailto:${EMAIL}`} className="font-medium text-primary underline-offset-4 hover:underline">{EMAIL}</a>;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -26,11 +26,11 @@ export default function Privacy() {
 
         <Section title="What we keep">
           <Terms items={[
-            ["Your account", "Your email address, display name and profile picture. If you sign in with Google or Discord, they send us your name, email address and picture."],
+            ["Your account", "Your email address, display name and profile picture. If you log in with Google or Discord, they send us your name, email address and picture."],
             ["Your spiders", "The photos you add, the names you give them, what we think they are, and how they do in matches."],
-            ["Where you found them", "Only if you choose to add it. Your device moves the spot by up to a kilometer before sending it, so we never receive the exact place. Phones can also hide a location inside a photo, and we remove that from the file."],
+            ["Where you found them", "Only if you choose to add it. Your device moves the spot by up to 0.6 miles before sending it, so we never receive the exact place. Phones can also hide a location inside a photo, and we remove that from the file."],
             ["What you write", "Chat messages, posts, your bio and any feedback you send."],
-            ["Your visits", "The pages you open, the site or link you came from, whether you're on a phone or a computer, and a random number that tells one browser from another. If you're signed in, visits are linked to your account."],
+            ["Your visits", "The pages you open, the site or link you came from, whether you're on a phone or a computer, and a random number that tells one browser from another. If you're logged in, visits are linked to your account."],
           ]} />
         </Section>
 
@@ -53,16 +53,16 @@ export default function Privacy() {
         </Section>
 
         <Section title="Your choices">
-          <p><b>Email.</b> We send one a week, on Sundays, and the odd one about a big change. Every email has a link that stops it, and you can switch it off in your profile settings.</p>
+          <p><b>Email.</b> We send one a week, on Sundays, and the odd one about a big change. Each has a link that stops them, and you can switch them off in your profile settings. If you forget your password, we email you a link when you ask for one.</p>
           <p><b>Being counted.</b> If your browser sends the Global Privacy Control signal, we don't give it a number or link the pages you open to your account.</p>
           <p><b>Getting a copy.</b> Open your picture at the top of any page, choose Settings, and select Download my data.</p>
           <p><b>Deleting everything.</b> You can <Link to="/delete-account" className="font-medium text-primary underline-offset-4 hover:underline">delete your account</Link> yourself at any time. Your photos, spiders, messages, visits and email address go straight away. Past Cups keep their results, but your spiders in them become unnamed wild ones.</p>
           <p><b>If you can't log in,</b> or something we have is wrong, write to {mail} from the address on your account. We'll sort it out within 30 days.</p>
-          <p>We keep your information for as long as you have an account. Visits by people who aren't signed in only carry a random number. We keep those for longer, so that we can compare one season with another.</p>
+          <p>We keep your information for as long as you have an account. Visits by people who aren't logged in only carry a random number. We keep those for longer, so that we can compare one season with another.</p>
         </Section>
 
         <Section title="Cookies">
-          <p>We don't use advertising cookies. Your browser stores a few things so the site works: that you're signed in, which results you've watched, and the random number for counting visits. Clearing your browser's site data removes them.</p>
+          <p>We don't use advertising cookies. Your browser stores a few things so the site works: that you're logged in, which results you've watched, and the random number for counting visits. Clearing your browser's site data removes them.</p>
         </Section>
 
         <Section title="Children">

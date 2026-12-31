@@ -4,6 +4,7 @@ import { Check, Loader2, Swords } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/auth/AuthProvider";
+import CreateAccountLink from "@/components/auth/CreateAccountLink";
 import { isStarterSpider } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import { difficultyOf, earnsPoints } from "../../../supabase/functions/_shared/matchup.ts";
@@ -26,7 +27,7 @@ export default function SparButton({ spider, demoOwner, label, onDone, onNavigat
   const [match, setMatch] = useState<{ live: LiveFight; left: number } | null>(null);
   if (!canSpar(spider, demoOwner)) return null;
 
-  if (!user) return <Button asChild {...button}><Link to="/auth" onClick={onNavigate}><Swords />{label ?? `Sign in to spar against ${spider.nickname}`}</Link></Button>;
+  if (!user) return <CreateAccountLink next={`/spiders/${spider.id}`} onNavigate={onNavigate} {...button}><Swords />{label ?? "Join to spar"}</CreateAccountLink>;
   if (user.id === spider.owner_id) return <Button asChild {...button}><Link to="/" state={{ sparWith: spider.id }} onClick={onNavigate}><Swords />{label ?? "Spar now"}</Link></Button>;
   return (
     <>
@@ -78,7 +79,7 @@ function ChooseMine({ foe, userId, onClose, onStart, onNavigate }: { foe: SparTa
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="flex max-h-[92dvh] w-[95vw] max-w-md flex-col gap-4">
+      <DialogContent className="flex max-h-[92dvh] w-[95vw] max-w-md flex-col gap-4">
         <div className="flex items-center gap-4 pr-8">
           <img src={foe.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
           <div className="min-w-0">

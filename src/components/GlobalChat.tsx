@@ -1,411 +1,166 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Send, Trash2 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import SectionHeading from "@/components/ui/section-heading";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import PlayerAvatar from "@/components/PlayerAvatar";
-import { useToast } from "@/components/ui/use-toast";
-import { useAuth } from "@/auth/AuthProvider";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Send } from "lucide-react";
 import ClickableUsername from "@/components/ClickableUsername";
+import ConfirmDelete from "@/components/ConfirmDelete";
+import PlayerAvatar from "@/components/PlayerAvatar";
+import { useMyProfile } from "@/components/profile/useMyProfile";
+import { Button } from "@/components/ui/button";
+import SectionHeading from "@/components/ui/section-heading";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/auth/AuthProvider";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { ago } from "@/lib/dates";
+import { mentionToken, mentionedIn, splitMentions } from "@/lib/mentions";
+import { cn } from "@/lib/utils";
 
-interface ChatMessage {
-  id: string;
-  user_id: string;
-  message: string;
-  created_at: string;
+interface Message { id: string; user_id: string; message: string; created_at: string; name: string; url: string | null }
+interface Person { id: string; name: string }
+const KEY = ["league-chat"], MAX = 500, LATEST = 50;
+
+async function loadChat(): Promise<Message[]> {
+  const { data, error } = await supabase.from("global_chat_messages").select("id, user_id, message, created_at").order("created_at", { ascending: false }).limit(LATEST);
+  if (error) throw error;
+  const ids = [...new Set(data.map((m) => m.user_id))];
+  const { data: people } = ids.length ? await supabase.from("profiles").select("id, display_name, avatar_url").in("id", ids) : { data: [] };
+  const by = new Map((people ?? []).map((p) => [p.id, p]));
+  return data.reverse().map((m) => ({ ...m, name: by.get(m.user_id)?.display_name || "A player", url: by.get(m.user_id)?.avatar_url ?? null }));
 }
 
-interface ProfileLite {
-  display_name: string | null;
-  avatar_url: string | null;
-}
-
-const MAX_LEN = 500;
-const PAGE_SIZE = 50;
-
-interface MentionCandidate {
-  id: string;
-  display_name: string;
-}
-
-// Convert a display name into a mention token (no spaces, preserves case-insensitive match).
-const toMentionToken = (name: string) => name.replace(/\s+/g, "_");
-
-const GlobalChat = () => {
+/** Everyone in the league, in one conversation. */
+export default function GlobalChat() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [profiles, setProfiles] = useState<Record<string, ProfileLite>>({});
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const { data: messages = [], isPending, isError, refetch, isFetching } = useQuery({ enabled: !!user, queryKey: KEY, queryFn: loadChat });
   const [draft, setDraft] = useState("");
-  const [posting, setPosting] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
-  const [mentionResults, setMentionResults] = useState<MentionCandidate[]>([]);
-  const [mentionIndex, setMentionIndex] = useState(0);
-  // Tokens (lowercased) that have been resolved to user ids via the picker.
-  const mentionMapRef = useRef<Record<string, string>>({});
-
-  const loadProfiles = useCallback(async (userIds: string[]) => {
-    const missing = Array.from(new Set(userIds)).filter((id) => !profiles[id]);
-    if (missing.length === 0) return;
-    const { data } = await supabase
-      .from("profiles")
-      .select("id, display_name, avatar_url")
-      .in("id", missing);
-    if (data) {
-      setProfiles((prev) => {
-        const next = { ...prev };
-        data.forEach((p: any) => {
-          next[p.id] = { display_name: p.display_name, avatar_url: p.avatar_url };
-        });
-        return next;
-      });
-    }
-  }, [profiles]);
-
-  const fetchAll = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("global_chat_messages")
-      .select("id,user_id,message,created_at")
-      .order("created_at", { ascending: false })
-      .limit(PAGE_SIZE);
-    if (error) {
-      setLoading(false);
-      return;
-    }
-    const ordered = (data || []).slice().reverse();
-    setMessages(ordered);
-    setLoading(false);
-    await loadProfiles(ordered.map((m: any) => m.user_id));
-  }, [loadProfiles]);
+  const [sending, setSending] = useState(false);
+  const section = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    fetchAll();
-    if (user?.id) {
-      loadProfiles([user.id]);
-    }
-    const channel = supabase
-      .channel("global-chat")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "global_chat_messages" },
-        async (payload) => {
-          const m = payload.new as ChatMessage;
-          setMessages((prev) => {
-            if (prev.some((x) => x.id === m.id)) return prev;
-            const next = [...prev, m];
-            return next.slice(-PAGE_SIZE);
-          });
-          await loadProfiles([m.user_id]);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "global_chat_messages" },
-        (payload) => {
-          const oldRow = payload.old as { id: string };
-          setMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const refresh = () => { void client.invalidateQueries({ queryKey: KEY }); };
+    const channel = supabase.channel("global-chat").on("postgres_changes", { event: "*", schema: "public", table: "global_chat_messages" }, refresh).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [client]);
 
+  // Stay on the newest message, unless they've scrolled up to read older ones.
+  const atEnd = useRef(true);
+  const newest = messages[messages.length - 1]?.id;
+  useEffect(() => { if (list.current && atEnd.current) list.current.scrollTop = list.current.scrollHeight; }, [newest]);
+
+  // Arriving from a notification about a mention.
+  const asked = (useLocation().state as { show?: string } | null)?.show === "chat";
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+    if (!asked || isPending) return;
+    const go = () => section.current?.scrollIntoView({ block: "center" });
+    const again = [0, 500, 1300].map((ms) => window.setTimeout(go, ms)); // what's above may still be settling
+    return () => again.forEach(window.clearTimeout);
+  }, [asked, isPending]);
 
-  // Mention autocomplete: search profiles when an @query is active.
-  useEffect(() => {
-    if (mentionQuery === null) {
-      setMentionResults([]);
-      return;
-    }
-    let cancelled = false;
-    const run = async () => {
-      const q = mentionQuery.trim();
-      let query = supabase
-        .from("profiles")
-        .select("id, display_name")
-        .not("display_name", "is", null)
-        .order("display_name", { ascending: true })
-        .limit(6);
-      if (q.length > 0) {
-        query = query.ilike("display_name", `${q}%`);
-      }
-      const { data } = await query;
-      if (cancelled) return;
-      const list = (data || [])
-        .filter((p: any) => p.id !== user?.id && p.display_name)
-        .map((p: any) => ({ id: p.id as string, display_name: p.display_name as string }));
-      setMentionResults(list);
-      setMentionIndex(0);
-    };
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [mentionQuery, user?.id]);
+  // Tagging: typing @ and the start of a name offers players.
+  const [query, setQuery] = useState<string | null>(null);
+  const [at, setAt] = useState(0);
+  const tagged = useRef(new Map<string, string>());
+  const { data: found = [] } = useQuery({
+    enabled: query !== null, queryKey: ["chat-people", query], staleTime: 60_000, placeholderData: (old) => old,
+    queryFn: async (): Promise<Person[]> => {
+      const { data } = await supabase.from("profiles").select("id, display_name").not("display_name", "is", null).neq("id", user!.id).ilike("display_name", `${query!.replace(/_/g, " ").replace(/[%\\]/g, "")}%`).order("display_name").limit(6);
+      return (data ?? []).map((p) => ({ id: p.id, name: p.display_name! }));
+    },
+  });
+  const offered = query === null ? [] : found;
 
-  const handleDraftChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const value = e.target.value.slice(0, MAX_LEN);
+  const write = (value: string, caret: number) => {
     setDraft(value);
-    const caret = e.target.selectionStart ?? value.length;
-    const upto = value.slice(0, caret);
-    const match = upto.match(/(?:^|\s)@([A-Za-z0-9_]*)$/);
-    if (match) {
-      setMentionQuery(match[1]);
-    } else {
-      setMentionQuery(null);
-    }
+    setQuery(value.slice(0, caret).match(/(?:^|\s)@([\p{L}\p{N}_]*)$/u)?.[1] ?? null);
+    setAt(0);
+  };
+  const tag = (p: Person) => {
+    const caret = box.current?.selectionStart ?? draft.length, token = mentionToken(p.name);
+    const before = `${draft.slice(0, caret).replace(/@[\p{L}\p{N}_]*$/u, "")}@${token} `;
+    tagged.current.set(token.toLowerCase(), p.id);
+    setDraft((before + draft.slice(caret)).slice(0, MAX));
+    setQuery(null);
+    requestAnimationFrame(() => { box.current?.focus(); box.current?.setSelectionRange(before.length, before.length); });
   };
 
-  const selectMention = (candidate: MentionCandidate) => {
-    const el = textareaRef.current;
-    if (!el) return;
-    const caret = el.selectionStart ?? draft.length;
-    const before = draft.slice(0, caret);
-    const after = draft.slice(caret);
-    const replaced = before.replace(/@([A-Za-z0-9_]*)$/, "");
-    const token = toMentionToken(candidate.display_name);
-    mentionMapRef.current[token.toLowerCase()] = candidate.id;
-    const next = `${replaced}@${token} ${after}`;
-    setDraft(next.slice(0, MAX_LEN));
-    setMentionQuery(null);
-    requestAnimationFrame(() => {
-      const pos = (replaced + `@${token} `).length;
-      el.focus();
-      el.setSelectionRange(pos, pos);
-    });
-  };
-
-  const post = async () => {
-    if (!user) {
-      toast({ title: "Sign in to chat", description: "You need to be signed in to post." });
-      return;
-    }
+  const send = async () => {
     const text = draft.trim();
-    if (!text) return;
-    if (text.length > MAX_LEN) {
-      toast({ title: "Message too long", description: `Keep it under ${MAX_LEN} characters.`, variant: "destructive" });
-      return;
-    }
-    setPosting(true);
-    const { data: inserted, error } = await supabase
-      .from("global_chat_messages")
-      .insert({ user_id: user.id, message: text })
-      .select("id")
-      .single();
-    setPosting(false);
+    if (!text || sending || !user) return;
+    setSending(true);
+    const { data, error } = await supabase.from("global_chat_messages").insert({ user_id: user.id, message: text }).select("id").single();
     if (error) {
-      toast({ title: "Couldn't post", description: error.message, variant: "destructive" });
+      setSending(false);
+      toast({ title: "Your message didn't send", description: "It's still in the box. Check your connection and try again.", variant: "destructive" });
       return;
     }
-    // Parse mentions and insert rows for any resolved tokens.
-    if (inserted?.id) {
-      const tokens = Array.from(text.matchAll(/@([A-Za-z0-9_]+)/g)).map((m) => m[1].toLowerCase());
-      const uniqueIds = Array.from(
-        new Set(
-          tokens
-            .map((t) => mentionMapRef.current[t])
-            .filter((id): id is string => Boolean(id) && id !== user.id),
-        ),
-      );
-      if (uniqueIds.length > 0) {
-        const preview = text.slice(0, 140);
-        await supabase.from("chat_mentions").insert(
-          uniqueIds.map((mentionedId) => ({
-            message_id: inserted.id,
-            mentioner_user_id: user.id,
-            mentioned_user_id: mentionedId,
-            message_preview: preview,
-          })),
-        );
-      }
-    }
-    setDraft("");
-    mentionMapRef.current = {};
+    const ids = mentionedIn(text, tagged.current).filter((id) => id !== user.id);
+    if (ids.length) await supabase.from("chat_mentions").insert(ids.map((id) => ({ message_id: data.id, mentioner_user_id: user.id, mentioned_user_id: id, message_preview: text.slice(0, 140) })));
+    setDraft(""); tagged.current.clear(); atEnd.current = true;
+    await client.invalidateQueries({ queryKey: KEY });
+    setSending(false);
+    box.current?.focus();
   };
 
   const remove = async (id: string) => {
+    client.setQueryData<Message[]>(KEY, (old) => old?.filter((m) => m.id !== id));
     const { error } = await supabase.from("global_chat_messages").delete().eq("id", id);
-    if (error) {
-      toast({ title: "Couldn't delete", description: error.message, variant: "destructive" });
-    }
+    if (error) toast({ title: "That message wasn't deleted", description: "Check your connection and try again.", variant: "destructive" });
+    void client.invalidateQueries({ queryKey: KEY });
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mentionQuery !== null && mentionResults.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setMentionIndex((i) => (i + 1) % mentionResults.length);
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setMentionIndex((i) => (i - 1 + mentionResults.length) % mentionResults.length);
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        selectMention(mentionResults[mentionIndex]);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setMentionQuery(null);
-        return;
-      }
-    }
-    if (e.key === "Enter" && !e.shiftKey) {
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (offered.length && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(e.key)) {
       e.preventDefault();
-      post();
-    }
+      if (e.key === "Escape") setQuery(null);
+      else if (e.key === "Enter" || e.key === "Tab") tag(offered[at] ?? offered[0]);
+      else setAt((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + offered.length) % offered.length);
+    } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
   };
 
-  const remaining = MAX_LEN - draft.length;
-
-  const items = useMemo(() => messages, [messages]);
-
-  const renderMessageBody = (text: string) => {
-    const myName = user ? profiles[user.id]?.display_name : null;
-    const myToken = myName ? toMentionToken(myName).toLowerCase() : null;
-    const parts: React.ReactNode[] = [];
-    const regex = /@([A-Za-z0-9_]+)/g;
-    let last = 0;
-    let m: RegExpExecArray | null;
-    let key = 0;
-    while ((m = regex.exec(text)) !== null) {
-      if (m.index > last) parts.push(text.slice(last, m.index));
-      const token = m[1];
-      const isMe = myToken && token.toLowerCase() === myToken;
-      parts.push(
-        <span
-          key={`men-${key++}`}
-          className={
-            isMe
-              ? "bg-primary/20 text-primary font-semibold rounded px-1"
-              : "text-primary font-medium"
-          }
-        >
-          @{token}
-        </span>,
-      );
-      last = m.index + m[0].length;
-    }
-    if (last < text.length) parts.push(text.slice(last));
-    return parts;
-  };
+  const names = useMemo(() => new Map(messages.map((m) => [mentionToken(m.name).toLowerCase(), m.name])), [messages]);
+  const me = mentionToken(useMyProfile().data?.profile.display_name ?? "").toLowerCase();
+  const left = MAX - draft.length;
+  if (!user) return null;
 
   return (
-    <section aria-labelledby="chat-title" className="flex min-w-0 flex-col">
+    <section ref={section} aria-labelledby="chat-title" className="flex min-w-0 flex-col">
       <SectionHeading id="chat-title" title="League chat" />
-      <div className="flex flex-1 flex-col gap-3">
-        <div
-          ref={scrollRef}
-          className="h-72 flex-1 space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-4 lg:h-0 lg:min-h-72"
-        >
-          {loading ? (
-            <div className="flex h-full items-center justify-center text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading chat…
-            </div>
-          ) : items.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground text-center">
-              No messages yet. Say hi to the league!
-            </div>
-          ) : (
-            items.map((m) => {
-              const prof = profiles[m.user_id];
-              const name = prof?.display_name || `Player ${m.user_id.slice(0, 6)}`;
-              const isMine = user?.id === m.user_id;
-              return (
-                <div key={m.id} className="flex items-start gap-2 group">
-                  <PlayerAvatar id={m.user_id} url={prof?.avatar_url} className="h-7 w-7" />
+      <div ref={list} role="log" aria-label="Messages" tabIndex={0} onScroll={(e) => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}
+        className="max-h-80 min-h-36 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-0 lg:max-h-none lg:min-h-80 lg:flex-1">
+        {isPending ? <div role="status" aria-label="Loading the chat" className="space-y-5 py-4">{[0, 1, 2].map((i) => <div key={i} className="flex animate-pulse gap-3"><span className="h-9 w-9 rounded-full bg-secondary" /><span className="flex-1 space-y-2 pt-1"><span className="block h-4 w-32 rounded bg-secondary" /><span className="block h-4 w-3/4 rounded bg-secondary" /></span></div>)}</div>
+          : isError ? <div role="alert" className="grid h-full min-h-36 place-content-center justify-items-center gap-3 text-center text-sm"><p><span className="block font-semibold">The chat didn't load</span><span className="text-muted-foreground">Check your connection and try again.</span></p><Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>{isFetching && <Loader2 className="animate-spin" />}Try again</Button></div>
+          : !messages.length ? <p className="grid h-full min-h-36 place-items-center text-center text-sm text-muted-foreground">Nobody has said anything yet. Say hello.</p>
+          : (
+            <ul className="divide-y divide-border">
+              {messages.map((m) => (
+                <li key={m.id} className="flex items-start gap-3 py-3.5">
+                  <PlayerAvatar id={m.user_id} url={m.url} className="h-9 w-9" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline gap-2 flex-wrap">
-                      <ClickableUsername
-                        userId={m.user_id}
-                        displayName={name}
-                        className="text-sm"
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}
-                      </span>
-                      {isMine && (
-                        <button
-                          onClick={() => remove(m.id)}
-                          className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                          aria-label="Delete message"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-sm whitespace-pre-wrap break-words leading-snug">
-                      {renderMessageBody(m.message)}
+                    <p className="flex flex-wrap items-baseline gap-x-2 leading-tight"><ClickableUsername userId={m.user_id} displayName={m.name} className="font-semibold" /><time dateTime={m.created_at} className="text-sm text-muted-foreground">{ago(m.created_at)}</time></p>
+                    <p className="mt-1 whitespace-pre-wrap break-words leading-snug">
+                      {splitMentions(m.message, names).map((part, i) => part.token ? <span key={i} className={cn("font-medium text-primary", part.token === me && "rounded bg-primary/15 px-1")}>{part.text}</span> : part.text)}
                     </p>
                   </div>
-                </div>
-              );
-            })
+                  {m.user_id === user.id && <ConfirmDelete what="message" onDelete={() => void remove(m.id)} className="-mr-2 -mt-0.5" />}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-
-        {user ? (
-          <div className="space-y-1">
-            <div className="relative flex items-end gap-2">
-              {mentionQuery !== null && mentionResults.length > 0 && (
-                <div className="absolute bottom-full left-0 mb-1 w-64 max-h-56 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-lg z-50">
-                  {mentionResults.map((c, i) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        selectMention(c);
-                      }}
-                      className={`w-full text-left px-3 py-2 text-sm hover:bg-accent ${
-                        i === mentionIndex ? "bg-accent" : ""
-                      }`}
-                    >
-                      <span className="text-primary">@</span>
-                      {c.display_name}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <Textarea
-                ref={textareaRef}
-                value={draft}
-                onChange={handleDraftChange}
-                onKeyDown={onKeyDown}
-                placeholder="Message the league. Use @ to tag someone."
-                rows={2}
-                className="resize-none"
-              />
-              <Button onClick={post} disabled={posting || !draft.trim()} size="icon" aria-label="Send">
-                {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </Button>
-            </div>
-            {remaining < 40 && <p className="px-1 text-right text-sm text-muted-foreground">{remaining} characters left</p>}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground text-center py-2">
-            Sign in to join the conversation.
-          </p>
-        )}
       </div>
+
+      <form className="relative mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {offered.length > 0 && (
+          <ul role="listbox" aria-label="Players to tag" className="absolute bottom-full left-0 z-20 mb-1.5 w-64 max-w-full overflow-hidden rounded-xl border border-border bg-popover py-1 shadow-lg">
+            {offered.map((p, i) => <li key={p.id} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); tag(p); }} onMouseEnter={() => setAt(i)} className={cn("cursor-pointer truncate px-3.5 py-2.5 text-sm", i === at && "bg-accent")}>{p.name}</li>)}
+          </ul>
+        )}
+        <Textarea ref={box} aria-label="Message the league" value={draft} maxLength={MAX} rows={2} onChange={(e) => write(e.target.value, e.target.selectionStart ?? e.target.value.length)} onKeyDown={onKeyDown} onBlur={() => setQuery(null)} placeholder="Say something. Type @ to tag a player." className="resize-none" />
+        <Button type="submit" size="icon" disabled={sending || !draft.trim()} aria-label="Send">{sending ? <Loader2 className="animate-spin" /> : <Send />}</Button>
+      </form>
+      {left < 40 && <p className="mt-1.5 text-sm text-muted-foreground">{left} characters left</p>}
     </section>
   );
-};
-
-export default GlobalChat;
+}

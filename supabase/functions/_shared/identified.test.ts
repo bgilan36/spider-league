@@ -7,7 +7,8 @@ Deno.test("the everyday name, whichever way the species was saved", () => {
     ["Theridiidae sp. (Cobweb Spider (species unconfirmed))", "Cobweb Spider"],
     ["Lycosidae family (Wolf Spider)", "Wolf Spider"],
     ["Araneidae sp. (Orbweavers)", "Orbweaver"],
-    ["Sparassidae sp. (Huntsman spider)", "Huntsman spider"],
+    ["Sparassidae sp. (Huntsman spider)", "Huntsman Spider"],
+    ["Araneidae sp. (Orb weaver)", "Orbweaver"],
     ["Common House Spider", "Common House Spider"],
   ]) assertEquals(commonKind(saved), name);
 });

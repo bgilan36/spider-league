@@ -26,11 +26,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const auth = req.headers.get("Authorization");
-    if (!auth?.startsWith("Bearer ")) return json({ error: "Sign in to add a spider.", code: "SIGNED_OUT" }, 401);
+    if (!auth?.startsWith("Bearer ")) return json({ error: "Log in to add a spider.", code: "SIGNED_OUT" }, 401);
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: who } = await db.auth.getUser(auth.slice(7));
     const userId = who?.user?.id;
-    if (!userId) return json({ error: "Sign in again, then add your spider.", code: "SIGNED_OUT" }, 401);
+    if (!userId) return json({ error: "Log in again, then add your spider.", code: "SIGNED_OUT" }, 401);
 
     const body = await req.json().catch(() => null);
     const nickname = typeof body?.nickname === "string" ? body.nickname.trim().slice(0, 40) : "";

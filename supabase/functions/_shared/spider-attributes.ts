@@ -302,7 +302,4 @@ export function powerOf(a: Attributes): number {
   return ATTRIBUTE_KEYS.reduce((sum, k) => sum + a[k], 0);
 }
 
-/** Matches the database's rarity thresholds; the database has the final say when a spider is saved. */
-export function rarityOf(power: number): "COMMON" | "UNCOMMON" | "RARE" | "EPIC" | "LEGENDARY" {
-  return power >= 453 ? "LEGENDARY" : power >= 368 ? "EPIC" : power >= 323 ? "RARE" : power >= 300 ? "UNCOMMON" : "COMMON";
-}
+export { rarityOf } from "./rarity-levels.ts";

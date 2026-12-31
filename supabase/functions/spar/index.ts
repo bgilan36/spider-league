@@ -29,11 +29,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const auth = req.headers.get("Authorization");
-    if (!auth?.startsWith("Bearer ")) return json({ error: "Sign in to spar." }, 401);
+    if (!auth?.startsWith("Bearer ")) return json({ error: "Log in to spar." }, 401);
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: who } = await db.auth.getUser(auth.slice(7));
     const userId = who?.user?.id;
-    if (!userId) return json({ error: "Your session expired. Sign in again to spar." }, 401);
+    if (!userId) return json({ error: "You've been logged out. Log in again to spar." }, 401);
 
     const body = await req.json().catch(() => ({}));
     const now = new Date();

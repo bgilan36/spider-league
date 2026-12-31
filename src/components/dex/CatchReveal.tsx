@@ -10,7 +10,7 @@ import type { ShareSpider } from "@/lib/share/moments";
 export interface Catch {
   spider: ShareSpider;
   /** Set when this player had never found this kind before. */
-  newKind?: { count: number; xp: number; badge?: string | null };
+  newKind?: { count: number };
   inCup: boolean;
 }
 
@@ -31,13 +31,11 @@ export default function CatchReveal({ spider, newKind, inCup, onClose }: Catch &
             </div>
             <SpeciesName species={spider.species} className="mt-1 block" />
           </div>
-          {newKind && <p className="text-sm">{first ? "One kind found, plenty to go." : `That makes ${newKind.count} different kinds.`} <span className="font-semibold text-success">+{newKind.xp} XP</span></p>}
-          {newKind?.badge && <p className="text-sm">You also earned the <span className="font-semibold">{newKind.badge}</span> badge.</p>}
-          <p className="text-sm text-muted-foreground">{inCup ? "It's in this Sunday's Spider Cup, and it can start sparring now." : isDemo ? "It can start sparring now. To get a spider into Sunday's Cup, create an account." : "It can start sparring now."}</p>
+          <p className="text-sm text-muted-foreground">{newKind && <span className="font-medium text-foreground">{first ? "One kind found, plenty to go. " : `That makes ${newKind.count} different kinds. `}</span>}{inCup ? "It's in this Sunday's Spider Cup, and it can start sparring now." : isDemo ? "It can start sparring now. To get a spider into Sunday's Cup, create an account." : "It can start sparring now."}</p>
           <div className={cn("flex gap-3", isDemo && "flex-col")}>
             <CreateAccountButton from="catch" size="lg" />
-            <ShareButton size="lg" variant="default" className="flex-1" moment={{ kind: "catch", spider, first, kinds: newKind?.count, inCup }} />
-            <Button size="lg" variant="outline" className={cn(!isDemo && "flex-1")} onClick={onClose}>{isDemo ? "Keep playing" : "Done"}</Button>
+            <ShareButton size="lg" variant={isDemo ? "outline" : "default"} className="flex-1" moment={{ kind: "catch", spider, first, kinds: newKind?.count, inCup }} />
+            <Button size="lg" variant={isDemo ? "ghost" : "outline"} className={cn(!isDemo && "flex-1")} onClick={onClose}>{isDemo ? "Keep playing" : "Done"}</Button>
           </div>
         </div>
       </DialogContent>

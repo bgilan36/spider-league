@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import { ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
 import SectionHeading from "@/components/ui/section-heading";
@@ -11,27 +11,30 @@ import { cupWeekLabel, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
 
-/** Permanent trophies for a player. Hidden when they have none. */
-export default function TrophyShelf({ userId }: { userId: string }) {
-  const { user } = useAuth();
-  const [rows, setRows] = useState<any[]>([]);
-  useEffect(() => {
-    (async () => {
-      const { data } = await db.from("trophies").select("id, kind, week_id, pod_id, spider_id, user_id, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)")
+/** Everything a player has won, for the page to wait on: arriving late would push their spiders down. */
+export function useTrophies(userId: string) {
+  return useQuery({
+    queryKey: ["trophies", userId],
+    queryFn: async (): Promise<any[]> => {
+      const { data, error } = await db.from("trophies").select("id, kind, week_id, pod_id, spider_id, user_id, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)")
         .eq("user_id", userId).order("created_at", { ascending: false });
+      if (error) throw error;
       // A Cup trophy only shows while the official result still names that spider.
-      const list = ((data ?? []) as any[]).map((t) => ({ ...t, result: trophyResult(t, t.game_weeks) })).filter((t) => t.kind !== "global_cup" || t.result);
-      const sIds = [...new Set(list.map((t) => t.spider_id))];
-      const pIds = [...new Set(list.map((t) => t.pod_id).filter(Boolean))];
-      const [{ data: sp }, { data: pods }] = await Promise.all([
-        sIds.length ? db.from("spiders").select("id, nickname, species, power_score, image_url").in("id", sIds) : Promise.resolve({ data: [] }),
-        pIds.length ? db.from("private_leagues").select("id, name").in("id", pIds) : Promise.resolve({ data: [] }),
+      const list = (data as any[]).map((t) => ({ ...t, result: trophyResult(t, t.game_weeks) })).filter((t) => t.kind !== "global_cup" || t.result);
+      const spiderIds = [...new Set(list.map((t) => t.spider_id))], podIds = [...new Set(list.map((t) => t.pod_id).filter(Boolean))];
+      const [{ data: spiders }, { data: pods }] = await Promise.all([
+        spiderIds.length ? db.from("spiders").select("id, nickname, species, power_score, image_url").in("id", spiderIds) : { data: [] },
+        podIds.length ? db.from("private_leagues").select("id, name").in("id", podIds) : { data: [] },
       ]);
-      const sm = new Map((sp ?? []).map((s: any) => [s.id, s]));
-      const pm = new Map((pods ?? []).map((p: any) => [p.id, p]));
-      setRows(list.map((t) => ({ ...t, spiders: sm.get(t.spider_id), private_leagues: pm.get(t.pod_id) })));
-    })();
-  }, [userId]);
+      const find = (rows: any[] | null, id: string) => rows?.find((r) => r.id === id);
+      return list.map((t) => ({ ...t, spiders: find(spiders, t.spider_id), private_leagues: find(pods, t.pod_id) }));
+    },
+  });
+}
+
+/** Permanent trophies for a player. Hidden when they have none. */
+export default function TrophyShelf({ userId, trophies: rows }: { userId: string; trophies: any[] }) {
+  const { user } = useAuth();
   const row = useScrollRow({ count: rows.length });
   if (!rows.length) return null;
 

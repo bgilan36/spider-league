@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Check, Loader2, Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import LoadFailed from "@/components/LoadFailed";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useRoom } from "@/hooks/useRoom";
 import { useCountdown, type MySpider, type useThisWeek } from "@/hooks/useThisWeek";
 import { TOURNAMENT, logEvent, weekLabel, type Participant } from "@/lib/tournament";
 import { useAuth } from "@/auth/AuthProvider";
@@ -14,7 +16,7 @@ import { cn } from "@/lib/utils";
 import ShareButton from "@/components/share/ShareButton";
 import SpeciesName from "@/components/visual/SpeciesName";
 import { isRecentTournament } from "@/lib/homeTournament.js";
-import stage from "@/assets/share-spider-arena-ice.jpg";
+import stage from "@/assets/arena-ice-1000.webp";
 
 const LOCKS = "Sunday at 5 pm Pacific";
 const FRAME = "overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]";
@@ -38,14 +40,16 @@ function LeadPhoto({ src, alt = "", className }: { src: string; alt?: string; cl
 }
 
 /** Holds the card's shape until the player's own week is known. No stock spider here: it would only be swapped out. */
-function Loading({ photo }: { photo: string | null }) {
+function Loading({ photo, room }: { photo: string | null; room?: number }) {
   return (
-    <section role="status" aria-label="Loading this week" className={FRAME}>
+    <section role="status" aria-label="Loading this week" className={FRAME} style={{ minHeight: room }}>
       <div className={PHOTO}>{photo && <LeadPhoto src={photo} />}</div>
       <div className="flex flex-col gap-6 p-5 sm:p-7 lg:p-9" aria-hidden>
         <div className="space-y-3">{["h-4 w-40", "h-9 w-72 max-w-full", "h-4 w-full max-w-md"].map((c) => <div key={c} className={cn("animate-pulse rounded bg-secondary", c)} />)}</div>
-        <div className="h-14 w-60 animate-pulse rounded bg-secondary" />
-        <div className="grid grid-cols-3 gap-3 md:grid-cols-[repeat(3,minmax(0,8rem))]">{[0, 1, 2].map((i) => <div key={i} className="aspect-square animate-pulse rounded-lg bg-secondary" />)}</div>
+        <div className="h-20 w-60 animate-pulse rounded bg-secondary sm:h-24" />
+        <div className="mt-6 grid grid-cols-3 gap-3 md:grid-cols-[repeat(3,minmax(0,8rem))]">{[0, 1, 2].map((i) => <div key={i} className="aspect-square animate-pulse rounded-lg bg-secondary" />)}</div>
+        <div className="mt-12 h-12 w-full animate-pulse rounded-lg bg-secondary sm:w-48" />
+        <div className="h-10" />
       </div>
     </section>
   );
@@ -55,12 +59,13 @@ function Countdown({ locksAt }: { locksAt: string }) {
   const c = useCountdown(locksAt);
   if (!c) return null;
   // Seconds only matter on the last day.
-  const parts: [number, string][] = c.d > 0 ? [[c.d, c.d === 1 ? "day" : "days"], [c.h, "hrs"], [c.m, "min"]] : [[c.h, "hrs"], [c.m, "min"], [c.s, "sec"]];
+  const days: [number, string] = [c.d, c.d === 1 ? "day" : "days"], hours: [number, string] = [c.h, c.h === 1 ? "hr" : "hrs"];
+  const parts: [number, string][] = c.d > 0 ? [days, hours, [c.m, "min"]] : [hours, [c.m, "min"], [c.s, "sec"]];
   return (
     <div role="timer" aria-label={`${c.d} days, ${c.h} hours and ${c.m} minutes until entries lock`} className="flex items-end gap-5 max-[359px]:gap-3">
       {parts.map(([n, unit]) => (
-        <span key={unit} className="flex items-baseline gap-1.5">
-          <span className="font-score text-5xl font-bold leading-none max-[359px]:text-4xl sm:text-6xl">{String(n).padStart(2, "0")}</span>
+        <span key={unit.replace(/s$/, "")} className="flex items-baseline gap-1.5">
+          <span className="font-score text-5xl font-bold leading-none max-[359px]:text-4xl sm:text-6xl">{n}</span>
           <span className="text-sm text-muted-foreground">{unit}</span>
         </span>
       ))}
@@ -86,7 +91,7 @@ function useField(weekId: string | undefined, revision: string) {
 }
 
 /** Who else is in, as a short strip that leads to the bracket. */
-function Field({ weekId, data }: { weekId: string; data: { participants: Participant[] } | undefined }) {
+function Field({ weekId, data, failed }: { weekId: string; data: { participants: Participant[] } | undefined; failed: boolean }) {
   const list = data?.participants ?? [];
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -96,7 +101,7 @@ function Field({ weekId, data }: { weekId: string; data: { participants: Partici
         </div>
       )}
       <span className="text-muted-foreground">
-        {!data ? "Checking who's in…" : list.length === 0 ? "Nobody has entered yet. Be the first." : list.length === 1 ? "One spider is in. The Cup needs at least two." : `${list.length} spiders are in so far.`}
+        {!data ? (failed ? "We couldn't check who's in." : "Checking who's in…") : list.length === 0 ? "Nobody has entered yet. Be the first." : list.length === 1 ? "One spider is in. The Cup needs at least two." : `${list.length} spiders are in so far.`}
       </span>
       <Link to={`/week/${weekId}`} className="font-medium text-primary hover:underline">See the bracket</Link>
     </div>
@@ -118,12 +123,13 @@ function PickTile({ s, selected, onClick }: { s: MySpider; selected: boolean; on
 }
 
 /** Top of Home: am I in this week's Cup, with which spiders, and how long is left. */
-export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek> }) {
+export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof useThisWeek>; /** Loads everything on the page again. */ onRetry: () => unknown }) {
   const { user, isDemo } = useAuth();
   const { toast } = useToast();
   const [swapOpen, setSwapOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const { ref, room } = useRoom<HTMLDivElement>("this-week");
   const max = TOURNAMENT.MAX_ENTRIES_PER_USER;
 
   const lockPassed = tw.week ? new Date(tw.week.locks_at).getTime() <= Date.now() : false;
@@ -145,7 +151,8 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
     } catch { /* Only a head start; the photo still loads without it. */ }
   }, [tw.ready, asking, user, leadUrl, until]);
 
-  if (!tw.ready || asking) return <Loading photo={lastLead(user?.id)} />;
+  if (tw.failed) return <LoadFailed what="Your week" onRetry={onRetry} />;
+  if (!tw.ready || asking) return <Loading photo={lastLead(user?.id)} room={room} />;
 
   const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : stand ? `${stand.name} is in for you` : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
   const body = locked
@@ -162,7 +169,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
     const { data, error } = await supabase.rpc("set_my_week_entries" as any, { p_spider_ids: draft });
     setSaving(false);
     const res = data as any;
-    if (error || !res?.ok) { toast({ title: "Your lineup didn't save", description: res?.error ?? error?.message, variant: "destructive" }); return; }
+    if (error || !res?.ok) { toast({ title: "Your lineup didn't save", description: res?.error ?? "Check your connection and try again.", variant: "destructive" }); return; }
     logEvent("entry_changed", { count: draft.length, kind: "fresh" }, tw.week?.id);
     const accountType = isDemo ? "demo" : "real";
     const weekType = tw.week?.is_test ? "test" : "real";
@@ -174,7 +181,7 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
   };
 
   return (
-    <div className="space-y-3">
+    <div ref={ref} className="space-y-3">
       {(tw.unwatched || tw.lastPublished?.no_cup_reason) && tw.lastPublished && (
         <Link to={`/week/${tw.lastPublished.id}`} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-accent">
           <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", tw.lastPublished.no_cup_reason ? "bg-secondary" : "bg-primary text-primary-foreground")}><Play className="ml-0.5 h-4 w-4" fill="currentColor" /></span>
@@ -239,18 +246,18 @@ export default function ThisWeekCard({ tw }: { tw: ReturnType<typeof useThisWeek
           </div>
 
           <div className="mt-auto space-y-4">
-            <div className="flex flex-wrap gap-3 empty:hidden">
-              {!locked && <Button asChild size="lg" className="flex-1 sm:flex-none"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
-              <CreateAccountButton from="this_week" size="lg" variant="outline" className="flex-1 sm:flex-none" />
-              {week && lead && <ShareButton size="lg" label="Share lineup" className="flex-1 sm:flex-none" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
+            <div className="flex flex-col gap-3 empty:hidden sm:flex-row sm:flex-wrap">
+              {!locked && <Button asChild size="lg"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
+              <CreateAccountButton from="this_week" size="lg" variant="outline" />
+              {week && lead && <ShareButton size="lg" label="Share lineup" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
             </div>
-            {week && <Field weekId={week.id} data={field.data} />}
+            {week && <Field weekId={week.id} data={field.data} failed={field.isError} />}
           </div>
         </div>
       </section>
 
       <Dialog open={swapOpen} onOpenChange={setSwapOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Choose your lineup</DialogTitle>
             <DialogDescription>Pick up to {max} of the spiders you caught this week. You can change this until {LOCKS}.</DialogDescription>

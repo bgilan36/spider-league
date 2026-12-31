@@ -1,12 +1,13 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import LoadFailed from "@/components/LoadFailed";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
 import ShareButton from "@/components/share/ShareButton";
 import { useAuth } from "@/auth/AuthProvider";
+import { useKept } from "@/hooks/useKept";
 import { supabase } from "@/integrations/supabase/client";
 import { weekStartIso } from "@/lib/dates";
 import type { ShareMoment } from "@/lib/share/moments";
@@ -20,12 +21,12 @@ const FEW = 5, MANY = 25;
 /** The league's one leaderboard: top five, the next twenty on request, and your own place if you're further down. */
 export default function LeaderboardPreview() {
   const { user, isDemo } = useAuth();
-  const [who, setWho] = useState<"players" | "spiders">("players");
-  const [when, setWhen] = useState<"week" | "all">("week");
-  const [more, setMore] = useState(false);
+  const [who, setWho] = useKept<"players" | "spiders">("board-who", "players");
+  const [when, setWhen] = useKept<"week" | "all">("board-when", "week");
+  const [more, setMore] = useKept("board-more", false);
 
-  const { data, isPending, isError } = useQuery({
-    queryKey: ["leaderboard", who, when, user?.id],
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["leaderboard", who, when, user?.id], retry: 1,
     queryFn: async (): Promise<Row[]> => {
       if (who === "spiders") {
         let q = supabase.from("spiders").select("id, nickname, species, image_url, power_score, owner_id, profiles(display_name, is_demo)").eq("is_approved", true).not("image_url", "like", STARTER_IMAGE_PATTERN);
@@ -68,7 +69,7 @@ export default function LeaderboardPreview() {
       </div>
       <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {isPending ? Array.from({ length: FEW }, (_, i) => <li key={i} className="h-[4.25rem] animate-pulse" />)
-          : isError ? <li className="p-6 text-sm text-muted-foreground">The leaderboard didn't load. Check your connection and try again.</li>
+          : isError ? <li><LoadFailed what="The leaderboard" onRetry={refetch} className="rounded-none bg-transparent" /></li>
           : !rows.length ? <li className="p-6 text-sm text-muted-foreground">{when === "week" ? "Nobody has caught a spider this week yet. Upload one to be first." : "Nobody is on the board yet. Upload a spider to be first."}</li>
           : <>{shown.map(line)}{me && !shown.includes(me) && line(me)}</>}
       </ol>
