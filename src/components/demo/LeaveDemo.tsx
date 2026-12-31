@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 import { scrollToPageTop } from "@/lib/scrollToPageTop";
 
 /** Out of the demo and back to the front page, with the create-account form open when that's what they asked for. */
@@ -17,7 +17,7 @@ export function useLeaveDemo() {
     scrollToPageTop();
     if (!error) return;
     navigate("/", { replace: true, state: null });
-    toast.error("You're still in the demo. Check your connection and try again.", { id: "leave-demo" });
+    toast({ title: "You're still in the demo", description: "Check your connection and try again.", variant: "destructive" });
   };
 }
 

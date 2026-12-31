@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Page, PageTitle } from "@/components/ui/page";
+import { Page, PageTitle, StatusPage } from "@/components/ui/page";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
@@ -16,6 +16,7 @@ import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
 import { logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 import JoinCard from "@/components/share/JoinCard";
+import { scrollToPageTop } from "@/lib/scrollToPageTop";
 import { withIdentified } from "@/lib/identified";
 
 const db = supabase as any;
@@ -41,18 +42,18 @@ function Results({ weekId }: { weekId: string }) {
     let stale = false;
     (async () => {
       setLoading(true);
-      const { data: w, error: wErr } = await db.from("game_weeks").select("*").eq("id", weekId).maybeSingle();
+      const [{ data: w, error: wErr }, { data: bs, error: bErr }] = await Promise.all([
+        db.from("game_weeks").select("*").eq("id", weekId).maybeSingle(),
+        db.from("brackets").select("*").eq("week_id", weekId).eq("type", "global"),
+      ]);
+      const visible = (bs ?? []) as Bracket[], ids = visible.map((b) => b.id);
+      const { data: ms, error: mErr } = ids.length ? await db.from("matches").select("*").in("bracket_id", ids) : { data: [], error: null };
       if (stale) return;
-      setWeek(w);
-      const { data: bs, error: bErr } = await db.from("brackets").select("*").eq("week_id", weekId);
-      if (stale) return;
-      setFailed(!!(wErr || bErr));
-      const all = (bs ?? []) as Bracket[];
-      const visible = all.filter((b) => b.type === "global");
-      const ids = visible.map((b) => b.id);
-      const { data: ms } = ids.length ? await db.from("matches").select("*").in("bracket_id", ids) : { data: [] };
+      if (wErr || bErr || mErr) { setFailed(true); setLoading(false); return; }
       const shown = await withIdentified(db, visible, (ms ?? []) as Match[]);
       if (stale) return;
+      setFailed(false);
+      setWeek(w);
       setBrackets(shown.brackets);
       setMatches(shown.matches);
       setLoading(false);
@@ -78,6 +79,8 @@ function Results({ weekId }: { weekId: string }) {
 
   const onGlobalFinished = useCallback(async () => {
     setFinished((f) => ({ ...f, global: true }));
+    // The winner appears at the top, wherever they'd scrolled to while watching.
+    scrollToPageTop(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     const champKey = `${weekId}:champion`;
     if (!viewedRef.current.has(champKey)) {
       viewedRef.current.add(champKey);
@@ -100,46 +103,34 @@ function Results({ weekId }: { weekId: string }) {
 
   if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
 
-  if (failed) {
+  if (failed) return <StatusPage title="The Cup didn't load" action={<Button onClick={() => window.location.reload()}>Try again</Button>}>Check your connection, then try again.</StatusPage>;
+  if (!week) return <StatusPage title="There's no Cup here" action={<Button asChild><Link to="/">See this week's Cup</Link></Button>}>The link may be old or mistyped.</StatusPage>;
+
+  if (week.status === "open") {
     return (
-      <Page className="max-w-xl py-20 text-center sm:py-28">
-        <h1 className="font-display text-3xl font-extrabold">The results didn't load</h1>
-        <p className="mt-3 text-muted-foreground">Check your connection, then try again.</p>
-        <Button className="mt-6" onClick={() => window.location.reload()}>Try again</Button>
-      </Page>
+      <>
+        <Page>
+          <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
+          <PageTitle title="Spider Cup">{label}. Entries lock Sunday at 5 pm Pacific.</PageTitle>
+          <LiveBracketPreview weekId={weekId} myUserId={user?.id} />
+        </Page>
+        <SiteFooter />
+      </>
     );
   }
 
-  if (week?.status === "open") {
-    return (
-      <Page className="max-w-5xl">
-        <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
-        <PageTitle title="Spider Cup">{label}. Entries lock Sunday at 5 pm Pacific.</PageTitle>
-        <LiveBracketPreview weekId={weekId} myUserId={user?.id} />
-      </Page>
-    );
-  }
-
-  if (!week || week.status !== "published") {
-    return (
-      <Page className="max-w-xl py-20 text-center sm:py-28">
-        <h1 className="font-display text-3xl font-extrabold">Results aren't out yet</h1>
-        <p className="mt-3 text-muted-foreground">They come out shortly after 5 pm Pacific on Sunday.</p>
-        <Button asChild className="mt-6"><Link to="/">Back to this week</Link></Button>
-      </Page>
-    );
-  }
+  if (week.status !== "published") return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Back to this week</Link></Button>}>They come out shortly after 5 pm Pacific on Sunday.</StatusPage>;
 
   return (
     <>
-    <Page className="max-w-5xl">
+    <Page>
       <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
       <PageTitle title="Spider Cup" action={finished.global ? <ShareButton moment={moment} /> : undefined}>{label}</PageTitle>
       {!global ? (
         <div className="rounded-2xl bg-card p-8 text-center sm:p-12">
-          <h2 className="text-xl font-semibold">There was no Cup this week</h2>
+          <h2 className="font-display text-xl font-bold">There was no Cup that week</h2>
           <p className="mx-auto mt-2 max-w-md text-muted-foreground">It takes at least two real spiders to run one, and not enough were entered.</p>
-          <Button asChild className="mt-6"><Link to="/upload"><Camera />Upload a spider for this week</Link></Button>
+          <Button asChild className="mt-6"><Link to="/upload"><Camera />Upload a spider</Link></Button>
         </div>
       ) : (
         <div className="space-y-10">

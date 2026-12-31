@@ -18,7 +18,7 @@ export default function SpeciesIdSettings() {
   const [saving, setSaving] = useState(false);
   const [missed, setMissed] = useState<Spider[]>([]);
   const [older, setOlder] = useState<Spider[]>([]);
-  const [progress, setProgress] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ from: "missed" | "older"; text: string } | null>(null);
 
   const loadMissed = useCallback(async () => {
     const real = () => (supabase.from("spiders") as any).select(COLS).not("image_url", "like", "%/starter-spider.png%").order("created_at", { ascending: false });
@@ -48,10 +48,10 @@ export default function SpeciesIdSettings() {
     toast({ title: error ? "That didn't save" : "Saved", description: error?.message });
   };
 
-  const retry = async (list: Spider[]) => {
+  const retry = async (list: Spider[], from: "missed" | "older") => {
     let done = 0;
     for (const [i, s] of list.entries()) {
-      setProgress(list.length === 1 ? `Looking at ${s.nickname}` : `Looking at ${s.nickname} (${i + 1} of ${list.length})`);
+      setProgress({ from, text: list.length === 1 ? `Looking at ${s.nickname}` : `Looking at ${s.nickname} (${i + 1} of ${list.length})` });
       const { data, error } = await supabase.functions.invoke("spider-identify", { body: { reidentify_spider_id: s.id } });
       if (data?.spider) { done++; continue; }
       const details = await (error as any)?.context?.json?.().catch(() => null);
@@ -85,11 +85,11 @@ export default function SpeciesIdSettings() {
                   <li key={s.id} className="flex items-center gap-3 py-2.5">
                     <img src={s.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                     <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.nickname}</span><span className="block text-sm text-muted-foreground">{catchDate(s.created_at)}</span></span>
-                    <Button variant="outline" size="sm" onClick={() => retry([s])} disabled={!!progress}>Identify</Button>
+                    <Button variant="outline" size="sm" onClick={() => retry([s], "missed")} disabled={!!progress}>Identify</Button>
                   </li>
                 ))}
               </ul>
-              <Button className="mt-3" onClick={() => retry(missed)} disabled={!!progress}>{progress && <Loader2 className="animate-spin" />}{progress ?? "Identify all of them"}</Button>
+              <Button className="mt-3" onClick={() => retry(missed, "missed")} disabled={!!progress}>{progress?.from === "missed" ? <><Loader2 className="animate-spin" />{progress.text}</> : "Identify all of them"}</Button>
             </>
           )}
         </div>
@@ -97,7 +97,7 @@ export default function SpeciesIdSettings() {
           <div className="border-t border-border pt-5">
             <p className="font-medium">{older.length} older spider{older.length === 1 ? " was" : "s were"} named by the identifier we used before December 28.</p>
             <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">It got many of them wrong. Until they're checked again, their photos stay off the species pages. Checking can change a spider's species and its attributes. Its name and any points from sparring stay.</p>
-            <Button className="mt-3" variant="outline" onClick={() => retry(older)} disabled={!!progress}>{progress && <Loader2 className="animate-spin" />}{progress ?? "Check them again"}</Button>
+            <Button className="mt-3" variant="outline" onClick={() => retry(older, "older")} disabled={!!progress}>{progress?.from === "older" ? <><Loader2 className="animate-spin" />{progress.text}</> : "Check them again"}</Button>
             <p className="mt-2 text-sm text-muted-foreground">Allow about two seconds each, and keep this page open.</p>
           </div>
         )}

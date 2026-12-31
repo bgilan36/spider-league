@@ -1,48 +1,7 @@
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import UserSnapshotModal from '@/components/UserSnapshotModal';
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
-interface ClickableUsernameProps {
-  userId: string;
-  displayName: string | null;
-  className?: string;
-  variant?: "link" | "ghost" | "outline" | "default" | "destructive" | "secondary";
-  size?: "default" | "sm" | "lg" | "icon";
+/** A player's name. Everywhere it appears, it opens their page. */
+export default function ClickableUsername({ userId, displayName, className }: { userId: string; displayName: string | null | undefined; className?: string; /** Only used by retired pages. */ variant?: string; size?: string }) {
+  return <Link to={`/collection/${userId}`} state={{ playerName: displayName }} className={cn("rounded font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}>{displayName || "A player"}</Link>;
 }
-
-const ClickableUsername: React.FC<ClickableUsernameProps> = ({
-  userId,
-  displayName,
-  className = "",
-  variant = "link",
-  size = "sm"
-}) => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsModalOpen(true);
-  };
-
-  return (
-    <>
-      <Button
-        variant={variant}
-        size={size}
-        onClick={handleClick}
-        className={`p-0 h-auto font-medium hover:underline ${className}`}
-      >
-        {displayName || 'Unknown Player'}
-      </Button>
-      
-      <UserSnapshotModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        userId={userId}
-      />
-    </>
-  );
-};
-
-export default ClickableUsername;

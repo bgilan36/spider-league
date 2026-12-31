@@ -20,10 +20,10 @@ Deno.serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!url || !serviceKey) return json({ error: "Feedback is temporarily unavailable." }, 503);
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-    if (!token) return json({ error: "Sign in to send feedback." }, 401);
+    if (!token) return json({ error: "Log in to send feedback." }, 401);
     const db = createClient(url, serviceKey);
     const { data: auth, error: authError } = await db.auth.getUser(token);
-    if (authError || !auth.user) return json({ error: "Your session expired. Please sign in again." }, 401);
+    if (authError || !auth.user) return json({ error: "You've been logged out. Log in again and send it." }, 401);
     let body;
     try { body = await req.json(); } catch { return json({ error: "Invalid feedback." }, 400); }
     const input = validateFeedback(body);

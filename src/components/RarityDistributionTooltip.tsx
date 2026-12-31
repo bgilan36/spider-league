@@ -1,119 +1,49 @@
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { normalizeRarity, rarityMeta, type RarityTier } from "@/lib/rarity";
+import { RARITY, normalizeRarity } from "@/lib/rarity";
+import { cn } from "@/lib/utils";
+import { RARITY_FROM, type Rarity } from "../../supabase/functions/_shared/rarity-levels.ts";
 
-interface DistRow {
-  rarity: string;
-  count: number;
-  percentage: number;
+const LEVELS = Object.keys(RARITY_FROM) as Rarity[];
+const range = (r: Rarity, i: number) => (i === 0 ? `${RARITY_FROM[r]} or more` : r === "COMMON" ? `Under ${RARITY_FROM[LEVELS[i - 1]]}` : `${RARITY_FROM[r]} to ${RARITY_FROM[LEVELS[i - 1]] - 1}`);
+
+/** What a rarity means, on hover: how much Power it takes, and how many spiders get there. */
+function Levels({ rarity }: { rarity?: string | null }) {
+  const { data } = useQuery({
+    queryKey: ["rarity-share"], staleTime: 60 * 60_000, retry: 1,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("get_rarity_distribution");
+      if (error) throw error;
+      return Object.fromEntries((data as { rarity: Rarity; percentage: number }[]).map((d) => [d.rarity, Number(d.percentage)])) as Record<Rarity, number>;
+    },
+  });
+  const own = normalizeRarity(rarity);
+  return (
+    <>
+      <p className="font-semibold">Rarity goes by Power</p>
+      <table className="mt-2 text-left">
+        <thead className="sr-only"><tr><th>Rarity</th><th>Power</th><th>Share of the league's spiders</th></tr></thead>
+        <tbody>
+          {LEVELS.map((r, i) => (
+            <tr key={r} className={cn(r === own ? "font-semibold" : "text-muted-foreground")}>
+              <td className="py-0.5 pr-4"><span aria-hidden className={cn("mr-2 inline-block h-2 w-2 rounded-full", RARITY[r].bg)} />{RARITY[r].label}</td>
+              <td className="pr-4 tabular-nums">{range(r, i)}</td>
+              <td className="text-right tabular-nums">{data ? `${Math.round(data[r] ?? 0)}%` : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
 }
 
-let cache: DistRow[] | null = null;
-let inflight: Promise<DistRow[]> | null = null;
-
-async function loadDistribution(): Promise<DistRow[]> {
-  if (cache) return cache;
-  if (inflight) return inflight;
-  inflight = (async () => {
-    const { data, error } = await (supabase as any).rpc("get_rarity_distribution");
-    if (error || !data) return [];
-    cache = (data as DistRow[]).map((d) => ({
-      ...d,
-      count: Number(d.count),
-      percentage: Number(d.percentage),
-    }));
-    return cache;
-  })();
-  try {
-    return await inflight;
-  } finally {
-    inflight = null;
-  }
-}
-
-interface Props {
-  rarity?: string | null;
-  children: React.ReactNode;
-}
-
-const TIER_ORDER: RarityTier[] = [
-  "COMMON",
-  "UNCOMMON",
-  "RARE",
-  "EPIC",
-  "LEGENDARY",
-];
-
-const RarityDistributionTooltip = ({ rarity, children }: Props) => {
-  const tier = normalizeRarity(rarity);
-  const [dist, setDist] = useState<DistRow[] | null>(cache);
-
-  useEffect(() => {
-    let alive = true;
-    if (!cache) {
-      loadDistribution().then((d) => {
-        if (alive) setDist(d);
-      });
-    }
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const ownRow = dist?.find((d) => d.rarity === tier);
-  const meta = rarityMeta(tier);
-
+export default function RarityDistributionTooltip({ rarity, children }: { rarity?: string | null; children: ReactNode }) {
   return (
     <Tooltip delayDuration={150}>
-      <TooltipTrigger asChild>
-        <span className="inline-flex">{children}</span>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-[220px] p-3">
-        <div className="space-y-2">
-          <div className="text-xs font-semibold">
-            {ownRow
-              ? `Only ${ownRow.percentage}% of spiders are ${meta.label}`
-              : `${meta.label} tier`}
-          </div>
-          <div className="space-y-1">
-            {TIER_ORDER.map((t) => {
-              const row = dist?.find((d) => d.rarity === t);
-              const m = rarityMeta(t);
-              const pct = row?.percentage ?? 0;
-              const active = t === tier;
-              return (
-                <div
-                  key={t}
-                  className={`flex items-center justify-between text-[11px] ${
-                    active ? "font-semibold" : "text-muted-foreground"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className="inline-block h-2 w-2 rounded-full"
-                      style={{
-                        background: `hsl(var(--${m.cssVar}))`,
-                      }}
-                    />
-                    {m.label}
-                  </span>
-                  <span className="tabular-nums">{pct}%</span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="text-[10px] text-muted-foreground pt-1 border-t border-border/60">
-            Tier is set by power-score percentile across all spiders.
-          </div>
-        </div>
-      </TooltipContent>
+      <TooltipTrigger asChild><span className="inline-flex">{children}</span></TooltipTrigger>
+      <TooltipContent className="p-3.5"><Levels rarity={rarity} /></TooltipContent>
     </Tooltip>
   );
-};
-
-export default RarityDistributionTooltip;
+}

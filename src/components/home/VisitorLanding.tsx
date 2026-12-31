@@ -7,7 +7,8 @@ import SiteFooter from "@/components/SiteFooter";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import { LOG_IN_BUTTON } from "@/components/nav/logInButton";
 import { TOURNAMENT } from "@/lib/tournament";
-import spiderVisual from "@/assets/share-spider-arena-ice.jpg";
+import spiderSmall from "@/assets/arena-ice-1000.webp";
+import spiderLarge from "@/assets/arena-ice-1600.webp";
 
 interface Props {
   onCreateAccount: () => void;
@@ -37,7 +38,7 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, loadi
       </header>
 
       <section aria-label="Welcome" className="relative isolate overflow-hidden bg-[hsl(212_60%_4%)]">
-        <img src={spiderVisual} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right sm:[mask-image:linear-gradient(to_right,transparent,#000_85%)] lg:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
+        <img src={spiderLarge} srcSet={`${spiderSmall} 1000w, ${spiderLarge} 1600w`} sizes="(max-width: 639px) 660px, 72vw" width={1600} height={912} alt="A jumping spider facing the camera, its fangs a bright blue-green" fetchPriority="high" className="h-[23rem] w-full object-cover object-[78%_center] sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:h-full sm:w-[72%] sm:object-right sm:[mask-image:linear-gradient(to_right,transparent,#000_85%)] lg:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:flex sm:min-h-[40rem] sm:items-center sm:px-6 sm:py-28">
           <div className="max-w-[34rem]">
             <h1 className="font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl">Your next champion is out there</h1>

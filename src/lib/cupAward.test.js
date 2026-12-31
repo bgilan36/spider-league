@@ -132,7 +132,9 @@ test("the full gold logo only appears with a verified, already watched result", 
   const logo = readFileSync("src/components/brand/CupAward.tsx", "utf8").match(/export function CupLogo[\s\S]*?\n}/)[0];
   assert.match(logo, /if \(!result\) return null;/);
   const past = readFileSync("src/components/week/PastChampions.tsx", "utf8");
-  assert.match(past, /const unseen = !!latest && latest\.week\.id === hideWinnerOf;/);
+  assert.match(past, /const unseen = !!latest && \(hideWinnerOf === "latest" \|\| latest\.week\.id === hideWinnerOf\);/);
+  // Nothing about the winner is drawn until we know whether they've watched it.
+  assert.match(past, /if \(!data \|\| wait\) return <Waiting \/>;/);
   assert.match(past, /latest && !unseen \? cupResult\(latest\.week, latest\.bracket\) : null/);
   // Folded in or listed, the earlier Cups never include the one still under wraps.
   assert.match(past, /const led = unseen \|\| !!champion;\s*const earlier = led \? rows\.slice\(1\) : rows;/);

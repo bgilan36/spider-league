@@ -1,6 +1,6 @@
 /** Spider pictures anyone can use. The eyes match each family's real arrangement. Drawings are in docs/avatars. */
 export const AVATARS = [
-  { id: "jumper", name: "Jumping spider" }, { id: "wolf", name: "Wolf spider" }, { id: "weaver", name: "Garden orb weaver" }, { id: "widow", name: "Black widow" },
+  { id: "jumper", name: "Jumping spider" }, { id: "wolf", name: "Wolf spider" }, { id: "weaver", name: "Garden orbweaver" }, { id: "widow", name: "Black widow" },
   { id: "ogre", name: "Ogre-faced spider" }, { id: "crab", name: "Crab spider" }, { id: "tarantula", name: "Tarantula" }, { id: "peacock", name: "Peacock spider" },
 ] as const;
 

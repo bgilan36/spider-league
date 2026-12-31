@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
-import { TOURNAMENT, type Bracket, type GameWeek, isFresh, isStarterSpider } from "@/lib/tournament";
+import { TOURNAMENT, type GameWeek, isFresh, isStarterSpider } from "@/lib/tournament";
 
 export interface MySpider {
   id: string;
@@ -13,89 +14,52 @@ export interface MySpider {
   created_at: string;
 }
 
-export interface PodActivity {
-  podId: string;
-  podName: string;
-  members: { userId: string; name: string; entered: number }[];
+const db = supabase as any;
+/** A failed read is an error, never an empty list: having no spiders and not being able to load them are different things. */
+const rows = <T,>({ data, error }: { data: unknown; error: unknown }): T => { if (error) throw error; return data as T; };
+
+async function loadWeek(userId: string) {
+  const [weeks, mine] = await Promise.all([
+    db.from("game_weeks").select("*").eq("is_test", false).order("starts_at", { ascending: false }).limit(4).then(rows<GameWeek[]>),
+    db.from("spiders").select("id, nickname, species, image_url, power_score, rarity, created_at").eq("owner_id", userId).order("power_score", { ascending: false }).then(rows<MySpider[]>),
+  ]);
+  const week = weeks.find((w) => w.status === "open") ?? null;
+  const lockedWeek = weeks.find((w) => w.status === "locked" || w.status === "simulated") ?? null;
+  const lastPublished = weeks.find((w) => w.status === "published") ?? null;
+  const active = week ?? lockedWeek;
+  const [entries, view] = await Promise.all([
+    active ? db.from("weekly_entries").select("spider_id, is_veteran").eq("week_id", active.id).eq("user_id", userId).then(rows<{ spider_id: string; is_veteran: boolean }[]>) : [],
+    lastPublished ? db.from("result_views").select("reached_champion").eq("week_id", lastPublished.id).eq("user_id", userId).maybeSingle().then(rows<{ reached_champion: boolean } | null>) : null,
+  ]);
+  return { weeks: { week, lockedWeek, lastPublished }, mine, entries, watched: !!view?.reached_champion };
 }
 
-const db = supabase as any;
-
-/** Everything the Home "This Week" surface needs. */
+/** Everything the Home "This week" surface needs. */
 export function useThisWeek() {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(true);
-  // False until everything has arrived once, so the page never draws with half of it.
-  const [ready, setReady] = useState(false);
-  const [week, setWeek] = useState<GameWeek | null>(null);
-  const [lockedWeek, setLockedWeek] = useState<GameWeek | null>(null);
-  const [fresh, setFresh] = useState<MySpider[]>([]);
-  const [veterans, setVeterans] = useState<MySpider[]>([]);
-  const [totalSpiders, setTotalSpiders] = useState(0);
-  const [entryIds, setEntryIds] = useState<string[]>([]);
-  const [lockedEntries, setLockedEntries] = useState<MySpider[]>([]);
-  const [veteranId, setVeteranId] = useState<string | null>(null);
-  /** Once entries lock: the older spider that went in for them. */
-  const [lockedOlder, setLockedOlder] = useState<{ id: string; name: string; image_url: string; power: number } | undefined>();
-  const [explicit, setExplicit] = useState(false);
-  const [pods, setPods] = useState<PodActivity[]>([]);
-  const [unwatched, setUnwatched] = useState<GameWeek | null>(null);
-  const [unwatchedBracket, setUnwatchedBracket] = useState<Bracket | null>(null);
-  const [lastPublished, setLastPublished] = useState<GameWeek | null>(null);
+  const { data, isError, refetch } = useQuery({ enabled: !!user, queryKey: ["this-week", user?.id], queryFn: () => loadWeek(user!.id) });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [{ data: weeks }, spRes] = await Promise.all([
-      db.from("game_weeks").select("*").eq("is_test", false).order("starts_at", { ascending: false }).limit(4),
-      user ? db.from("spiders").select("id, nickname, species, image_url, power_score, rarity, created_at").eq("owner_id", user.id).order("power_score", { ascending: false }) : Promise.resolve({ data: [] }),
-    ]);
-    const all = (weeks ?? []) as GameWeek[];
-    const open = all.find((w) => w.status === "open") ?? null;
-    const locked = all.find((w) => w.status === "locked" || w.status === "simulated") ?? null;
-    const published = all.find((w) => w.status === "published") ?? null;
-    const showWeeks = () => { setWeek(open); setLockedWeek(locked); setLastPublished(published); };
-    if (!user) { showWeeks(); setLoading(false); setReady(true); return; }
-
-    const activeWeek = open ?? locked;
-    const [entRes, viewRes] = await Promise.all([
-      activeWeek ? db.from("weekly_entries").select("spider_id, is_veteran").eq("week_id", activeWeek.id).eq("user_id", user.id) : Promise.resolve({ data: [] }),
-      published ? db.from("result_views").select("reached_champion").eq("week_id", published.id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
-    ]);
-    showWeeks();
-    const mine = (spRes.data ?? []) as MySpider[];
-    const realSpiders = mine.filter((s) => !isStarterSpider(s));
-    setTotalSpiders(realSpiders.length);
-    const f = mine.filter((s) => isFresh(s.created_at, open) && !isStarterSpider(s));
-    setFresh(f);
-    setVeterans(mine.filter((s) => !f.includes(s)));
-    const ents = (entRes.data ?? []) as { spider_id: string; is_veteran: boolean }[];
-    const chosen = ents.filter((e) => !e.is_veteran).map((e) => e.spider_id).filter((id) => f.some((s) => s.id === id));
-    setExplicit(chosen.length > 0);
-    setEntryIds(chosen.length ? chosen : f.slice(0, TOURNAMENT.MAX_ENTRIES_PER_USER).map((s) => s.id));
-    if (!open && locked) {
-      const lockedIds = ents.filter((e) => !e.is_veteran).map((e) => e.spider_id);
-      setLockedEntries(mine.filter((s) => lockedIds.includes(s.id)));
-    } else {
-      setLockedEntries([]);
-    }
-    const older = ents.find((e) => e.is_veteran)?.spider_id ?? null, olderSpider = mine.find((s) => s.id === older);
-    setVeteranId(older);
-    setLockedOlder(!open && olderSpider ? { id: olderSpider.id, name: olderSpider.nickname, image_url: olderSpider.image_url, power: Math.round(olderSpider.power_score * TOURNAMENT.VETERAN_MULTIPLIER) } : undefined);
-    setReady(true);
-    const isUnwatched = published && !viewRes.data?.reached_champion;
-    setUnwatched(isUnwatched ? published : null);
-    if (isUnwatched) {
-      const { data: gb } = await db.from("brackets").select("*").eq("week_id", published.id).eq("type", "global").maybeSingle();
-      setUnwatchedBracket((gb as Bracket) ?? null);
-    } else setUnwatchedBracket(null);
-
-    setPods([]);
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => { load(); }, [load]);
-
-  return { loading, ready, week, lockedWeek, fresh, veterans, totalSpiders, entryIds, lockedEntries, lockedOlder, veteranId, explicit, pods, unwatched, unwatchedBracket, lastPublished, reload: load };
+  return useMemo(() => {
+    const { week, lockedWeek, lastPublished } = data?.weeks ?? { week: null, lockedWeek: null, lastPublished: null };
+    const real = (data?.mine ?? []).filter((s) => !isStarterSpider(s));
+    const fresh = real.filter((s) => isFresh(s.created_at, week));
+    const picked = (data?.entries ?? []).filter((e) => !e.is_veteran).map((e) => e.spider_id);
+    const chosen = picked.filter((id) => fresh.some((s) => s.id === id));
+    const older = data?.mine.find((s) => s.id === data.entries.find((e) => e.is_veteran)?.spider_id);
+    return {
+      /** False until everything has arrived once, so the page never draws with half of it. */
+      ready: !!data, failed: isError && !data,
+      week, lockedWeek, lastPublished, fresh,
+      totalSpiders: real.length,
+      entryIds: chosen.length ? chosen : fresh.slice(0, TOURNAMENT.MAX_ENTRIES_PER_USER).map((s) => s.id),
+      lockedEntries: !week && lockedWeek ? real.filter((s) => picked.includes(s.id)) : [],
+      /** Once entries lock: the older spider that went in for them. */
+      lockedOlder: !week && older ? { id: older.id, name: older.nickname, image_url: older.image_url, power: Math.round(older.power_score * TOURNAMENT.VETERAN_MULTIPLIER) } : undefined,
+      /** The last Cup, if they haven't seen how it ended. */
+      unwatched: data && !data.watched ? lastPublished : null,
+      reload: refetch,
+    };
+  }, [data, isError, refetch]);
 }
 
 export function useCountdown(target: string | null | undefined) {

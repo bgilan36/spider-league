@@ -1,6 +1,8 @@
 import * as React from "react";
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import LoadFailed from "@/components/LoadFailed";
 import PageMeta from "@/components/PageMeta";
 import SiteFooter from "@/components/SiteFooter";
 import JoinCard from "@/components/share/JoinCard";
@@ -10,15 +12,14 @@ import { CupCrown, CupTitle, CupWordmark } from "@/components/brand/CupAward";
 import { trophyResult, type CupResult } from "@/lib/cupAward";
 import { isCurrentCard } from "@/lib/share/store";
 import { inSentence } from "@/lib/share/moments";
-import { format } from "date-fns";
+import { catchDate } from "@/lib/dates";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Page } from "@/components/ui/page";
+import { Page, StatusPage } from "@/components/ui/page";
 import SectionHeading from "@/components/ui/section-heading";
 import { useAuth } from "@/auth/AuthProvider";
 import { splitSpecies } from "@/lib/species.js";
 import { cn } from "@/lib/utils";
-import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import SparButton from "@/components/spar/SparButton";
 import SpiderPhoto from "@/components/visual/SpiderPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
@@ -39,98 +40,93 @@ const STAT_FIELDS: Array<{ stat: StatKey; field: string }> = [
   { stat: "webcraft", field: "webcraft" },
 ];
 
+async function loadSpider(spiderId: string) {
+  const [spiderRes, trophyRes, matchRes, battleRes, skirmishRes] = await Promise.all([
+    db.from("spiders").select("*, owner:profiles!spiders_owner_id_fkey(id, display_name, avatar_url, is_demo)").eq("id", spiderId).maybeSingle(),
+    db.from("trophies").select("id, kind, week_id, spider_id, user_id, created_at, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)").eq("spider_id", spiderId).order("created_at", { ascending: false }),
+    db.from("matches")
+      .select("id, round_number, winner_id, spider_a_id, spider_b_id, is_upset, brackets!inner(id, type, size, champion_participant_id, week_id, pod_id, game_weeks!inner(starts_at, display_name, status, is_test), private_leagues(name))")
+      .or(`spider_a_id.eq.${spiderId},spider_b_id.eq.${spiderId}`)
+      .eq("brackets.game_weeks.status", "published")
+      .eq("brackets.game_weeks.is_test", false),
+    db.from("battles")
+      .select("id, created_at, type, mode, winner, team_a, team_b")
+      .or(`team_a->spider->>id.eq.${spiderId},team_b->spider->>id.eq.${spiderId}`)
+      .not("winner", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    db.from("spider_skirmishes")
+      .select("id, created_at, idempotency_key, rewards, player_spider_id, opponent_spider_id, winner_spider_id, player_spider_snapshot, opponent_spider_snapshot")
+      .or(`player_spider_id.eq.${spiderId},opponent_spider_id.eq.${spiderId}`)
+      .order("created_at", { ascending: false })
+      .limit(60),
+  ]);
+  // The spider has to load. The rest is extra, and is left out if it doesn't.
+  if (spiderRes.error) throw spiderRes.error;
+
+  const byBracket = new Map<string, any>();
+  for (const m of matchRes.data ?? []) {
+    const b = m.brackets;
+    const cur = byBracket.get(b.id) ?? { b, maxRound: 0, wins: 0, losses: 0 };
+    cur.maxRound = Math.max(cur.maxRound, m.round_number);
+    if (m.winner_id) { if (m.winner_id === spiderId) cur.wins += 1; else cur.losses += 1; }
+    byBracket.set(b.id, cur);
+  }
+  const tournaments = [...byBracket.values()].map(({ b, maxRound, wins, losses }) => {
+    const labels = roundLabels(b.size);
+    const isChamp = b.champion_participant_id === spiderId;
+    return {
+      id: b.id,
+      weekId: b.week_id,
+      type: b.type,
+      label: weekLabel(b.game_weeks),
+      where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
+      result: isChamp ? "Winner" : `Out in the ${(labels[maxRound - 1] ?? `Round ${maxRound}`).replace(/^Final$/, "final")}`,
+      isChamp, wins, losses,
+      to: `/cup/${b.week_id}`,
+    };
+  }).sort((x, y) => y.weekId.localeCompare(x.weekId));
+  return { spider: spiderRes.data as any | null, trophies: (trophyRes.data ?? []) as any[], tournaments, battles: (battleRes.data ?? []) as any[], skirmishes: ((skirmishRes.data ?? []) as any[]).filter((sk) => sk.rewards?.status !== "live") };
+}
+
+/** Is this one in the Cup that's open now? Only asked about recent catches, which are the ones that can be. */
+function useInCup(spider: { id: string; created_at: string } | null | undefined) {
+  const recent = !!spider && Date.now() - new Date(spider.created_at).getTime() < 8 * 86_400_000;
+  const { data } = useQuery({
+    enabled: recent, queryKey: ["live-global-bracket", undefined], retry: 1,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("weekly-tournament", { body: { action: "preview_bracket" } });
+      if (error || data?.error) throw new Error("Couldn't load the bracket");
+      return data as { week: { id: string } | null; participants: { spider_id: string | null }[]; closed?: boolean };
+    },
+  });
+  return recent && data?.week && !data.closed && data.participants.some((p) => p.spider_id === spider!.id) ? data.week.id : null;
+}
+
+function Skeleton() {
+  const bar = (c: string) => <div className={cn("animate-pulse rounded bg-card", c)} />;
+  return (
+    <Page className="max-w-5xl">
+      <div role="status" aria-label="Loading this spider" className="grid gap-8 md:grid-cols-2 md:gap-12">
+        <div className="aspect-square animate-pulse rounded-2xl bg-card" />
+        <div className="space-y-4">{bar("h-6 w-24")}{bar("h-10 w-56")}{bar("h-6 w-44")}{bar("h-12 w-full sm:w-52")}<div className="!mt-10 space-y-4">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}>{bar("h-4 w-full")}</div>)}</div></div>
+      </div>
+    </Page>
+  );
+}
+
 export default function SpiderProfile() {
   const { spiderId = "" } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [spider, setSpider] = useState<any | null>(null);
-  const [trophies, setTrophies] = useState<any[]>([]);
-  const [tournaments, setTournaments] = useState<any[]>([]);
-  const [battles, setBattles] = useState<any[]>([]);
-  const [skirmishes, setSkirmishes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const shown = useRef<string | null>(null);
-  const [matchesPlayed, setMatchesPlayed] = useState(0);
+  const { user, loading: authLoading } = useAuth();
+  const client = useQueryClient();
+  const key = ["spider", spiderId, user?.id ?? null];
+  const { data, isPending, isError, refetch } = useQuery({ enabled: !!spiderId && !authLoading, queryKey: key, queryFn: () => loadSpider(spiderId) });
+  const cupNow = useInCup(data?.spider);
 
-  useEffect(() => {
-    if (!spiderId) return;
-    let stale = false;
-    (async () => {
-      // After a spar the page refreshes in place, so it doesn't flash back to the loader.
-      if (shown.current !== spiderId) setLoading(true);
-      const [spiderRes, trophyRes, matchRes, battleRes, skirmishRes] = await Promise.all([
-        db.from("spiders").select("*, owner:profiles!spiders_owner_id_fkey(id, display_name, avatar_url, is_demo)").eq("id", spiderId).maybeSingle(),
-        db.from("trophies").select("id, kind, week_id, spider_id, user_id, created_at, game_weeks(id, status, published_at, is_test, no_cup_reason, champion_spider_id, starts_at, display_name)").eq("spider_id", spiderId).order("created_at", { ascending: false }),
-        db.from("matches")
-          .select("id, round_number, winner_id, spider_a_id, spider_b_id, is_upset, brackets!inner(id, type, size, champion_participant_id, week_id, pod_id, game_weeks!inner(starts_at, display_name, status, is_test), private_leagues(name))")
-          .or(`spider_a_id.eq.${spiderId},spider_b_id.eq.${spiderId}`)
-          .eq("brackets.game_weeks.status", "published")
-          .eq("brackets.game_weeks.is_test", false),
-        db.from("battles")
-          .select("id, created_at, type, mode, winner, team_a, team_b")
-          .or(`team_a->spider->>id.eq.${spiderId},team_b->spider->>id.eq.${spiderId}`)
-          .not("winner", "is", null)
-          .order("created_at", { ascending: false })
-          .limit(20),
-        db.from("spider_skirmishes")
-          .select("id, created_at, idempotency_key, rewards, player_spider_id, opponent_spider_id, winner_spider_id, player_spider_snapshot, opponent_spider_snapshot")
-          .or(`player_spider_id.eq.${spiderId},opponent_spider_id.eq.${spiderId}`)
-          .order("created_at", { ascending: false })
-          .limit(60),
-      ]);
-
-      if (stale) return;
-      shown.current = spiderId;
-      setSpider(spiderRes.data ?? null);
-      setTrophies(trophyRes.data ?? []);
-      setBattles(battleRes.data ?? []);
-      setSkirmishes((skirmishRes.data ?? []).filter((sk: any) => sk.rewards?.status !== "live"));
-
-      const byBracket = new Map<string, any>();
-      for (const m of matchRes.data ?? []) {
-        const b = m.brackets;
-        const cur = byBracket.get(b.id) ?? { b, maxRound: 0, wins: 0, losses: 0 };
-        cur.maxRound = Math.max(cur.maxRound, m.round_number);
-        if (m.winner_id) {
-          if (m.winner_id === spiderId) cur.wins += 1;
-          else cur.losses += 1;
-        }
-        byBracket.set(b.id, cur);
-      }
-      const tourneyRows = [...byBracket.values()].map(({ b, maxRound, wins, losses }) => {
-        const labels = roundLabels(b.size);
-        const isChamp = b.champion_participant_id === spiderId;
-        return {
-          id: b.id,
-          weekId: b.week_id,
-          podId: b.pod_id,
-          type: b.type,
-          label: weekLabel(b.game_weeks),
-          where: b.type === "global" ? "Spider Cup" : b.private_leagues?.name ?? "Pod",
-          result: isChamp ? "Winner" : `Out in the ${(labels[maxRound - 1] ?? `Round ${maxRound}`).replace(/^Final$/, "final")}`,
-          isChamp,
-          wins,
-          losses,
-          to: b.type === "pod" && b.pod_id ? `/pods/${b.pod_id}/week/${b.week_id}` : `/cup/${b.week_id}`,
-        };
-      }).sort((a, b) => b.weekId.localeCompare(a.weekId));
-      setTournaments(tourneyRows);
-      setLoading(false);
-    })();
-    return () => { stale = true; };
-  }, [spiderId, matchesPlayed]);
-
-  if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
-
-  if (!spider) {
-    return (
-      <div className="mx-auto max-w-xl space-y-4 px-4 py-20 text-center">
-        <h1 className="font-display text-3xl font-extrabold">That spider isn't here</h1>
-        <p className="text-muted-foreground">It may have been removed.</p>
-        <Button variant="outline" onClick={() => navigate(-1)}>Go back</Button>
-      </div>
-    );
-  }
+  if (isPending) return <Skeleton />;
+  if (isError) return <Page className="max-w-5xl"><LoadFailed what="This spider" onRetry={refetch} /></Page>;
+  const { spider, trophies, tournaments, battles, skirmishes } = data;
+  if (!spider) return <StatusPage title="That spider isn't here" action={<Button asChild variant="outline"><Link to="/">Go to Spider League</Link></Button>}>Its player may have removed it, or the link may be old.</StatusPage>;
 
   // Cups this spider officially won. The gold crown follows this list and nothing else.
   const titles = trophies.map((t) => trophyResult(t, t.game_weeks)).filter(Boolean);
@@ -151,10 +147,20 @@ export default function SpiderProfile() {
   const mine = user?.id === spider.owner_id;
   const facts: [string, React.ReactNode][] = [
     ["Caught by", spider.owner ? <Link to={`/collection/${spider.owner.id}`} className="hover:underline">{spider.owner.display_name || "A player"}</Link> : null],
-    ["Caught on", spider.created_at ? format(new Date(spider.created_at), "MMMM d, yyyy") : null],
+    ["Caught on", spider.created_at ? new Date(spider.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : null],
     ["Where", spider.location_name],
-    ["Record", totalMatches ? `${totalWins} won, ${losses} lost` : null],
+    // Players can only see their own sparring, so for anyone else's spider this would be a guess.
+    ["Record", mine && totalMatches ? `${totalWins} won, ${losses} lost` : null],
   ];
+
+  // On your own spider, everything it has done. On someone else's, only what your spiders did against it, since that's all you can see.
+  const matches = [
+    ...skirmishes.map((sk) => ({ id: sk.id, at: sk.created_at as string, other: sk.player_spider_id === spiderId ? sk.opponent_spider_snapshot : sk.player_spider_snapshot, won: (sk.winner_spider_id === spiderId) === mine, tied: false })),
+    ...(mine ? battles : []).map((b) => {
+      const isA = b.team_a?.spider?.id === spiderId;
+      return { id: b.id, at: b.created_at as string, other: isA ? b.team_b?.spider : b.team_a?.spider, won: b.winner === (isA ? "A" : "B"), tied: b.winner === "TIE" };
+    }),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
 
   return (
     <>
@@ -170,9 +176,9 @@ export default function SpiderProfile() {
         <div className="min-w-0">
           <RarityBadge rarity={spider.rarity} />
           <h1 className="font-display mt-3 break-words text-3xl font-extrabold leading-tight sm:text-4xl">{spider.nickname}</h1>
-          <p className="mt-1.5 text-lg text-muted-foreground">{name.common}{name.scientific && <span className="ml-2 italic">{name.scientific}</span>}</p>
+          <p className="mt-1.5 text-lg leading-snug text-muted-foreground">{name.common}{name.scientific && <span className="block text-base italic">{name.scientific}</span>}</p>
           {(name.level === "genus" || (name.level === "family" && !mine)) && <p className="mt-1 text-sm text-muted-foreground">The photo shows the {name.level}. Telling the exact species apart would take a closer look.</p>}
-          {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => { setSpider((old: any) => ({ ...old, ...row })); }} />}
+          {(name.level === "family" || /^unverified|^unidentified/i.test(spider.species)) && mine && !isStarterSpider(spider) && <Reidentify level={name.level} spiderId={spider.id} onDone={(row) => client.setQueryData<typeof data>(key, (old) => old && { ...old, spider: { ...old.spider, ...row } })} />}
           {titles.length > 0 && (
             <div className="mt-6">
               <CupWordmark result={titles[0]} width={232} />
@@ -180,9 +186,9 @@ export default function SpiderProfile() {
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" label={user ? undefined : "Sign in to spar"} className="flex-1 sm:flex-none" onDone={() => setMatchesPlayed((n) => n + 1)} />}
-            {!isStarterSpider(spider) && !spider.owner?.is_demo && <ShareButton size="lg" className={cn(mine && "flex-1 sm:flex-none")} moment={{ kind: "spider", spider, mine, wins: totalWins, titles: titles as CupResult[], titleWeek: titles[0] ? cupWeekLabel(titles[0].week) : undefined }} />}
+          <div className="mt-6 flex flex-col gap-3 empty:hidden sm:flex-row sm:flex-wrap">
+            {!mine && <SparButton spider={spider} demoOwner={spider.owner?.is_demo} size="lg" onDone={() => { void refetch(); }} />}
+            {!isStarterSpider(spider) && !spider.owner?.is_demo && <ShareButton size="lg" moment={{ kind: "spider", spider, mine, wins: totalWins, titles: titles as CupResult[], titleWeek: titles[0] ? cupWeekLabel(titles[0].week) : undefined }} />}
           </div>
 
           <div className="mt-7 border-t border-border pt-6">
@@ -190,7 +196,7 @@ export default function SpiderProfile() {
               <h2 className="text-lg font-semibold">Attributes</h2>
               <PowerLabel value={spider.power_score} size="lg" />
             </div>
-            <div className="space-y-3.5">{STAT_FIELDS.map(({ stat, field }) => <StatBar key={stat} stat={stat} value={spider[field] ?? 0} gain={gains[field] ?? 0} />)}</div>
+            <div className="space-y-3.5">{STAT_FIELDS.map(({ stat, field }) => <StatBar key={stat} stat={stat} value={spider[field] ?? 0} gain={gains[field] ?? 0} roomy={Object.keys(gains).length > 0} />)}</div>
             {Object.keys(gains).length > 0 && <p className="mt-4 text-sm text-muted-foreground"><span className="font-medium text-success">Green points</span> were earned by sparring.</p>}
           </div>
 
@@ -205,8 +211,9 @@ export default function SpiderProfile() {
       <div className="mt-14 grid gap-12 md:grid-cols-2">
         <section aria-labelledby="cups-title">
           <SectionHeading id="cups-title" title="Spider Cups" />
-          {tournaments.length === 0 ? <p className="text-muted-foreground">Hasn't been in a Cup yet.</p> : (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {!tournaments.length && !cupNow ? <p className="text-muted-foreground">Hasn't been in a Cup yet.</p> : (
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+              {cupNow && <li><Link to={`/week/${cupNow}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-accent"><span className="font-medium">This Sunday</span><span className="shrink-0 text-sm font-medium text-primary">Entered</span></Link></li>}
               {tournaments.map((t) => {
                 const title = titles.find((r) => r!.cupId === t.weekId && t.type === "global");
                 return <li key={t.id}><Link to={t.to} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-accent">
@@ -217,29 +224,22 @@ export default function SpiderProfile() {
             </ul>
           )}
         </section>
-        <section aria-labelledby="matches-title">
-          <SectionHeading id="matches-title" title="Sparring and battles" action={canSpar ? <SparButton spider={spider} /> : undefined} />
-          {battles.length === 0 && skirmishes.length === 0 ? <p className="text-muted-foreground">{canSpar ? "No matches yet. Win one and its attributes go up." : "No matches yet."}</p> : (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-              {[
-                ...skirmishes.map((sk) => {
-                  const opp = sk.player_spider_id === spiderId ? sk.opponent_spider_snapshot : sk.player_spider_snapshot;
-                  return { id: sk.id, at: sk.created_at, opp, won: sk.winner_spider_id === spiderId, tied: false };
-                }),
-                ...battles.map((b) => {
-                  const isA = b.team_a?.spider?.id === spiderId;
-                  return { id: b.id, at: b.created_at, opp: isA ? b.team_b?.spider : b.team_a?.spider, won: b.winner === (isA ? "A" : "B"), tied: b.winner === "TIE" };
-                }),
-              ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 12).map((m) => (
-                <li key={m.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-                  {m.opp?.image_url ? <img src={m.opp.image_url} alt="" loading="lazy" className="h-9 w-9 rounded-md object-cover" /> : <span className="h-9 w-9 rounded-md bg-secondary" />}
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.opp?.nickname || "Opponent"}</span><span className="block text-sm text-muted-foreground">{m.at ? format(new Date(m.at), "MMM d, yyyy") : ""}</span></span>
-                  <span className={cn("shrink-0 text-sm font-medium", m.won ? "text-success" : "text-muted-foreground")}>{m.won ? "Won" : m.tied ? "Tied" : "Lost"}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {(mine || matches.length > 0) && (
+          <section aria-labelledby="matches-title">
+            <SectionHeading id="matches-title" title={mine ? "Sparring and battles" : `Your spiders against ${spider.nickname}`} action={canSpar ? <SparButton spider={spider} size="sm" /> : undefined} />
+            {!matches.length ? <p className="text-muted-foreground">{canSpar ? "No matches yet. Win one and its attributes go up." : "No matches yet."}</p> : (
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                {matches.map((m) => (
+                  <li key={m.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+                    {m.other?.image_url ? <img src={m.other.image_url} alt="" loading="lazy" className="h-9 w-9 rounded-md object-cover" /> : <span className="h-9 w-9 rounded-md bg-secondary" />}
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{mine && "Against "}{m.other?.nickname || "another spider"}</span><span className="block text-sm text-muted-foreground">{catchDate(m.at)}</span></span>
+                    <span className={cn("shrink-0 text-sm font-medium", m.won ? "text-success" : "text-muted-foreground")}>{m.won ? "Won" : m.tied ? "Tied" : "Lost"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </Page>
     <SiteFooter />

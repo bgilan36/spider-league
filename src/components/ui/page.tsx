@@ -17,3 +17,14 @@ export function PageTitle({ title, children, action }: { title: ReactNode; child
     </div>
   );
 }
+
+/** A page with one thing to say: not found, not out yet, didn't load. */
+export function StatusPage({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <Page className="max-w-xl py-20 text-center sm:py-28">
+      <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{title}</h1>
+      {children && <p className="mt-3 text-muted-foreground">{children}</p>}
+      {action && <div className="mt-7 flex flex-wrap justify-center gap-3">{action}</div>}
+    </Page>
+  );
+}

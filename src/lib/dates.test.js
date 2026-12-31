@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catchDate, weekStartIso } from "./dates.ts";
+import { ago, catchDate, weekStartIso } from "./dates.ts";
 
 test("the week starts on Monday at midnight Pacific, all the way through Sunday night", () => {
   const week = "2026-12-28T08:00:00.000Z";
@@ -18,4 +18,16 @@ test("dates only mention the year when it isn't this one", () => {
   assert.equal(catchDate("2026-12-29T20:00:00Z", now), "Dec 29");
   assert.equal(catchDate("2025-12-29T20:00:00Z", now), "Dec 29, 2025");
   assert.equal(catchDate("nonsense", now), "");
+});
+
+test("times read the way people say them", () => {
+  const now = new Date(2026, 11, 30, 15, 0);
+  const at = (...a) => new Date(...a).toISOString();
+  assert.equal(ago(at(2026, 11, 30, 14, 59, 40), now), "just now");
+  assert.equal(ago(at(2026, 11, 30, 14, 59), now), "1 minute ago");
+  assert.equal(ago(at(2026, 11, 30, 12, 0), now), "3 hours ago");
+  assert.equal(ago(at(2026, 11, 29, 9, 0), now), "yesterday");
+  assert.equal(ago(at(2026, 11, 26, 9, 0), now), "4 days ago");
+  assert.equal(ago(at(2026, 10, 1, 9, 0), now), "Nov 1");
+  assert.equal(ago("nonsense", now), "");
 });

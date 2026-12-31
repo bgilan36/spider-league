@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Check, Crop, Loader2, LocateFixed, ShieldAlert, X } from "lucide-react";
+import LogInFirst from "@/components/auth/LogInFirst";
 import SpiderImageCropper from "@/components/SpiderImageCropper";
+import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import CatchReveal, { type Catch } from "@/components/dex/CatchReveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Page, PageTitle } from "@/components/ui/page";
+import Pick from "@/components/ui/pick";
 import { useToast } from "@/components/ui/use-toast";
 import PowerLabel from "@/components/visual/PowerLabel";
 import RarityBadge from "@/components/visual/RarityBadge";
@@ -19,9 +23,8 @@ import { ensureJpeg, toDataUrl } from "@/components/upload/photo";
 import SpinningWeb from "@/components/upload/SpinningWeb";
 import { useCatchLocation } from "@/components/upload/useCatchLocation";
 import { useAuth } from "@/auth/AuthProvider";
-import { useBadgeSystem } from "@/hooks/useBadgeSystem";
 import { supabase } from "@/integrations/supabase/client";
-import { splitSpecies } from "@/lib/species.js";
+import { kindName, splitSpecies } from "@/lib/species.js";
 import { isEntered, logEvent, sha256Hex } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 
@@ -40,12 +43,20 @@ function certainty(id: Identification, m: Match): string {
   return id.quality === "very_high" || id.quality === "high" ? "We're fairly sure." : "This is our best guess.";
 }
 
-const SpiderUpload = () => {
+/** Only for players. Anyone else is asked to log in first, before they spend time on a photo. */
+export default function SpiderUpload() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="grid min-h-[60vh] place-items-center"><SpiderLogoLoader /></div>;
+  if (!user) return <LogInFirst title="Upload a spider">Log in and you'll come straight back here. Only want to know what a spider is? <Link to="/identify" className="font-medium text-primary hover:underline">Identify it without an account</Link>.</LogInFirst>;
+  return <Upload />;
+}
+
+function Upload() {
   const { user, isDemo } = useAuth();
   const navigate = useNavigate();
   const route = useLocation();
   const { toast } = useToast();
-  const { checkAndAwardBadges } = useBadgeSystem();
+  const client = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const run = useRef(0);
 
@@ -62,6 +73,7 @@ const SpiderUpload = () => {
   const [guess, setGuess] = useState<Guess | null>(null);
   const [progress, setProgress] = useState<WaitProgress>(NO_PROGRESS);
   const [saving, setSaving] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
   const [caught, setCaught] = useState<Catch | null>(null);
   const place = useCatchLocation(photo);
@@ -102,8 +114,11 @@ const SpiderUpload = () => {
   const openFile = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) { toast({ title: "That isn't a photo", description: "Choose an image file.", variant: "destructive" }); return; }
-    const ready = await ensureJpeg(file);
-    setOriginal(ready); setCropFile(ready);
+    setOpening(true);
+    try {
+      const ready = await ensureJpeg(file);
+      setOriginal(ready); setCropFile(ready);
+    } catch (e) { toast({ title: "That photo didn't open", description: (e as Error).message, variant: "destructive" }); return; } finally { setOpening(false); }
     logEvent("photo_chosen");
     window.__lovableEvents?.track?.("project.photo_selected", { account_type: isDemo ? "demo" : "real" });
   };
@@ -133,7 +148,7 @@ const SpiderUpload = () => {
     setSaving(true);
     try {
       const { data: { user: me } } = await supabase.auth.getUser();
-      if (!me) { toast({ title: "You're signed out", description: "Sign in again, then add your spider.", variant: "destructive" }); return; }
+      if (!me) { toast({ title: "You're logged out", description: "Log in again, then add your spider.", variant: "destructive" }); return; }
       const ext = photo.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase() ?? "jpg";
       const path = `${me.id}/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage.from("spiders").upload(path, photo);
@@ -159,10 +174,11 @@ const SpiderUpload = () => {
         } as any).then(({ error }) => error && console.warn("Feedback not saved", error.message));
       }
       if (place.latitude !== null) await supabase.from("profile_settings").upsert({ id: me.id, share_spider_locations: true }, { onConflict: "id" });
-      await checkAndAwardBadges(me.id);
 
       const inCup = !isDemo && (await isEntered(me.id, row.id).catch(() => false));
       setCaught({ spider: row, inCup, newKind: new_species ?? undefined });
+      // So the next page already has it.
+      void client.invalidateQueries({ refetchType: "all", predicate: (q) => ["this-week", "my-spiders", "new-catches", "leaderboard", "spar", "sightings", "guide-catches", "league-catches", "picture-spiders", "live-global-bracket", "cup-field"].includes(String(q.queryKey[0])) });
     } catch (err) {
       console.error("Upload error:", err);
       if (err instanceof SaveError && err.code === "LOOK_AGAIN") { toast({ title: "One more look", description: err.message }); void look(photo, hash); return; }
@@ -188,14 +204,15 @@ const SpiderUpload = () => {
           <button
             type="button"
             onClick={pick}
+            disabled={opening}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); void openFile(e.dataTransfer.files?.[0]); }}
-            className="grid min-h-72 w-full place-items-center rounded-2xl border-2 border-dashed border-input bg-card p-8 text-center transition-colors hover:border-primary sm:min-h-80"
+            className="grid min-h-72 w-full place-items-center rounded-2xl border-2 border-dashed border-input bg-card p-8 text-center transition-colors enabled:hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-80"
           >
             <span>
-              <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground"><Camera className="h-7 w-7" /></span>
-              <span className="mt-5 block text-lg font-semibold">Choose a photo</span>
-              <span className="mt-1 block text-sm text-muted-foreground"><span className="hidden sm:inline">or drop one here</span><span className="sm:hidden">or take one now</span></span>
+              <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">{opening ? <Loader2 className="h-7 w-7 animate-spin" /> : <Camera className="h-7 w-7" />}</span>
+              <span className="mt-5 block text-lg font-semibold">{opening ? "Opening your photo" : "Choose a photo"}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{opening ? "This kind takes a few seconds" : <><span className="hidden sm:inline">or drop one here</span><span className="sm:hidden">or take one now</span></>}</span>
             </span>
           </button>
           <ul className="mt-8 grid gap-5 sm:grid-cols-3">{TIPS.map(([t, d]) => <li key={t}><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></li>)}</ul>
@@ -234,10 +251,10 @@ const SpiderUpload = () => {
                   <div>
                     <h1 className="font-display text-3xl font-extrabold leading-tight">What kind of spider is it?</h1>
                     <Label htmlFor="kind" className="mt-5 block">Kind</Label>
-                    <select id="kind" value={match?.species ?? ""} onChange={(e) => chooseKind(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-input bg-background px-3 text-base">
+                    <Pick id="kind" value={match?.species ?? ""} onPick={chooseKind} className="mt-2">
                       <option value="">Choose the closest one</option>
-                      {KINDS.map((k) => <option key={k.label} value={k.label}>{k.name}</option>)}
-                    </select>
+                      {KINDS.map((k) => <option key={k.label} value={k.label}>{kindName(k.name)}</option>)}
+                    </Pick>
                     <p className="mt-2 text-sm text-muted-foreground">You can ask us to identify it again later, from its own page.</p>
                   </div>
                 ) : match && found && (
@@ -291,7 +308,7 @@ const SpiderUpload = () => {
                       <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" aria-label="Use my location" disabled={place.locationLoading} onClick={() => place.useMyLocation()}>{place.locationLoading || place.citySearchLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}</Button>
                       <Button type="button" variant="ghost" size="icon" className="h-12 w-12 shrink-0" aria-label="Don't add a place" onClick={() => { place.clearLocation(); setPlaceOpen(false); }}><X /></Button>
                     </div>
-                    <p className="mt-2 text-sm text-muted-foreground">Shown on the league map, blurred to about a kilometer.</p>
+                    <p className="mt-2 text-sm text-muted-foreground">Shown on the league map, about half a mile from the real spot.</p>
                   </div>
                 ) : <button type="button" onClick={() => setPlaceOpen(true)} className="rounded-md py-2 text-sm font-medium text-primary hover:underline">Add where you found it</button>}
 
@@ -303,9 +320,7 @@ const SpiderUpload = () => {
       )}
 
       <SpiderImageCropper file={cropFile} onCancel={() => setCropFile(null)} onConfirm={usePhoto} />
-      {caught && <CatchReveal {...caught} onClose={() => navigate("/", { state: { newSpiderId: caught.spider.id } })} />}
+      {caught && <CatchReveal {...caught} onClose={() => navigate("/")} />}
     </Page>
   );
-};
-
-export default SpiderUpload;
+}

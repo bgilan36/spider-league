@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronDown, Loader2, Play } from "lucide-react";
 import CaughtBy from "@/components/CaughtBy";
+import LoadFailed from "@/components/LoadFailed";
 import { CupCrown, CupTitle } from "@/components/brand/CupAward";
 import LeagueBrand from "@/components/brand/LeagueBrand";
 import ReigningChampion from "@/components/week/ReigningChampion";
 import { Button } from "@/components/ui/button";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
+import { useKept } from "@/hooks/useKept";
 import { supabase } from "@/integrations/supabase/client";
 import { cupResult } from "@/lib/cupAward";
 import { withIdentified } from "@/lib/identified";
@@ -18,60 +21,52 @@ const PAGE = 8;
 
 interface ChampRow { week: GameWeek; bracket: Bracket }
 
+async function loadCups(from: number): Promise<{ rows: ChampRow[]; next: number | null }> {
+  const { data: weeks, error } = await db.from("game_weeks").select("*").eq("status", "published").eq("is_test", false)
+    .order("starts_at", { ascending: false }).range(from, from + PAGE - 1);
+  if (error) throw error;
+  const next = weeks.length === PAGE ? from + PAGE : null;
+  if (!weeks.length) return { rows: [], next };
+  const { data: found, error: wrong } = await db.from("brackets").select("*").eq("type", "global").in("week_id", weeks.map((w: GameWeek) => w.id));
+  if (wrong) throw wrong;
+  const { brackets } = await withIdentified(db, (found ?? []) as Bracket[]);
+  const byWeek = new Map(brackets.map((b) => [b.week_id, b]));
+  return { next, rows: (weeks as GameWeek[]).flatMap((week) => { const bracket = byWeek.get(week.id); return bracket?.champion_participant_id ? [{ week, bracket }] : []; }) };
+}
+
+/** The panel's shape, so the page below doesn't move when it arrives. */
+function Waiting() {
+  const bar = (size: string) => <div className={cn("animate-pulse rounded bg-secondary", size)} />;
+  return (
+    <section role="status" aria-label="Loading the champions" className="overflow-hidden rounded-2xl bg-card">
+      <div className="md:grid md:min-h-[26rem] md:grid-cols-2"><div className="aspect-[4/3] animate-pulse bg-secondary/60 md:aspect-auto" /><div className="flex h-[21.5rem] flex-col justify-center gap-4 p-6 sm:p-10 md:h-auto lg:p-12">{bar("h-24 w-48")}{bar("mt-4 h-4 w-40")}{bar("h-9 w-56")}{bar("h-4 w-44")}{bar("h-11 w-40")}</div></div>
+      <div className="h-[4.6rem] border-t border-border" />
+    </section>
+  );
+}
+
 /**
  * One panel for the Cup's winners: the reigning champion, with earlier Cups folded in underneath. Older weeks load as you reach the end.
- * `hideWinnerOf` keeps a result the player hasn't watched yet under wraps.
+ * `hideWinnerOf` keeps a result the player hasn't watched yet under wraps, and "latest" does so when we can't tell. `wait` holds the panel until that's known.
  */
-export default function PastChampions({ hideWinnerOf }: { hideWinnerOf?: string | null }) {
-  const [rows, setRows] = useState<ChampRow[]>([]);
-  const [more, setMore] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
-  const next = useRef(0);
-  const busy = useRef(false);
-
-  const load = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    setLoading(true);
-    try {
-      const from = next.current;
-      const { data: weeks, error } = await db.from("game_weeks").select("*").eq("status", "published").eq("is_test", false)
-        .order("starts_at", { ascending: false }).range(from, from + PAGE - 1);
-      if (error) throw error;
-      const list = (weeks ?? []) as GameWeek[];
-      next.current = from + list.length;
-      if (list.length < PAGE) setMore(false);
-      if (!list.length) return;
-      const { data: bs, error: bErr } = await db.from("brackets").select("*").eq("type", "global").in("week_id", list.map((w) => w.id));
-      if (bErr) throw bErr;
-      const { brackets } = await withIdentified(db, (bs ?? []) as Bracket[]);
-      const byWeek = new Map(brackets.map((b) => [b.week_id, b]));
-      const found = list.flatMap((week) => {
-        const bracket = byWeek.get(week.id);
-        return bracket?.champion_participant_id ? [{ week, bracket }] : [];
-      });
-      setRows((old) => [...old, ...found.filter((f) => !old.some((o) => o.week.id === f.week.id))]);
-    } catch (e) {
-      console.error("Couldn't load past tournaments", e);
-      setMore(false);
-    } finally {
-      busy.current = false;
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { if (next.current === 0) load(); }, [load]);
+export default function PastChampions({ hideWinnerOf, wait }: { hideWinnerOf?: string | null; wait?: boolean }) {
+  const { data, isError, refetch, fetchNextPage, hasNextPage: more, isFetchingNextPage: loading } = useInfiniteQuery({
+    queryKey: ["past-cups"], initialPageParam: 0, queryFn: ({ pageParam }) => loadCups(pageParam), getNextPageParam: (last) => last.next,
+  });
+  const rows = useMemo(() => data?.pages.flatMap((p) => p.rows) ?? [], [data]);
+  const [open, setOpen] = useKept("past-cups-open", false);
   const latest = rows[0];
-  const unseen = !!latest && latest.week.id === hideWinnerOf;
+  const unseen = !!latest && (hideWinnerOf === "latest" || latest.week.id === hideWinnerOf);
   const reigning = latest && !unseen ? cupResult(latest.week, latest.bracket) : null;
   const champion = reigning && latest.bracket.participants.find((p) => p.id === reigning.winnerParticipantId);
   // The champion comes first and earlier Cups open underneath. With no champion to show, they're simply listed.
   const led = unseen || !!champion;
   const earlier = led ? rows.slice(1) : rows;
   const showing = open || !led;
-  const row = useScrollRow({ count: showing ? earlier.length : 0, onNearEnd: more && !loading ? load : undefined });
+  const row = useScrollRow({ count: showing ? earlier.length : 0, onNearEnd: more && !loading ? () => void fetchNextPage() : undefined });
 
+  if (isError && !data) return <LoadFailed what="The champions" onRetry={refetch} />;
+  if (!data || wait) return <Waiting />;
   if (!rows.length) return null;
 
   return (

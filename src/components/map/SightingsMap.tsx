@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, LocateFixed, Minus, Plus } from "lucide-react";
+import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
 import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
@@ -9,6 +10,7 @@ import SpeciesName from "@/components/visual/SpeciesName";
 import SparButton from "@/components/spar/SparButton";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/hooks/use-toast";
+import { useKept } from "@/hooks/useKept";
 import { supabase } from "@/integrations/supabase/client";
 import { groupByPlace, kmBetween, nameFor, type Place, type Sighting } from "@/lib/sightings.js";
 import { cn } from "@/lib/utils";
@@ -29,8 +31,8 @@ const ITEM = "w-[18.5rem] shrink-0 snap-start lg:w-auto";
 export default function SightingsMap() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [range, setRange] = useState<Range>("all");
-  const [onlyMine, setOnlyMine] = useState(false);
+  const [range, setRange] = useKept<Range>("map-range", "all");
+  const [onlyMine, setOnlyMine] = useKept("map-mine", false);
   const [picked, setPicked] = useState<Sighting[] | null>(null);
   const [near, setNear] = useState(false);
   const [away, setAway] = useState(false);
@@ -48,7 +50,7 @@ export default function SightingsMap() {
   }, [near]);
 
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ["sightings"], enabled: near, staleTime: 5 * 60_000,
+    queryKey: ["sightings"], enabled: near, staleTime: 5 * 60_000, retry: 1,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_spider_sightings");
       if (error) throw error;
@@ -93,11 +95,11 @@ export default function SightingsMap() {
       <SectionHeading
         id="map-title"
         title="Spider Spottings Map"
-        hint={loading ? "Loading sightings…" : isError ? "Sightings didn't load." : shown.length === 0 ? "Add a location to your next catch to put it here." : `${spiders(shown.length)} in ${places.length} place${places.length === 1 ? "" : "s"}.${noMap ? "" : " Tap a spot to see who's there."}`}
+        hint={isError ? undefined : loading ? "Loading sightings…" : shown.length === 0 ? "Add a location to your next catch to put it here." : `${spiders(shown.length)} in ${places.length} place${places.length === 1 ? "" : "s"}.${noMap ? "" : " Tap a spot to see who's there."}`}
         className="flex-col items-stretch sm:flex-row sm:items-end"
-        action={<Segmented label="Period" value={range} onChange={(r) => change(() => setRange(r))} options={RANGES} className="w-full sm:w-auto" />}
+        action={isError ? undefined : <Segmented label="Period" value={range} onChange={(r) => change(() => setRange(r))} options={RANGES} className="w-full sm:w-auto" />}
       />
-      <div className="overflow-hidden rounded-2xl bg-card lg:grid lg:h-[31rem] lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {isError ? <LoadFailed what="The map" onRetry={refetch} /> : <div className="overflow-hidden rounded-2xl bg-card lg:grid lg:h-[31rem] lg:grid-cols-[minmax(0,1fr)_20rem]">
         {!noMap && (
           <div className="sightings-map relative isolate h-[21rem] bg-[#090d16] sm:h-[25rem] lg:h-auto" role="region" aria-label="Map of spider sightings">
             {data && <Suspense fallback={null}><MapCanvas everything={data} sightings={shown} selected={selected} api={api} onPick={pick} onAway={setAway} onFail={() => setNoMap(true)} /></Suspense>}
@@ -121,9 +123,7 @@ export default function SightingsMap() {
         )}
 
         <div className="flex min-h-0 min-w-0 flex-col">
-          {isError ? (
-            <div className="space-y-3 p-5"><p className="text-sm text-muted-foreground">Sightings didn't load.</p><Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button></div>
-          ) : loading ? (
+          {loading ? (
             <div className="hidden space-y-2 p-4 lg:block">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-secondary/60" />)}</div>
           ) : shown.length === 0 ? (
             <div className="space-y-3 p-5">
@@ -173,7 +173,7 @@ export default function SightingsMap() {
             </>
           )}
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -23,7 +23,8 @@ const TABS: Tab[] = [
     to: "/collection",
     label: "My spiders",
     icon: Bug,
-    match: (p) => p.startsWith("/collection") || p.startsWith("/spiders/"),
+    // Other players' pages and spiders have their own addresses under these, and aren't yours.
+    match: (p) => p === "/collection",
   },
   {
     to: "/species",

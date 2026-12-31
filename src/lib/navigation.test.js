@@ -28,7 +28,7 @@ test("navigation avatar is fetched before the profile dialog opens", () => {
 });
 
 test("every place that shows a player's picture falls back to their own spider", () => {
-  const shown = ["../components/UserProfileMenu.tsx", "../components/GlobalChat.tsx", "../components/ProfileWall.tsx", "../components/UserSnapshotModal.tsx", "../components/home/LeaderboardPreview.tsx", "../components/profile/ActivityTab.tsx", "../components/profile/ProfileTab.tsx", "../pages/UserCollection.tsx"];
+  const shown = ["../components/UserProfileMenu.tsx", "../components/GlobalChat.tsx", "../components/ProfileWall.tsx", "../components/UserSnapshotModal.tsx", "../components/home/LeaderboardPreview.tsx", "../components/NotificationsDropdown.tsx", "../components/profile/ProfileTab.tsx", "../pages/UserCollection.tsx"];
   for (const f of shown) {
     const s = fs.readFileSync(new URL(f, import.meta.url), "utf8");
     assert.match(s, /<PlayerAvatar /, f);
@@ -37,7 +37,7 @@ test("every place that shows a player's picture falls back to their own spider",
 });
 
 test("old Leaderboard and Dex addresses still lead somewhere", () => {
-  assert.match(app, /path="\/leaderboard" element=\{<Navigate to="\/" replace \/>\}/);
+  assert.match(app, /\["\/leaderboard",[^\]]*\]\.map\(\(path\) => <Route key=\{path\} path=\{path\} element=\{<Navigate to="\/" replace \/>\}/);
   assert.match(app, /path="\/dex" element=\{<Navigate to="\/species" replace \/>\}/);
 });
 

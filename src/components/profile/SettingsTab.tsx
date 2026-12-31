@@ -35,18 +35,18 @@ export default function SettingsTab({ settings, save, onLeave }: { settings: MyS
       </section>
       <section aria-labelledby="set-privacy">
         <h3 id="set-privacy" className="font-semibold">Privacy</h3>
-        <Row id="share-spider-locations" title="Show my finds on the league map" checked={settings.share_spider_locations} onChange={(on) => set({ share_spider_locations: on })}>Always blurred to about a kilometer. When this is off, none of your finds appear there.</Row>
+        <Row id="share-spider-locations" title="Show my finds on the league map" checked={settings.share_spider_locations} onChange={(on) => set({ share_spider_locations: on })}>Always shown about half a mile from the real spot. When this is off, none of your finds appear there.</Row>
       </section>
       <section aria-labelledby="set-account">
         <h3 id="set-account" className="font-semibold">Account</h3>
-        {!isDemo && <p className="mt-2 break-words text-sm text-muted-foreground"><span className="text-foreground">{user?.email}</span>{ways.length > 0 && <>, signed in with {ways.join(" and ")}</>}. Only you can see this.</p>}
+        {!isDemo && <p className="mt-2 break-words text-sm text-muted-foreground"><span className="text-foreground">{user?.email}</span>{ways.length > 0 && <>, logged in with {ways.join(" and ")}</>}. Only you can see this.</p>}
         {passkeys && !isDemo && <Passkeys />}
         {isDemo ? (
           <>
             <p className="mt-2 text-sm text-muted-foreground">You're playing the demo. An account of your own is free, and starts fresh.</p>
             <div className="mt-4 flex flex-wrap gap-3"><CreateAccountButton from="settings" /><ExitDemoButton from="settings"><LogOut />Exit demo</ExitDemoButton></div>
           </>
-        ) : <Button variant="outline" className="mt-4 w-full sm:w-auto" onClick={signOut}><LogOut />Sign out</Button>}
+        ) : <Button variant="outline" className="mt-4 w-full sm:w-auto" onClick={signOut}><LogOut />Log out</Button>}
       </section>
       {!isDemo && (
         <section aria-labelledby="set-data">

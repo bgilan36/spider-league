@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Camera, ChevronRight, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import PageMeta from "@/components/PageMeta";
+import LoadFailed from "@/components/LoadFailed";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
@@ -13,7 +14,9 @@ import { speciesPhoto } from "@/lib/spiderDex/photo";
 import { speciesPath, speciesSlug } from "@/lib/spiderDex/speciesUrl";
 import { useLeagueCatches, useMyCatches } from "@/lib/spiderDex/useCatches";
 import { useSpeciesLibrary, type SpeciesReference } from "@/lib/spiderDex/useSpeciesReference";
+import { kindName } from "@/lib/species.js";
 import NotFound from "@/pages/NotFound";
+import { familyGroup } from "../../supabase/functions/_shared/family-names.ts";
 
 const inches = (mm: number) => (mm / 25.4).toFixed(mm < 12 ? 2 : 1);
 const article = (name: string) => (/^[aeiou]/i.test(name) ? "an" : "a");
@@ -30,7 +33,7 @@ function biteAnswer(s: SpeciesReference): string {
 export default function SpeciesPage() {
   const { slug = "" } = useParams();
   const { user } = useAuth();
-  const { data: library, isLoading, isError } = useSpeciesLibrary();
+  const { data: library, isPending, isError, refetch } = useSpeciesLibrary();
   const league = useLeagueCatches(), mine = useMyCatches();
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -52,15 +55,15 @@ export default function SpeciesPage() {
     ],
   }), [s, photo]);
 
-  if (isLoading) return <Page><div role="status" aria-label="Loading" className="aspect-[16/9] animate-pulse rounded-2xl bg-card" /></Page>;
-  if (isError) return <Page><p className="rounded-xl border border-dashed border-input p-8 text-center text-muted-foreground">This page didn't load. Check your connection and try again.</p></Page>;
+  if (isPending) return <Page className="max-w-5xl"><div role="status" aria-label="Loading" className="mt-10 grid animate-pulse overflow-hidden rounded-2xl bg-card md:grid-cols-2"><div className="aspect-[4/3] bg-secondary/60" /><div className="min-h-80" /></div></Page>;
+  if (isError) return <Page className="max-w-5xl"><LoadFailed what="This page" onRetry={refetch} /></Page>;
   if (!s) return <NotFound />;
-  const name = s.common_name, bite = biteOf(s.danger), showPhoto = photo && failed !== photo;
+  const name = kindName(s.common_name), group = familyGroup(s.family), bite = biteOf(s.danger), showPhoto = photo && failed !== photo;
 
   return (
     <>
       <Page className="max-w-5xl">
-        <PageMeta title={`${name}: how to identify it, where it lives, and its bite`} path={speciesPath(name)} image={photo}
+        <PageMeta title={`${name}: how to identify it, where it lives, and its bite`} path={speciesPath(s.common_name)} image={photo}
           description={`${name} (${s.scientific_name}). ${s.diagnostic_features}. Found in: ${s.habitat.toLowerCase()}. Range: ${s.us_range}.`.slice(0, 200)} data={data} />
         <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground"><Link to="/species" className="py-1 hover:text-foreground hover:underline">Field guide</Link><ChevronRight className="h-4 w-4" aria-hidden /><span aria-current="page">{name}</span></nav>
 
@@ -71,10 +74,10 @@ export default function SpeciesPage() {
               : <div className="hidden bg-secondary md:block" />}
             <div className="p-6 sm:p-8">
               <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{name}</h1>
-              <p className="mt-1.5 text-lg text-muted-foreground"><i>{s.scientific_name}</i>, {s.family}</p>
+              <p className="mt-1.5 text-lg italic text-muted-foreground">{s.scientific_name}</p>
               {bite === "dangerous" && <p className="mt-4 flex items-start gap-2 font-medium text-destructive"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />Keep your distance. Get medical care if you're bitten.</p>}
               <dl className="mt-5 space-y-2.5">
-                {[["Look in", s.habitat], ["Range", s.us_range], ["Body", `${s.size_min_mm} to ${s.size_max_mm} mm (${inches(s.size_min_mm)} to ${inches(s.size_max_mm)} in)`], ["Family", s.family]].map(([k, v]) => <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
+                {[["Look in", s.habitat], ["Range", s.us_range], ["Body", `${s.size_min_mm} to ${s.size_max_mm} mm (${inches(s.size_min_mm)} to ${inches(s.size_max_mm)} in)`], ["Family", `${group} (${s.family})`]].map(([k, v]) => <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
               </dl>
             </div>
           </header>
@@ -108,9 +111,9 @@ export default function SpeciesPage() {
 
           {related.length > 0 && (
             <section className="mt-14" aria-labelledby="related-title">
-              <h2 id="related-title" className={H2}>More {s.family}</h2>
+              <h2 id="related-title" className={H2}>More {group.charAt(0).toLowerCase() + group.slice(1)}</h2>
               <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
-                {related.map((r) => <li key={r.slug} className="border-b border-border"><Link to={speciesPath(r.common_name)} className="flex min-h-12 items-center justify-between gap-3 py-2.5 hover:text-primary"><span className="min-w-0"><span className="font-medium">{r.common_name}</span> <i className="text-sm text-muted-foreground">{r.scientific_name}</i></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
+                {related.map((r) => <li key={r.slug} className="border-b border-border"><Link to={speciesPath(r.common_name)} className="flex min-h-12 items-center justify-between gap-3 py-2.5 hover:text-primary"><span className="min-w-0"><span className="font-medium">{kindName(r.common_name)}</span> <i className="text-sm text-muted-foreground">{r.scientific_name}</i></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
               </ul>
             </section>
           )}

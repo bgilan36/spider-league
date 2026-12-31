@@ -1,4 +1,4 @@
-import { splitSpecies } from "../species.js";
+import { kindName, splitSpecies } from "../species.js";
 import { SPECIES_DEX, matchSpeciesSlug } from "./species.ts";
 import type { SpeciesReference } from "./useSpeciesReference";
 
@@ -31,7 +31,7 @@ const newest = (e: GuideEntry) => e.catches.reduce((t, c) => ((c.created_at ?? "
 export function buildGuide(library: SpeciesReference[], catches: Catch[]) {
   const bySlug = new Map(library.map((s) => [s.slug, s]));
   const byLatin = new Map(library.map((s) => [s.scientific_name.toLowerCase(), s.slug]));
-  const byName = new Map(library.map((s) => [s.common_name.toLowerCase(), s.slug]));
+  const byName = new Map(library.map((s) => [kindName(s.common_name).toLowerCase(), s.slug]));
   const filed = new Map<string, Catch[]>();
   const others = new Map<string, GuideEntry>();
 
@@ -46,7 +46,7 @@ export function buildGuide(library: SpeciesReference[], catches: Catch[]) {
     others.set(key, entry);
   }
 
-  const entries = library.map((s): GuideEntry => ({ slug: s.slug, name: s.common_name, species: s, common: COMMON.has(s.slug), catches: filed.get(s.slug) ?? [] }));
+  const entries = library.map((s): GuideEntry => ({ slug: s.slug, name: kindName(s.common_name), species: s, common: COMMON.has(s.slug), catches: filed.get(s.slug) ?? [] }));
   const rank = (e: GuideEntry) => (e.catches.length ? 0 : e.common ? 1 : 2);
   entries.sort((a, b) => rank(a) - rank(b) || (a.catches.length ? newest(b).localeCompare(newest(a)) : 0) || a.name.localeCompare(b.name));
   return {

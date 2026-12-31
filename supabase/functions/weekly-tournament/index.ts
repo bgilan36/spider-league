@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       if (id !== undefined && (typeof id !== "string" || !/^\d{4}-W\d{2}$/.test(id))) return json({ error: "Bad week" }, 400);
       const token = req.headers.get("Authorization")?.replace("Bearer ", "");
       const { data: u } = token ? await admin.auth.getUser(token) : { data: { user: null } };
-      if (!u.user) return json({ error: "Sign in to see your pod brackets" }, 401);
+      if (!u.user) return json({ error: "Log in to see your pod brackets" }, 401);
       return json(await previewPods(admin, u.user.id, id));
     }
 
@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
       // Any signed-in player can provide the cup preview image once; the server stores it at a fixed path.
       const token = req.headers.get("Authorization")?.replace("Bearer ", "");
       const { data: u } = token ? await admin.auth.getUser(token) : { data: { user: null } };
-      if (!u?.user) return json({ error: "Sign in required" }, 401);
+      if (!u?.user) return json({ error: "Log in first." }, 401);
       const weekId = String(body.week_id ?? "");
       if (!/^\d{4}-W\d{2}$/.test(weekId)) return json({ error: "Bad week" }, 400);
       const { data: wk } = await admin.from("game_weeks").select("status").eq("id", weekId).maybeSingle();

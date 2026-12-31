@@ -32,7 +32,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    console.log("AuthProvider: Setting up auth listener");
     
     // Clear OAuth in progress flag if we're returning from OAuth
     const isOAuthCallback = window.location.hash.includes('access_token') || 
@@ -44,7 +43,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.log("AuthProvider: Auth state changed", { event, hasSession: !!session });
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
@@ -65,7 +63,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         
         // If neither flag exists, the user didn't choose to stay logged in and browser was closed
         if (!rememberMeTimestamp && !tempSession) {
-          console.log("AuthProvider: Session expired (browser was closed without Remember Me)");
           localStorage.removeItem('rememberMe');
           sessionStorage.removeItem('tempSession');
           // Use async/await properly to ensure state is set after sign out completes
@@ -84,7 +81,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const now = Date.now();
           
           if (now - loginTime > thirtyDaysInMs) {
-            console.log("AuthProvider: Session expired (30 days passed)");
             localStorage.removeItem('rememberMe');
             sessionStorage.removeItem('tempSession');
             supabase.auth.signOut().finally(() => {
@@ -103,7 +99,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => {
-      console.log("AuthProvider: Cleaning up auth listener");
       subscription.unsubscribe();
     };
   }, []);
@@ -190,7 +185,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Create a fresh ephemeral demo user with secure password and random identifier
     const demoEmail = `demo+${Date.now()}_${generateSecureId()}@spiderleague.com`;
     const password = generateSecurePassword();
-    console.log('AuthProvider: Creating ephemeral demo account');
 
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email: demoEmail,
@@ -252,11 +246,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
   const isDemo = isDemoEmail(user?.email);
 
-  console.log("AuthProvider: Rendering with", { hasUser: !!user, loading });
 
   return (
     <AuthContext.Provider value={{ user, session, loading, signingIn, signOut, signIn, signUp, signInWith, signInAsDemo, isDemo, leaveDemo }}>
-      {signingIn && <SpiderLogoLoader label="Signing you in" />}
+      {signingIn && <SpiderLogoLoader label="Logging you in" />}
       {leaving && <SpiderLogoLoader label="Leaving the demo" />}
       {children}
     </AuthContext.Provider>

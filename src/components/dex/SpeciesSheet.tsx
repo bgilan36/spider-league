@@ -7,6 +7,7 @@ import { catchDate } from "@/lib/dates";
 import { biteOf, type GuideEntry } from "@/lib/spiderDex/guide";
 import { speciesPhoto } from "@/lib/spiderDex/photo";
 import { speciesPath } from "@/lib/spiderDex/speciesUrl";
+import { familyGroup } from "../../../supabase/functions/_shared/family-names.ts";
 
 const BITE = { harmless: "Harmless to people", mild: "Can bite, usually mild", dangerous: "Dangerous" };
 
@@ -19,18 +20,18 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] max-w-xl gap-0 overflow-y-auto p-0 sm:p-0">
-        {s && photo && !failed && <img src={photo} alt={`A ${s.common_name}`} onError={() => setFailed(true)} className="aspect-[16/10] w-full object-cover" />}
+        {s && photo && !failed && <img src={photo} alt={entry.name} onError={() => setFailed(true)} className="aspect-[16/10] w-full object-cover" />}
         <div className="space-y-6 p-5 sm:p-7">
           <div className="pr-8">
             <DialogTitle className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{entry.name}</DialogTitle>
-            <DialogDescription className="mt-1 text-base">{s ? <><span className="italic">{s.scientific_name}</span>, {s.family}</> : "This one isn't in the guide, or the photo only shows the family."}</DialogDescription>
+            <DialogDescription className="mt-1 text-base">{s ? <span className="italic">{s.scientific_name}</span> : "This one isn't in the guide, or the photo only shows the family."}</DialogDescription>
           </div>
           {bite === "dangerous" && <p className="flex items-start gap-2 font-medium text-destructive"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />Keep your distance. Get medical care if you're bitten.</p>}
           {s && (
             <>
               <p className="leading-relaxed">{s.diagnostic_features}.</p>
               <dl className="space-y-2">
-                {[["Look in", s.habitat], ["Range", s.us_range], ["Body", `${s.size_min_mm} to ${s.size_max_mm} mm`], ["Bite", BITE[bite!]]].map(([k, v]) => <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
+                {[["Look in", s.habitat], ["Range", s.us_range], ["Body", `${s.size_min_mm} to ${s.size_max_mm} mm`], ["Bite", BITE[bite!]], ["Family", `${familyGroup(s.family)} (${s.family})`]].map(([k, v]) => <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
               </dl>
             </>
           )}
