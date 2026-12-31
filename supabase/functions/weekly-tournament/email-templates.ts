@@ -12,7 +12,8 @@ const FONT = "Archivo,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helveti
 const ART = `${TOURNAMENT.SITE_URL}/brand/spider-league/email`;
 
 export interface Footer { stop: string; stopLabel: string; why: string; address: string }
-export interface Mail { subject: string; html: string }
+/** Without `text`, Resend writes the plain version itself from the html. */
+export interface Mail { subject: string; html: string; text?: string }
 
 const BAR = `<tr><td style="background:${INK};padding:18px 28px"><a href="${TOURNAMENT.SITE_URL}" style="text-decoration:none"><img src="${ART}/logo.png" width="189" height="32" alt="Spider League" style="display:block;border:0;color:#ffffff;font-size:18px;font-weight:700"></a></td></tr>`;
 
@@ -96,25 +97,31 @@ ${c.image_url ? `<tr><td>${photo(c.image_url, c.name)}</td></tr>` : ""}`;
 export interface RelaunchFacts {
   /** "Sunday, January 10" */
   nextCup: string;
-  /** Joins credited to this player. */
-  inviteUrl: string;
 }
 
-const CAMPAIGN = "relaunch_2027";
-const gap = (h: number) => `<div style="height:${h}px;line-height:0;font-size:0">&nbsp;</div>`;
-
-/** One short note to everyone who has tried it: the news, one button, no pictures.
- *  Nothing in it is about the player, since people who left months ago won't remember what they called a spider. */
+/** One short note to everyone who has tried it. It's set the way a person would type it: no logo, button, pictures or hidden preview
+ *  line, and one link besides the one that stops our emails. Gmail is likelier to put that in Primary than something laid out like an ad.
+ *  It opens with what Spider League is, since people who left months ago may not remember, and says nothing about their own spiders. */
 export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
-  const title = "There's a new Spider League";
-  const invite = `mailto:?subject=${encodeURIComponent("Bet my spider beats yours")}&body=${encodeURIComponent(`I'm playing Spider League. You photograph real spiders, and they fight it out in a tournament every Sunday. Come and lose to me: ${f.inviteUrl}`)}`;
-  const body = row(h1(title)
-    + p("You signed up a while back, and almost everything has changed since then.", 16)
-    + p("<b>There's a tournament every Sunday.</b> Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion.", 16)
-    + p("<b>You can spar all week.</b> Take on other players' spiders. Winning makes yours a little stronger for Sunday.", 16)
-    + p("<b>It has a whole new look,</b> from the logo to the bracket.", 16)
-    + p(`The next Cup is ${f.nextCup}, and one photo of a real spider gets you in.`, 16)
-    + gap(24) + button(utm("/", CAMPAIGN), "See the new Spider League")
-    + p(`It's more fun with a rival, so <a href="${esc(invite)}" style="color:${ACTION};font-weight:700">invite a friend</a>.`, 24), "32px 28px 0");
-  return { subject: title, html: shell("A tournament every Sunday, sparring all week, and a whole new look.", body, footer) };
+  const link = `${TOURNAMENT.SITE_URL}/new`; // src/main.tsx counts this as a visit from the email.
+  const note = [
+    "Hi,",
+    "A while back you signed up for Spider League, the game that turns photos of real spiders into fighters. Almost everything has changed since then.",
+    "There's a tournament every Sunday now. Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion. In between, you can spar with other players' spiders, and winning makes yours a little stronger for Sunday. The whole game looks a lot better, too.",
+    `The next Cup is ${f.nextCup}, and one photo of a real spider gets you in:`,
+    link,
+    "It's more fun with a rival, so bring a friend. And if you give it a try, reply and tell us what you think.",
+    "Spider League",
+  ];
+  const html = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}">${link.replace("https://", "")}</a>` : esc(line)}</p>`).join("\n");
+  return {
+    subject: "There's a new Spider League",
+    text: `${note.join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
+    // No colors, so the mail app's own light or dark setting decides them.
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body><div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
+${html}
+<p style="margin:32px 0 0;font-size:13px">${esc(footer.why)} <a href="${esc(footer.stop)}">${esc(footer.stopLabel)}</a>.<br>Spider League, ${esc(footer.address)}</p>
+</div></body></html>`,
+  };
 }
