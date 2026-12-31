@@ -75,7 +75,7 @@ export default function ShareSheet({ moment, onClose }: { moment: ShareMoment; o
   const [w, h] = SIZE[shape];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[98dvh] max-w-md gap-4 overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[98dvh] max-w-md gap-4 overflow-y-auto sm:max-w-3xl">
         <DialogTitle className="font-display pr-10 text-xl font-bold">{TITLE[moment.kind]}</DialogTitle>
         <DialogDescription className="sr-only">A picture and a message, ready to send.</DialogDescription>
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-7">

@@ -28,7 +28,7 @@ export interface GrowthData {
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const month = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-const EVENTS: Record<string, string> = { page_view: "Page viewed", signed_up: "Joined", demo_started: "Demo started", app_visit: "Daily visit, signed in", email_visit: "Came from an email", identify_page_try: "Tried it from the identify page", photo_chosen: "Photo chosen", identified: "Spider identified", identify_failed: "Identification failed", spider_uploaded: "Spider added", species_opened: "Species opened", entry_changed: "Lineup changed", results_viewed: "Cup watched", share_clicked: "Shared" };
+const EVENTS: Record<string, string> = { page_view: "Page viewed", signed_up: "Joined", demo_started: "Demo started", app_visit: "Daily visit, logged in", email_visit: "Came from an email", identify_page_try: "Tried it from the identify page", photo_chosen: "Photo chosen", identified: "Spider identified", identify_failed: "Identification failed", spider_uploaded: "Spider added", species_opened: "Species opened", entry_changed: "Lineup changed", results_viewed: "Cup watched", share_clicked: "Shared" };
 
 function Section({ title, hint, children, className }: { title: string; hint: string; children: ReactNode; className?: string }) {
   return <section className={className}><h2 className="font-display text-xl font-bold">{title}</h2><p className="mb-4 mt-1 max-w-[70ch] text-sm text-muted-foreground">{hint}</p>{children}</section>;

@@ -44,7 +44,7 @@ function MatchBox({ match: m, byId, known, revealed, live, crown, myUserId, orde
   return (
     <button
       type="button"
-      disabled={bye || !known}
+      disabled={bye || !revealed}
       onClick={onOpen}
       className={cn("block w-full overflow-hidden rounded-xl border text-left text-sm transition-colors duration-300 enabled:hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", known ? "bg-card" : "bg-transparent", live ? "border-primary" : "border-border")}
     >
@@ -84,14 +84,18 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
   useEffect(() => { setStep(playback ? 0 : totalRounds * 2); }, [bracket.id, playback, totalRounds]);
   // On a phone the round on show follows along, whatever was picked before.
   useEffect(() => setPicked(null), [current]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!playing) onFinished?.(); }, [playing]);
+  // The rounds wait while someone reads about a match.
+  const reading = !!open;
   useEffect(() => {
-    if (!playing) { onFinished?.(); return; }
+    if (!playing || reading) return;
     const last = current === totalRounds;
     // The final takes longer to call.
     const t = setTimeout(() => setStep((s) => s + 1), waiting ? TOURNAMENT.REVEAL_MS_PER_ROUND * (last ? 1.6 : 1) : HOLD_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, totalRounds]);
+  }, [step, totalRounds, reading]);
 
   const mine = (id: string | null) => !!id && !!myUserId && byId.get(id)?.owner_id === myUserId;
   // Large brackets: show my path plus Sweet 16 onward.
@@ -141,7 +145,7 @@ export default function BracketView({ bracket, matches, myUserId, playback = tru
 
       {open && (() => {
         const a = byId.get(open.spider_a_id ?? ""), b = byId.get(open.spider_b_id ?? ""), stage = labels[open.round_number - 1];
-        return a && b ? <MatchRecap match={open} a={a} b={b} stage={stage} played={open.round_number <= revealed} result={crownFor(open)} share={matchMoment(open, a, b, stage, week ?? null, myUserId ?? undefined)} onClose={() => setOpen(null)} /> : null;
+        return a && b ? <MatchRecap match={open} a={a} b={b} stage={stage} result={crownFor(open)} share={matchMoment(open, a, b, stage, week ?? null, myUserId ?? undefined)} onClose={() => setOpen(null)} /> : null;
       })()}
     </div>
   );

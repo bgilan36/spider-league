@@ -81,7 +81,7 @@ function BoutCard({ bout, n, a, b }: { bout: Bout; n: number; a: Participant; b:
 }
 
 /** What happened in one Cup match, and why. */
-export default function MatchRecap({ match, a, b, stage, played, result, share, onClose }: { match: Match; a: Participant; b: Participant; stage: string; played: boolean; /** The verified Cup result, only when this is the match that won it. */ result?: CupResult | null; share?: ShareMoment | null; onClose: () => void }) {
+export default function MatchRecap({ match, a, b, stage, result, share, onClose }: { match: Match; a: Participant; b: Participant; stage: string; /** The verified Cup result, only when this is the match that won it. */ result?: CupResult | null; share?: ShareMoment | null; onClose: () => void }) {
   useEffect(() => holdConfetti(), []);
   const score = [match.rounds.filter((r) => r.winner === "a").length, match.rounds.filter((r) => r.winner === "b").length];
   const aWon = match.winner_id === a.id, winner = aWon ? a : b;
@@ -90,64 +90,60 @@ export default function MatchRecap({ match, a, b, stage, played, result, share, 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="block max-h-[92dvh] max-w-xl space-y-6 overflow-y-auto">
         <div className="pr-10">
-          <DialogTitle className="font-display text-xl font-bold">{played ? `${winner.name} wins` : `${a.name} vs ${b.name}`}</DialogTitle>
+          <DialogTitle>{winner.name} wins</DialogTitle>
           <DialogDescription>{stage}, best of three</DialogDescription>
-          {played && result && <p className="mt-3 flex items-center gap-2.5"><CupCrown result={result} /><CupTitle result={result} /></p>}
+          {result && <p className="mt-3 flex items-center gap-2.5"><CupCrown result={result} /><CupTitle result={result} /></p>}
         </div>
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
-          <Face p={a} won={!played || aWon} />
-          <p className="font-score pb-12 text-5xl font-extrabold leading-none">{played ? `${score[0]}–${score[1]}` : "vs"}</p>
-          <Face p={b} won={!played || !aWon} />
+          <Face p={a} won={aWon} />
+          <p className="font-score pb-12 text-5xl font-extrabold leading-none">{score[0]}–{score[1]}</p>
+          <Face p={b} won={!aWon} />
         </div>
-        {played && share && <div className="flex justify-center"><ShareButton moment={share} label="Share this match" /></div>}
+        {share && <div className="flex justify-center"><ShareButton moment={share} label="Share this match" /></div>}
 
-        {!played ? <p className="text-center text-muted-foreground">This match hasn't been played yet.</p> : (
-          <>
-            {bouts && (
-              <section aria-labelledby="why">
-                <h3 id="why" className="font-semibold">Why {winner.name} won</h3>
-                <ul className="mt-2 space-y-2">{whyItWon({ name: a.name, power: a.power, stats: a.stats as any }, { name: b.name, power: b.power, stats: b.stats as any }, bouts).map((r) => <li key={r} className="leading-relaxed">{r}</li>)}</ul>
-              </section>
-            )}
+        {bouts && (
+          <section aria-labelledby="why">
+            <h3 id="why" className="font-semibold">Why {winner.name} won</h3>
+            <ul className="mt-2 space-y-2">{whyItWon({ name: a.name, power: a.power, stats: a.stats as any }, { name: b.name, power: b.power, stats: b.stats as any }, bouts).map((r) => <li key={r} className="leading-relaxed">{r}</li>)}</ul>
+          </section>
+        )}
 
-            <section aria-labelledby="paper">
-              <h3 id="paper" className="font-semibold">On paper</h3>
-              <dl className="mt-3 space-y-2 text-sm">
-                {[...STAT_KEYS.map((k) => [NAMES[k], a.stats[k] ?? 0, b.stats[k] ?? 0, 100] as const), ["Power", a.power, b.power, Math.max(a.power, b.power)] as const].map(([name, x, y, max]) => (
-                  <div key={name} className="grid grid-cols-[2.25rem_1fr_5rem_1fr_2.25rem] items-center gap-2">
-                    <dd className={cn("font-score text-right text-base", x > y ? "font-bold" : "text-muted-foreground")}>{x}</dd>
-                    <span className="flex h-2 justify-end overflow-hidden rounded-full bg-secondary" aria-hidden><span className="rounded-full bg-primary" style={{ width: `${(x / max) * 100}%` }} /></span>
-                    <dt className="text-center text-muted-foreground">{name}</dt>
-                    <span className="flex h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><span className="rounded-full bg-foreground/70" style={{ width: `${(y / max) * 100}%` }} /></span>
-                    <dd className={cn("font-score text-base", y > x ? "font-bold" : "text-muted-foreground")}>{y}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+        <section aria-labelledby="paper">
+          <h3 id="paper" className="font-semibold">On paper</h3>
+          <dl className="mt-3 space-y-2 text-sm">
+            {[...STAT_KEYS.map((k) => [NAMES[k], a.stats[k] ?? 0, b.stats[k] ?? 0, 100] as const), ["Power", a.power, b.power, Math.max(a.power, b.power)] as const].map(([name, x, y, max]) => (
+              <div key={name} className="grid grid-cols-[2.25rem_1fr_5rem_1fr_2.25rem] items-center gap-2">
+                <dd className={cn("font-score text-right text-base", x > y ? "font-bold" : "text-muted-foreground")}>{x}</dd>
+                <span className="flex h-2 justify-end overflow-hidden rounded-full bg-secondary" aria-hidden><span className="rounded-full bg-primary" style={{ width: `${(x / max) * 100}%` }} /></span>
+                <dt className="text-center text-muted-foreground">{name}</dt>
+                <span className="flex h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><span className="rounded-full bg-foreground/70" style={{ width: `${(y / max) * 100}%` }} /></span>
+                <dd className={cn("font-score text-base", y > x ? "font-bold" : "text-muted-foreground")}>{y}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-            {bouts ? (
-              <section aria-labelledby="bouts">
-                <h3 id="bouts" className="font-semibold">Bout by bout</h3>
-                <p className="mt-1 flex flex-wrap gap-x-5 text-sm text-muted-foreground"><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-primary" />{a.name}'s HP</span><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-foreground/70" />{b.name}'s HP</span></p>
-                <ol className="mt-3 space-y-3">{bouts.map((x, i) => <BoutCard key={i} bout={x} n={i + 1} a={a} b={b} />)}</ol>
-              </section>
-            ) : (
-              <section aria-labelledby="rounds">
-                <h3 id="rounds" className="font-semibold">Round by round</h3>
-                <ol className="mt-3 space-y-2">
-                  {match.rounds.map((r, i) => (
-                    <li key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg bg-card px-3 py-2.5 text-sm">
-                      <span className={cn("truncate", r.winner === "a" ? "font-semibold" : "text-muted-foreground")}>{a.name}</span>
-                      <span className="text-center"><span className="block text-xs text-muted-foreground">{NAMES[r.attribute] ?? r.attribute}</span><span className="font-score text-base font-semibold">{Math.round(r.a_value)} to {Math.round(r.b_value)}</span></span>
-                      <span className={cn("truncate text-right", r.winner === "b" ? "font-semibold" : "text-muted-foreground")}>{b.name}</span>
-                    </li>
-                  ))}
-                </ol>
-                {match.commentary && <p className="mt-3 text-sm text-muted-foreground">{match.commentary}</p>}
-              </section>
-            )}
-          </>
+        {bouts ? (
+          <section aria-labelledby="bouts">
+            <h3 id="bouts" className="font-semibold">Bout by bout</h3>
+            <p className="mt-1 flex flex-wrap gap-x-5 text-sm text-muted-foreground"><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-primary" />{a.name}'s HP</span><span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-foreground/70" />{b.name}'s HP</span></p>
+            <ol className="mt-3 space-y-3">{bouts.map((x, i) => <BoutCard key={i} bout={x} n={i + 1} a={a} b={b} />)}</ol>
+          </section>
+        ) : (
+          <section aria-labelledby="rounds">
+            <h3 id="rounds" className="font-semibold">Round by round</h3>
+            <ol className="mt-3 space-y-2">
+              {match.rounds.map((r, i) => (
+                <li key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg bg-card px-3 py-2.5 text-sm">
+                  <span className={cn("truncate", r.winner === "a" ? "font-semibold" : "text-muted-foreground")}>{a.name}</span>
+                  <span className="text-center"><span className="block text-xs text-muted-foreground">{NAMES[r.attribute] ?? r.attribute}</span><span className="font-score text-base font-semibold">{Math.round(r.a_value)} to {Math.round(r.b_value)}</span></span>
+                  <span className={cn("truncate text-right", r.winner === "b" ? "font-semibold" : "text-muted-foreground")}>{b.name}</span>
+                </li>
+              ))}
+            </ol>
+            {match.commentary && <p className="mt-3 text-sm text-muted-foreground">{match.commentary}</p>}
+          </section>
         )}
       </DialogContent>
     </Dialog>

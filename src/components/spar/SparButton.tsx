@@ -79,7 +79,7 @@ function ChooseMine({ foe, userId, onClose, onStart, onNavigate }: { foe: SparTa
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="flex max-h-[92dvh] w-[95vw] max-w-md flex-col gap-4">
+      <DialogContent className="flex max-h-[92dvh] w-[95vw] max-w-md flex-col gap-4">
         <div className="flex items-center gap-4 pr-8">
           <img src={foe.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
           <div className="min-w-0">

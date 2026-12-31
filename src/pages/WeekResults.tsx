@@ -16,6 +16,7 @@ import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
 import { logEvent, weekLabel, type Bracket, type GameWeek, type Match } from "@/lib/tournament";
 import JoinCard from "@/components/share/JoinCard";
+import { useKept } from "@/hooks/useKept";
 import { scrollToPageTop } from "@/lib/scrollToPageTop";
 import { withIdentified } from "@/lib/identified";
 
@@ -35,7 +36,10 @@ function Results({ weekId }: { weekId: string }) {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [finished, setFinished] = useState<Record<string, boolean>>({});
+  const [finished, setFinished] = useState(false);
+  // Coming back from a spider's page goes to the end, not through every round again.
+  const [seen, setSeen] = useKept(`cup-seen:${weekId}`, false);
+  const [returning] = useState(seen);
   const viewedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -78,9 +82,9 @@ function Results({ weekId }: { weekId: string }) {
   const mFor = useCallback((b?: Bracket) => (b ? matches.filter((m) => m.bracket_id === b.id) : []), [matches]);
 
   const onGlobalFinished = useCallback(async () => {
-    setFinished((f) => ({ ...f, global: true }));
+    setFinished(true); setSeen(true);
     // The winner appears at the top, wherever they'd scrolled to while watching.
-    scrollToPageTop(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+    if (!returning) scrollToPageTop(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     const champKey = `${weekId}:champion`;
     if (!viewedRef.current.has(champKey)) {
       viewedRef.current.add(champKey);
@@ -93,7 +97,7 @@ function Results({ weekId }: { weekId: string }) {
       });
     }
     if (user) await db.from("result_views").upsert({ user_id: user.id, week_id: weekId, reached_champion: true, updated_at: new Date().toISOString() }, { onConflict: "user_id,week_id" });
-  }, [user, isDemo, week?.is_test, weekId]);
+  }, [user, isDemo, week?.is_test, weekId, returning, setSeen]);
 
   const champ = (b?: Bracket) => b?.participants.find((p) => p.id === b.champion_participant_id);
   const label = weekLabel(week);
@@ -125,7 +129,7 @@ function Results({ weekId }: { weekId: string }) {
     <>
     <Page>
       <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
-      <PageTitle title="Spider Cup" action={finished.global ? <ShareButton moment={moment} /> : undefined}>{label}</PageTitle>
+      <PageTitle title="Spider Cup" action={finished ? <ShareButton moment={moment} /> : undefined}>{label}</PageTitle>
       {!global ? (
         <div className="rounded-2xl bg-card p-8 text-center sm:p-12">
           <h2 className="font-display text-xl font-bold">There was no Cup that week</h2>
@@ -134,9 +138,9 @@ function Results({ weekId }: { weekId: string }) {
         </div>
       ) : (
         <div className="space-y-10">
-          {finished.global && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} share={moment} />}
-          <BracketView key={global.id} bracket={global} result={result} matches={mFor(global)} week={week} myUserId={user?.id} onFinished={onGlobalFinished} />
-          {finished.global && <JoinCard title="Think you can find a better one?" />}
+          {finished && gChamp && <ChampionReveal champion={gChamp} result={result} title={`Winner, ${label.replace(/^W/, "w")}`} recap={global.final_recap} share={moment} quiet={returning} />}
+          <BracketView key={global.id} playback={!returning} bracket={global} result={result} matches={mFor(global)} week={week} myUserId={user?.id} onFinished={onGlobalFinished} />
+          {finished && <JoinCard title="Think you can find a better one?" />}
         </div>
       )}
     </Page>

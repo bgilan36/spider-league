@@ -66,7 +66,7 @@ export default function SpiderImageCropper({ file, onCancel, onConfirm, title = 
 
   return (
     <Dialog open={Boolean(file)} onOpenChange={(open) => { if (!open && !saving) onCancel(); }}>
-      <DialogContent className="max-h-[calc(100dvh-1rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)_auto_auto_auto]">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

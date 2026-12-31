@@ -194,12 +194,12 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               {(offer.data?.opponents ?? [null, null, null]).map((o, i) => o ? (
                 <li key={o.id} className="flex min-w-0 gap-3 rounded-xl border border-border p-2.5 sm:flex-col sm:p-3">
-                  <img src={o.image_url} alt="" loading="lazy" className="h-[6.5rem] w-24 shrink-0 rounded-lg object-cover sm:aspect-square sm:h-auto sm:w-full" />
+                  <img src={o.image_url} alt="" loading="lazy" className="h-[6.5rem] w-24 shrink-0 rounded-lg object-cover max-[359px]:h-20 max-[359px]:w-20 sm:aspect-square sm:h-auto sm:w-full" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className="line-clamp-2 break-words font-semibold leading-snug max-sm:line-clamp-1">{o.nickname}</p>
                     <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />
                     <p className="hidden truncate text-sm text-muted-foreground sm:block">Caught by {o.owner_name}</p>
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-1 sm:block sm:pt-3">
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-1 max-[359px]:flex-col max-[359px]:items-stretch sm:block sm:pt-3">
                       <p className="min-w-0 text-sm leading-snug text-muted-foreground"><span className="font-score text-xl font-bold leading-none text-foreground">{o.power_score}</span> Power<span className={cn("block font-medium", o.difficulty === "tougher" ? "text-critical" : "text-foreground")}>{DIFFICULTY[o.difficulty]}</span></p>
                       <Button size="sm" className="shrink-0 sm:mt-3 sm:w-full" disabled={!!fighting} onClick={() => fight(o)} aria-label={`Spar against ${o.nickname}`}>{fighting === o.id && <Loader2 className="animate-spin" />}Spar</Button>
                     </div>
