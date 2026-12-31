@@ -2,8 +2,9 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0
 import { cupResult } from "../_shared/cup-award.ts";
 import { STARTER_IMAGE_PATTERN, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { finishDepth, localParts, openWeekFor, type Participant } from "../_shared/tournament-engine.ts";
+import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
-import { relaunchEmail, weeklyEmail, type Footer, type Mail } from "./email-templates.ts";
+import { DESIGNS, relaunchEmail, weeklyEmail, type Design, type Footer, type Mail, type RelaunchFacts } from "./email-templates.ts";
 import { log } from "./pipeline.ts";
 
 type DB = SupabaseClient<any, "public", any>;
@@ -40,11 +41,11 @@ const footerFor = (token: string, kind: Kind, address: string): Footer => kind =
   ? { why: "You're getting this one because you have a Spider League account.", stop: unsubLink(token, "all"), stopLabel: "Stop all email", address }
   : { why: "One email a week, because you play Spider League.", stop: unsubLink(token, "weekly_results"), stopLabel: "Stop the Sunday email", address };
 
-interface Switches { weekly_email: boolean; relaunch_email: boolean; new_spider_email: boolean; postal_address: string }
+interface Switches { weekly_email: boolean; relaunch_email: boolean; new_spider_email: boolean; postal_address: string; relaunch_design: Design }
 export async function switches(db: DB): Promise<Switches> {
-  const { data, error } = await db.from("site_alerts").select("weekly_email, relaunch_email, new_spider_email, postal_address").eq("id", 1).maybeSingle();
+  const { data, error } = await db.from("site_alerts").select("weekly_email, relaunch_email, new_spider_email, postal_address, relaunch_design").eq("id", 1).maybeSingle();
   if (error) throw error;
-  return { weekly_email: false, relaunch_email: false, new_spider_email: false, ...data, postal_address: (data?.postal_address ?? "").trim() };
+  return { weekly_email: false, relaunch_email: false, new_spider_email: false, ...data, postal_address: (data?.postal_address ?? "").trim(), relaunch_design: DESIGNS.includes(data?.relaunch_design) ? data!.relaunch_design : "spider" };
 }
 
 async function allUsers(db: DB) {
@@ -108,7 +109,7 @@ export async function buildWeeklyEmail(db: DB, week: any, userId: string, token:
   }).sort((a, b) => a.left - b.left || b.power - a.power);
   const { count } = await db.from("spiders").select("id", { count: "exact", head: true }).eq("owner_id", userId).eq("is_approved", true).not("image_url", "like", STARTER_IMAGE_PATTERN);
   return weeklyEmail({
-    weekId: week.id, entered: field.length, finalNote: final?.commentary ?? null, mine, hasSpider: !!count, nextCup: nextCupDay(), updates: updatesFor(week),
+    weekId: week.id, entered: field.length, finalNote: final?.commentary ?? null, mine, hasSpider: !!count, nextCup: nextCupDay(), updates: updatesFor(week), fact: factFor(week),
     champion: { name: verified ? plainName(champ.name) : champ.name, kind: kindOf(champ.species), owner: champ.owner_name, image_url: champ.image_url, mine: verified && champ.owner_id === userId, verified },
   }, footerFor(token, "weekly_results", address));
 }
@@ -127,11 +128,24 @@ export async function returningSpider(db: DB, userId: string) {
   const winners = new Set((won ?? []).map((t: any) => t.spider_id));
   const free = all.filter((s) => !winners.has(s.id)).sort((a, b) => cups(a.id) - cups(b.id) || b.power_score - a.power_score);
   const pick = free[0] ?? all[0];
-  return { name: plainName(pick.nickname), image_url: pick.image_url, canEnter: !!free.length && TOURNAMENT.OLDER_SPIDERS };
+  return { name: plainName(pick.nickname), image_url: pick.image_url, power: pick.power_score, canEnter: !!free.length && TOURNAMENT.OLDER_SPIDERS };
 }
 
-export async function buildRelaunchEmail(db: DB, userId: string, token: string, address: string, asNewcomer = false): Promise<Mail> {
-  return relaunchEmail({ spider: asNewcomer ? null : await returningSpider(db, userId), nextCup: nextCupDay(), inviteUrl: `${TOURNAMENT.SITE_URL}/?ref=${userId}` }, footerFor(token, "relaunch", address));
+/** The winner of the last real Cup, by the site's own check. */
+export async function lastChampion(db: DB): Promise<(NonNullable<RelaunchFacts["champion"]> & { owner_id: string }) | null> {
+  const { data: week } = await db.from("game_weeks").select("*").eq("is_test", false).eq("status", "published").order("published_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: cup } = week ? await db.from("brackets").select("type, week_id, participants, champion_participant_id").eq("week_id", week.id).eq("type", "global").maybeSingle() : { data: null };
+  const won = cupResult(week, cup), c = won && (cup!.participants as Participant[]).find((x) => x.id === won.winnerParticipantId);
+  // The photo and Power as they are now, in case it has been identified again or sparred since.
+  const { data: now } = c ? await db.from("spiders").select("id, nickname, species, image_url, power_score").eq("id", c.spider_id!).maybeSingle() : { data: null };
+  return now ? { id: now.id, name: plainName(now.nickname), kind: kindOf(now.species), image_url: now.image_url, power: now.power_score, owner: c!.owner_name, owner_id: c!.owner_id! } : null;
+}
+
+export async function buildRelaunchEmail(db: DB, userId: string, token: string, address: string, design: Design, champion: Awaited<ReturnType<typeof lastChampion>>, asNewcomer = false): Promise<Mail> {
+  return relaunchEmail({
+    spider: asNewcomer ? null : await returningSpider(db, userId), champion: champion && (asNewcomer || champion.owner_id !== userId) ? champion : null,
+    nextCup: nextCupDay(), inviteUrl: `${TOURNAMENT.SITE_URL}/?ref=${userId}`,
+  }, footerFor(token, "relaunch", address), design);
 }
 
 /** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
@@ -242,18 +256,19 @@ export async function sendRelaunch(db: DB, now = new Date()) {
     const { data: due } = await db.from("game_weeks").select("id").eq("is_test", false).neq("status", "published").lte("locks_at", now.toISOString()).limit(1);
     if (due?.length) return { waitingForTheCup: true };
   }
-  const users = await allUsers(db);
-  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (uid, token) => buildRelaunchEmail(db, uid, token, on.postal_address));
+  const users = await allUsers(db), champion = await lastChampion(db);
+  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (uid, token) => buildRelaunchEmail(db, uid, token, on.postal_address, on.relaunch_design, champion));
 }
 
 // ---------- For the admin page ----------
-export type Sample = "weekly" | "relaunch" | "relaunch_first";
+/** Which email to draw: the weekly one, or a relaunch design, as someone with a spider or without one would get it. */
+export interface Sample { which: "weekly" | Design; first?: boolean }
 const NO_ADDRESS = "[your mailing address]";
 
-export async function sample(db: DB, which: Sample, userId: string): Promise<{ mail: Mail; token: string }> {
+export async function sample(db: DB, { which, first }: Sample, userId: string): Promise<{ mail: Mail; token: string }> {
   const token = (await settingsFor(db, [userId])).get(userId)?.unsubscribe_token;
   const address = (await switches(db)).postal_address || NO_ADDRESS;
-  if (which !== "weekly") return { token, mail: await buildRelaunchEmail(db, userId, token, address, which === "relaunch_first") };
+  if (which !== "weekly") return { token, mail: await buildRelaunchEmail(db, userId, token, address, which, await lastChampion(db), first) };
   const { data: week } = await db.from("game_weeks").select("*").eq("status", "published").is("no_cup_reason", null).order("published_at", { ascending: false }).limit(1).maybeSingle();
   const mail = week ? await buildWeeklyEmail(db, week, userId, token, address) : null;
   if (!mail) throw new Error("No Cup has finished yet, so there's nothing to show.");
@@ -261,12 +276,12 @@ export async function sample(db: DB, which: Sample, userId: string): Promise<{ m
 }
 
 /** One copy to the admin's own address. Leaves no mark in email_log. */
-export async function sendTest(db: DB, which: Sample, userId: string) {
+export async function sendTest(db: DB, what: Sample, userId: string) {
   if (!emailConfigured()) throw new Error("Resend isn't connected.");
   const { data } = await db.auth.admin.getUserById(userId);
   const to = data?.user?.email;
   if (!to) throw new Error("Your account has no email address.");
-  const { mail, token } = await sample(db, which, userId);
+  const { mail, token } = await sample(db, what, userId);
   await sendEmail(to, { ...mail, subject: `[Test] ${mail.subject}` }, unsubLink(token, "all"));
   return { to, subject: mail.subject };
 }

@@ -58,6 +58,8 @@ export interface WeeklyFacts {
   /** "Sunday, January 10" */
   nextCup: string;
   updates: Update[];
+  /** One true thing about spiders. */
+  fact: string;
 }
 
 /** The one weekly email: who won, how yours did, the next Cup, and what's new. */
@@ -86,12 +88,19 @@ ${c.image_url ? `<tr><td>${photo(c.image_url, c.name)}</td></tr>` : ""}`;
 
   const news = f.updates.length ? section(h2("New in Spider League this week") + list(f.updates) + p("Got an idea for what we should build next? Reply to this email and tell us.", 20)) : "";
   // The winner's logo takes the place of the usual bar, so the name appears once.
-  return { subject, html: shell(preheader, winner + watch + mine + next + news, footer, wild ? BAR : "") };
+  const fact = section(h2("Spider fact of the week") + p(esc(f.fact)));
+  return { subject, html: shell(preheader, winner + watch + mine + next + news + fact, footer, wild ? BAR : "") };
 }
+
+/** Three takes on the same invitation. The owner picks one in Admin, Emails. */
+export const DESIGNS = ["spider", "rival", "letter"] as const;
+export type Design = (typeof DESIGNS)[number];
 
 export interface RelaunchFacts {
   /** Their own spider and whether it can still go into a Cup (a past winner sits out), or null if they never added one. */
-  spider: { name: string; image_url: string; canEnter: boolean } | null;
+  spider: { name: string; image_url: string; power: number; canEnter: boolean } | null;
+  /** The last Cup's verified winner, if there was one and it isn't theirs. */
+  champion: { id: string; name: string; kind: string; image_url: string; power: number; owner: string | null } | null;
   nextCup: string;
   /** Joins credited to this player. */
   inviteUrl: string;
@@ -102,11 +111,16 @@ const RELAUNCHED = [
   { title: "Sparring on weekdays", text: "Pick an opponent and time your attacks. A win makes your spider stronger for Sunday." },
   { title: "A whole new look", text: "We redesigned everything, from the logo to the bracket. Add a photo and we'll tell you what kind of spider it is." },
 ];
+const CAMPAIGN = "relaunch_2027";
+const gap = (h: number) => `<div style="height:${h}px;line-height:0;font-size:0">&nbsp;</div>`;
+const mailto = (f: RelaunchFacts) => `mailto:?subject=${encodeURIComponent("Bet my spider beats yours")}&body=${encodeURIComponent(`I'm playing Spider League. You photograph real spiders, and they fight it out in a tournament every Sunday. Come and lose to me: ${f.inviteUrl}`)}`;
+const news = () => row(h2("What's new") + list(RELAUNCHED), "28px 28px 0");
+const invite = (f: RelaunchFacts) => section(h2("Bring someone to beat") + p("The Cup is more fun against people you know. Invite a friend, a sibling, or whoever yells when there's a spider in the shower.") + gap(20) + button(mailto(f), "Invite a friend", true));
+const goodbye = row(p("See you Sunday.", 0), "28px 28px 0");
 
-/** One email to everyone who has tried it, inviting them back. */
-export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
-  const campaign = "relaunch_2027", s = f.spider;
-  const invite = `mailto:?subject=${encodeURIComponent("Bet my spider beats yours")}&body=${encodeURIComponent(`I'm playing Spider League. You photograph real spiders, and they fight it out in a tournament every Sunday. Come and lose to me: ${f.inviteUrl}`)}`;
+/** A: their own spider, waiting to be let back in. */
+function spiderEmail(f: RelaunchFacts, footer: Footer): Mail {
+  const s = f.spider;
   const title = s ? `${s.name} has unfinished business` : "There's a spider tournament every Sunday now";
   const preheader = s ? (s.canEnter ? `There's a Spider Cup every Sunday now, and ${s.name} is allowed in.` : "There's a Spider Cup every Sunday now, and a lot more to come back to.") : "One photo of a real spider gets you in.";
   const intro = s
@@ -114,11 +128,50 @@ export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
       + p(s.canEnter ? `Log in this week and <b>${esc(s.name)}</b> goes into the next Cup, on ${f.nextCup}. Catch a new spider and it goes in at full strength.` : `<b>${esc(s.name)}</b> has already won a Cup, so it's time to find the next one. Add a new spider before ${f.nextCup} and it's in.`)
     : p("You joined Spider League but never added a spider, and this is a good week to start. Every Sunday, everyone's spiders go into one bracket and one comes out the champion.")
       + p(`All you need is a photo of a real spider before ${f.nextCup}. Try where the walls meet the ceiling, around the window frames, or in the garage. Stand back and zoom in.`);
-  const go = s?.canEnter ? button(utm("/auth", campaign), `Log in and enter ${s.name.length > 18 ? "it" : s.name}`) : button(utm("/upload", campaign), s ? "Add a new spider" : "Add my first spider");
+  const go = s?.canEnter ? button(utm("/auth", CAMPAIGN), `Log in and enter ${s.name.length > 18 ? "it" : s.name}`) : button(utm("/upload", CAMPAIGN), s ? "Add a new spider" : "Add my first spider");
   const body = row(h1(title) + intro, "28px 28px 0") + row(go, "24px 28px 28px")
     + `<tr><td>${photo(s?.image_url ?? `${ART}/ceiling.jpg`, s?.name ?? "A cellar spider where a wall meets the ceiling")}</td></tr>`
-    + row(h2("What's new") + list(RELAUNCHED), "28px 28px 0")
-    + section(h2("Bring someone to beat") + p("The Cup is more fun against people you know. Invite a friend, a sibling, or whoever yells when there's a spider in the shower.") + `<div style="height:20px;line-height:0;font-size:0">&nbsp;</div>` + button(invite, "Invite a friend", true))
-    + row(p("See you Sunday.", 0), "28px 28px 0");
+    + news() + invite(f) + goodbye;
   return { subject: title, html: shell(preheader, body, footer) };
+}
+
+/** B: a challenge from the spider that won on Sunday. */
+function rivalEmail(f: RelaunchFacts, footer: Footer): Mail {
+  const s = f.spider, c = f.champion!;
+  const title = s ? `Could ${s.name} beat ${c.name}?` : `Somebody has to beat ${c.name}`;
+  const short = c.power - (s?.power ?? 0);
+  const odds = short <= 0 ? `On paper, ${esc(s?.name)} is the stronger spider.` : short <= 25 ? "On paper, there isn't much in it." : "On paper it would be an upset, and upsets are the fun part.";
+  const tile = (src: string | null, name: string, line: string, power: string) => `${src ? `<img src="${esc(src)}" width="244" alt="${esc(name)}" style="display:block;width:100%;height:auto;border:0;border-radius:12px">` : `<div style="border:2px dashed ${ACTION};border-radius:12px;padding:37% 0;text-align:center;font-size:16px;line-height:24px;font-weight:700;color:${ACTION}">Your spider<br>goes here</div>`}
+<div style="padding-top:10px;font-size:18px;line-height:24px;font-weight:800">${esc(name)}</div><div style="font-size:14px;line-height:20px;color:${SOFT}">${esc(line)}</div>${power ? `<div style="font-size:14px;line-height:20px;font-weight:700">${esc(power)}</div>` : ""}`;
+  const pair = row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="50%" valign="top" style="padding-right:8px">${s ? tile(s.image_url, s.name, "Yours", `${Math.round(s.power)} Power`) : tile(null, "To be decided", "One photo gets you in", "")}</td><td width="50%" valign="top" style="padding-left:8px">${tile(c.image_url, c.name, "Sunday's champion", `${Math.round(c.power)} Power`)}</td></tr></table>`, "24px 28px 0");
+  const text = s
+    ? p(`<b>${esc(c.name)}</b> won Sunday's Spider Cup, our new weekly tournament. ${odds}`)
+      + p(`You can settle it this week. Spar with ${esc(c.name)}, and a win makes ${esc(s.name)} stronger. ${s.canEnter ? `Then log in before ${f.nextCup} and ${esc(s.name)} is in the next Cup.` : `Then add a new spider before ${f.nextCup} for the next Cup.`}`)
+    : p(`<b>${esc(c.name)}</b> won Sunday's Spider Cup, our new weekly tournament. All you need to take it on is a spider of your own, and one photo of a real one will do.`)
+      + p(`Add yours before ${f.nextCup} and it's in the next Cup too. Try the ceiling corners, the window frames or the garage.`);
+  const go = s ? button(utm(`/spiders/${c.id}`, CAMPAIGN), `Spar with ${c.name.length > 18 ? "the champion" : c.name}`) : button(utm("/upload", CAMPAIGN), "Add my first spider");
+  const body = row(h1(title), "28px 28px 0") + pair + row(text, "8px 28px 0") + row(go, "24px 28px 0") + section(h2("What's new") + list(RELAUNCHED)) + invite(f) + goodbye;
+  return { subject: title, html: shell(`${c.name} won Sunday's Spider Cup. The next one is ${f.nextCup}.`, body, footer) };
+}
+
+/** C: a short note from the person who makes it. No pictures, one button. */
+function letterEmail(f: RelaunchFacts, footer: Footer): Mail {
+  const s = f.spider;
+  const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${ACTION};font-weight:700">${esc(label)}</a>`;
+  const body = row(
+    p("Hi,", 0)
+    + p(s ? "You played Spider League a while back. I've rebuilt most of it since then, and I'd love for you to give it another go." : "You joined Spider League a while back but never added a spider. I've rebuilt most of it since then, and I think you'd enjoy it now.", 16)
+    + p("The big change is Sundays. Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion. During the week you can spar with other players to make yours stronger. It all has a new look too.", 16)
+    + p(s ? (s.canEnter ? `<b>${esc(s.name)}</b> is still on your team. Log in this week and it goes into the next Cup, on ${f.nextCup}.` : `<b>${esc(s.name)}</b> already has a Cup to its name, so find it a teammate before the next one, on ${f.nextCup}.`) : `All you need is a photo of one real spider before ${f.nextCup}. There's probably one on your ceiling.`, 16)
+    + gap(24) + button(utm(s?.canEnter ? "/auth" : "/upload", CAMPAIGN), s ? "Take another look" : "Add my first spider")
+    + p(`If you know someone who'd like this, ${link(mailto(f), "send them an invitation")}. It's more fun with a rival.`, 24)
+    + p("And tell me what you think. If you reply to this email, it comes straight to me.", 16)
+    + p("Brian<br>I make Spider League", 16), "32px 28px 0");
+  return { subject: "I rebuilt Spider League", html: shell(s ? "There's a tournament every Sunday now." : "There's a tournament every Sunday now, and one photo gets you in.", body, footer) };
+}
+
+/** One email to everyone who has tried it, inviting them back. Without a champion to point to, B falls back to A. */
+export function relaunchEmail(f: RelaunchFacts, footer: Footer, design: Design = "spider"): Mail {
+  if (design === "letter") return letterEmail(f, footer);
+  return design === "rival" && f.champion ? rivalEmail(f, footer) : spiderEmail(f, footer);
 }

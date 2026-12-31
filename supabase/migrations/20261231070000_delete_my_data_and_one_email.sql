@@ -173,8 +173,10 @@ GRANT EXECUTE ON FUNCTION public.player_spider_ids(uuid), public.player_files(uu
 
 -- 8. One email a week, on Sunday, plus one relaunch email. Both stay off until the owner switches them on.
 ALTER TABLE public.site_alerts ADD COLUMN IF NOT EXISTS weekly_email boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS relaunch_email boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS postal_address text NOT NULL DEFAULT '' CHECK (char_length(postal_address) <= 200);
-GRANT UPDATE (weekly_email, relaunch_email, postal_address) ON public.site_alerts TO authenticated;
+  ADD COLUMN IF NOT EXISTS postal_address text NOT NULL DEFAULT '' CHECK (char_length(postal_address) <= 200),
+  -- Which of the three relaunch emails goes out.
+  ADD COLUMN IF NOT EXISTS relaunch_design text NOT NULL DEFAULT 'spider' CHECK (relaunch_design IN ('spider', 'rival', 'letter'));
+GRANT UPDATE (weekly_email, relaunch_email, postal_address, relaunch_design) ON public.site_alerts TO authenticated;
 ALTER TABLE public.email_log DROP CONSTRAINT IF EXISTS email_log_kind_check;
 ALTER TABLE public.email_log ADD CONSTRAINT email_log_kind_check CHECK (kind IN ('weekly_results', 'friday_nudge', 'relaunch'));
 CREATE INDEX IF NOT EXISTS email_log_when ON public.email_log (created_at);
