@@ -2,7 +2,7 @@ import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.t
 import { catchesFrom, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
-import { DESIGNS, relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
+import { relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
 import { buildWeeklyEmail, sendRelaunch, sendWeekly } from "./emails.ts";
 
 type Row = Record<string, any>;
@@ -25,14 +25,12 @@ Deno.test("the gold logo is only for a verified winner, and the winner's own ema
   assertEquals(weeklyEmail({ ...facts, champion: { ...facts.champion, mine: true } }, footer).subject, "Your spider won the Spider Cup");
 });
 const relaunch = { nextCup: "Sunday, January 10", inviteUrl: "https://spiderleague.app/?ref=1" };
-Deno.test("every relaunch design says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
-  for (const design of DESIGNS) {
-    const { html, subject } = relaunchEmail(relaunch, footer, design);
-    for (const want of ["new Spider League", "one comes out the champion", "Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop"]) assert(html.includes(want), `${design}: ${want}`);
-    assert(/[Ss]par/.test(html) && !html.includes("undefined") && !html.includes("Brian"), design);
-    assertEquals(html.split("border-radius:10px").length, 2, `${design}: one button`);
-    assert(subject.length <= 30, subject);
-  }
+Deno.test("the relaunch says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
+  const { html, subject } = relaunchEmail(relaunch, footer);
+  for (const want of ["new Spider League", "one comes out the champion", "You can spar all week", "Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop"]) assert(html.includes(want), want);
+  assert(!html.includes("undefined") && !html.includes("Brian"));
+  assertEquals(html.split("border-radius:10px").length, 2, "one button");
+  assertEquals(subject, "There's a new Spider League");
 });
 Deno.test("a different fact each week", () => {
   const facts = ["2026-12-28", "2027-01-04", "2027-01-11"].map((d) => factFor({ starts_at: `${d}T08:00:00Z` }));

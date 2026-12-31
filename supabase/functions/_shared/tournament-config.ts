@@ -51,8 +51,8 @@ export const TOURNAMENT = {
   RESULTS_ACTIVE_DAYS: 90,
   /** Resend's free plan stops at 100 a day. This counts everything we send in any 24 hours and leaves a little room. */
   EMAIL_DAILY_LIMIT: 90,
-  /** The one relaunch email. Sent in the evenings, Pacific time, until everyone has had it. DESIGN is one of the three in weekly-tournament/email-templates.ts. */
-  RELAUNCH: { ID: "relaunch-2027-01", FROM: "2027-01-03T17:30:00-08:00", HOURS: [17, 21], DESIGN: "note" as "note" | "spot" | "week" },
+  /** The one relaunch email. Sent in the evenings, Pacific time, until everyone has had it. */
+  RELAUNCH: { ID: "relaunch-2027-01", FROM: "2027-01-03T17:30:00-08:00", HOURS: [17, 21] },
 
   /** Lovable AI model used for final recaps. */
   RECAP_MODEL: "google/gemini-3.8-flash",

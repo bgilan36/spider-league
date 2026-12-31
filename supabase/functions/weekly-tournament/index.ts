@@ -3,7 +3,6 @@ import { cupCardPath, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { weekLabel, weekWindow } from "../_shared/tournament-engine.ts";
 import { ensureOpenWeek, log, runPipeline } from "./pipeline.ts";
 import { emailStatus, sample, sendRelaunch, sendTest, sendWeekly, type Sample } from "./emails.ts";
-import { DESIGNS } from "./email-templates.ts";
 import { previewGlobalCup, previewPods } from "./preview.ts";
 
 const corsHeaders = {
@@ -145,7 +144,7 @@ Deno.serve(async (req) => {
       case "email_preview":
       case "email_test": {
         const what: Sample = { which: body.which };
-        if (!["weekly", ...DESIGNS].includes(what.which)) return json({ error: "Unknown email" }, 400);
+        if (!["weekly", "relaunch"].includes(what.which)) return json({ error: "Unknown email" }, 400);
         try {
           return json(action === "email_test" ? { ok: true, ...(await sendTest(admin, what, adminId)) } : { ok: true, ...(await sample(admin, what, adminId)).mail });
         } catch (e) {

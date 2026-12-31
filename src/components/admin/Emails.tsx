@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,16 +8,14 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-type Design = "note" | "spot" | "week";
-type Which = "weekly" | Design;
+type Which = "weekly" | "relaunch";
 interface Status {
-  weekly_email: boolean; relaunch_email: boolean; postal_address: string; relaunch_design: Design; weekly_audience: number; relaunch_audience: number; relaunch_sent: number; relaunch_failed: number;
+  weekly_email: boolean; relaunch_email: boolean; postal_address: string; weekly_audience: number; relaunch_audience: number; relaunch_sent: number; relaunch_failed: number;
   starts: string; daily: number; room: number; next_cup: string; last_stop: { created_at: string; detail: { stopped?: string } } | null;
 }
 const KINDS: { which: Which; label: string }[] = [
-  { which: "weekly", label: "Sunday email" }, { which: "note", label: "Relaunch 1: short note" }, { which: "spot", label: "Relaunch 2: open spot" }, { which: "week", label: "Relaunch 3: the week" },
+  { which: "weekly", label: "Sunday email" }, { which: "relaunch", label: "Relaunch email" },
 ];
-const NUMBER: Record<Design, number> = { note: 1, spot: 2, week: 3 };
 
 async function call(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("weekly-tournament", { body });
@@ -89,7 +87,7 @@ export default function Emails() {
               <div>
                 <Label htmlFor="relaunch-on" className="text-base font-medium">Relaunch email</Label>
                 <p className="mt-0.5 max-w-[60ch] text-sm text-muted-foreground">
-                  Version {NUMBER[status.relaunch_design]}, once, to the {status.relaunch_audience} other players. {started ? "Sent" : `Starts ${starts}, after the Cup, and is sent`} in the evenings, up to {status.daily} emails a day in all, so it takes about four days.
+                  Once, to the {status.relaunch_audience} other players. {started ? "Sent" : `Starts ${starts}, after the Cup, and is sent`} in the evenings, up to {status.daily} emails a day in all, so it takes about four days.
                 </p>
                 {(status.relaunch_sent > 0 || status.relaunch_failed > 0) && <p className="mt-2 text-sm font-medium">{status.relaunch_sent} sent, {left} to go{status.relaunch_failed > 0 && `, ${status.relaunch_failed} refused`}.</p>}
               </div>
@@ -110,10 +108,7 @@ export default function Emails() {
             <>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <p className="min-w-0"><span className="text-muted-foreground">Subject:</span> <b>{shown.subject}</b></p>
-                <div className="flex flex-wrap gap-3">
-                {shown.which === status.relaunch_design && <span className="flex min-h-11 items-center gap-2 text-sm font-medium"><Check className="h-4 w-4 text-primary" />This is the one that goes out</span>}
                 <Button variant="outline" onClick={() => void test()} disabled={!!busy}>{busy === "test" && <Loader2 className="animate-spin" />}Send me a test</Button>
-                </div>
               </div>
               <iframe title="Email preview" srcDoc={shown.html} sandbox="" className="mt-4 h-[720px] w-full rounded-xl border border-border bg-white" />
               <p className="mt-3 text-sm text-muted-foreground">Drawn as if it were going to you.{shown.which === "weekly" && " The winner is from the last Cup that finished."}</p>

@@ -4,7 +4,7 @@ import { STARTER_IMAGE_PATTERN, TOURNAMENT } from "../_shared/tournament-config.
 import { finishDepth, localParts, openWeekFor, type Participant } from "../_shared/tournament-engine.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
-import { relaunchEmail, weeklyEmail, type Design, type Footer, type Mail } from "./email-templates.ts";
+import { relaunchEmail, weeklyEmail, type Footer, type Mail } from "./email-templates.ts";
 import { log } from "./pipeline.ts";
 
 type DB = SupabaseClient<any, "public", any>;
@@ -114,8 +114,8 @@ export async function buildWeeklyEmail(db: DB, week: any, userId: string, token:
   }, footerFor(token, "weekly_results", address));
 }
 
-const buildRelaunchEmail = (userId: string, token: string, address: string, design?: Design) =>
-  relaunchEmail({ nextCup: nextCupDay(), inviteUrl: `${TOURNAMENT.SITE_URL}/?ref=${userId}` }, footerFor(token, "relaunch", address), design);
+const buildRelaunchEmail = (userId: string, token: string, address: string) =>
+  relaunchEmail({ nextCup: nextCupDay(), inviteUrl: `${TOURNAMENT.SITE_URL}/?ref=${userId}` }, footerFor(token, "relaunch", address));
 
 /** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
 export async function activeUserIds(db: DB, users: Awaited<ReturnType<typeof allUsers>>, now = new Date()): Promise<string[]> {
@@ -230,14 +230,13 @@ export async function sendRelaunch(db: DB, now = new Date()) {
 }
 
 // ---------- For the admin page ----------
-/** Which email to draw: the weekly one, or one of the relaunch designs. */
-export interface Sample { which: "weekly" | Design }
+export interface Sample { which: "weekly" | "relaunch" }
 const NO_ADDRESS = "[your mailing address]";
 
 export async function sample(db: DB, { which }: Sample, userId: string): Promise<{ mail: Mail; token: string }> {
   const token = (await settingsFor(db, [userId])).get(userId)?.unsubscribe_token;
   const address = (await switches(db)).postal_address || NO_ADDRESS;
-  if (which !== "weekly") return { token, mail: buildRelaunchEmail(userId, token, address, which) };
+  if (which !== "weekly") return { token, mail: buildRelaunchEmail(userId, token, address) };
   const { data: week } = await db.from("game_weeks").select("*").eq("status", "published").is("no_cup_reason", null).order("published_at", { ascending: false }).limit(1).maybeSingle();
   const mail = week ? await buildWeeklyEmail(db, week, userId, token, address) : null;
   if (!mail) throw new Error("No Cup has finished yet, so there's nothing to show.");
@@ -257,7 +256,7 @@ export async function sendTest(db: DB, what: Sample, userId: string) {
 
 /** Who each email would go to and how far the relaunch has got. */
 export async function emailStatus(db: DB) {
-  const users = await allUsers(db), on = await switches(db), { ID, FROM, DESIGN } = TOURNAMENT.RELAUNCH;
+  const users = await allUsers(db), on = await switches(db), { ID, FROM } = TOURNAMENT.RELAUNCH;
   const [active, everyone] = [await activeUserIds(db, users), await realPlayers(db, users.filter((u) => u.email && !u.email.startsWith("demo+")).map((u) => u.id))];
   const settings = await settingsFor(db, everyone);
   const canGet = new Set(everyone.filter((id) => wants(settings.get(id))));
@@ -266,7 +265,7 @@ export async function emailStatus(db: DB) {
   const count = (s: string) => (rows ?? []).filter((r: any) => r.status === s).length;
   const { data: last } = await db.from("tournament_pipeline_log").select("created_at, week_id, step, status, detail").like("step", "email_%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   return {
-    ...on, relaunch_design: DESIGN, weekly_audience: weekly, relaunch_audience: Math.max(0, canGet.size - weekly), relaunch_sent: count("sent"), relaunch_failed: count("failed"),
+    ...on, weekly_audience: weekly, relaunch_audience: Math.max(0, canGet.size - weekly), relaunch_sent: count("sent"), relaunch_failed: count("failed"),
     starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
   };
 }

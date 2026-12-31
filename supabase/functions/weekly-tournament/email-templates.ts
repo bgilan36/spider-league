@@ -92,11 +92,6 @@ ${c.image_url ? `<tr><td>${photo(c.image_url, c.name)}</td></tr>` : ""}`;
   return { subject, html: shell(preheader, winner + watch + mine + next + news + fact, footer, wild ? BAR : "") };
 }
 
-/** Three takes on the same news. `RELAUNCH.DESIGN` in tournament-config says which one goes out. */
-export const DESIGNS = ["note", "spot", "week"] as const;
-export type Design = (typeof DESIGNS)[number];
-
-/** Nothing here is about the player: people who left months ago won't remember what they called a spider. */
 export interface RelaunchFacts {
   /** "Sunday, January 10" */
   nextCup: string;
@@ -106,15 +101,12 @@ export interface RelaunchFacts {
 
 const CAMPAIGN = "relaunch_2027";
 const gap = (h: number) => `<div style="height:${h}px;line-height:0;font-size:0">&nbsp;</div>`;
-const LOCK = `${TOURNAMENT.LOCK_HOUR - 12} pm Pacific`;
-const invite = (f: RelaunchFacts, before: string, label: string, after = "") => {
-  const href = `mailto:?subject=${encodeURIComponent("Bet my spider beats yours")}&body=${encodeURIComponent(`I'm playing Spider League. You photograph real spiders, and they fight it out in a tournament every Sunday. Come and lose to me: ${f.inviteUrl}`)}`;
-  return `${esc(before)} <a href="${esc(href)}" style="color:${ACTION};font-weight:700">${esc(label)}</a>${esc(after)}`;
-};
 
-/** 1: a short note. The news, one button, no pictures. */
-function noteEmail(f: RelaunchFacts, footer: Footer): Mail {
+/** One short note to everyone who has tried it: the news, one button, no pictures.
+ *  Nothing in it is about the player, since people who left months ago won't remember what they called a spider. */
+export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
   const title = "There's a new Spider League";
+  const invite = `mailto:?subject=${encodeURIComponent("Bet my spider beats yours")}&body=${encodeURIComponent(`I'm playing Spider League. You photograph real spiders, and they fight it out in a tournament every Sunday. Come and lose to me: ${f.inviteUrl}`)}`;
   const body = row(h1(title)
     + p("You signed up a while back, and almost everything has changed since then.", 16)
     + p("<b>There's a tournament every Sunday.</b> Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion.", 16)
@@ -122,42 +114,6 @@ function noteEmail(f: RelaunchFacts, footer: Footer): Mail {
     + p("<b>It has a whole new look,</b> from the logo to the bracket.", 16)
     + p(`The next Cup is ${f.nextCup}, and one photo of a real spider gets you in.`, 16)
     + gap(24) + button(utm("/", CAMPAIGN), "See the new Spider League")
-    + p(invite(f, "It's more fun with a rival, so", "invite a friend", "."), 24), "32px 28px 0");
+    + p(`It's more fun with a rival, so <a href="${esc(invite)}" style="color:${ACTION};font-weight:700">invite a friend</a>.`, 24), "32px 28px 0");
   return { subject: title, html: shell("A tournament every Sunday, sparring all week, and a whole new look.", body, footer) };
-}
-
-/** 2: a bracket with one place left open. The Cup is the news, and the rest comes after it. */
-function spotEmail(f: RelaunchFacts, footer: Footer): Mail {
-  const title = "There's a spot for you in the Spider Cup";
-  const picture = `<tr><td style="background:${INK}">${photo(`${ART}/bracket.png`, "A bracket of eight spiders. One place is still open, and it says You.")}</td></tr>`;
-  const body = picture + row(h1(title)
-    + p("The new Spider League has a tournament every Sunday. Everyone's spiders go into one bracket, and one comes out the champion.", 16)
-    + p(`One photo of a real spider gets you in. Add yours by ${LOCK} on ${f.nextCup}.`, 16)
-    + gap(24) + button(utm("/upload", CAMPAIGN), "Take my spot"), "28px 28px 0")
-    + section(h2("Also new") + list([
-      { title: "Sparring all week", text: "Take on other players' spiders. Winning makes yours a little stronger for Sunday." },
-      { title: "A whole new look", text: "Everything has been redesigned, from the logo to the bracket." },
-    ]) + p(invite(f, "There's room for your friends too.", "Invite someone to beat", "."), 20));
-  return { subject: "Your spot in the Spider Cup", html: shell(`There's a new Spider League, with a tournament every Sunday. The next one is ${f.nextCup}.`, body, footer) };
-}
-
-/** 3: how a week goes now, so there's something to look forward to. */
-function weekEmail(f: RelaunchFacts, footer: Footer): Mail {
-  const title = "A new champion every Sunday";
-  const step = (art: string, title: string, text: string) => `<tr><td width="64" valign="top" style="padding:20px 16px 0 0"><img src="${ART}/${art}.png" width="64" height="64" alt="" style="display:block;border:0;border-radius:14px"></td><td valign="top" style="padding:20px 0 0;font-size:16px;line-height:25px;color:${SOFT}"><b style="font-size:18px;color:${INK}">${esc(title)}</b><br>${esc(text)}</td></tr>`;
-  const body = row(h1(title)
-    + p("There's a new Spider League, and the whole week builds up to Sunday.", 16)
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px">`
-    + step("find", "Find a spider", "Photograph a real one, and see what kind it is and how strong it is.")
-    + step("spar", "Spar all week", "Take on other players' spiders. Winning makes yours a little stronger.")
-    + step("sunday", "Watch the Cup on Sunday", "Everyone's spiders go into one bracket, and one comes out the champion.")
-    + `</table>` + p(`It all has a new look too. The next Cup is ${f.nextCup}.`, 24)
-    + gap(24) + button(utm("/", CAMPAIGN), "Start this week")
-    + p(invite(f, "Sundays are better with someone to beat.", "Invite a friend", "."), 24), "32px 28px 0");
-  return { subject: title, html: shell("There's a new Spider League. Find a spider, spar all week, and see who wins on Sunday.", body, footer) };
-}
-
-/** One email to everyone who has tried it, inviting them back. */
-export function relaunchEmail(f: RelaunchFacts, footer: Footer, design: Design = TOURNAMENT.RELAUNCH.DESIGN): Mail {
-  return { note: noteEmail, spot: spotEmail, week: weekEmail }[design](f, footer);
 }
