@@ -30,17 +30,22 @@ async function sendEmail(to: string, mail: Mail, unsubUrl: string) {
       "X-Connection-Api-Key": Deno.env.get("RESEND_API_KEY")!,
     },
     body: JSON.stringify({
-      from: TOURNAMENT.EMAIL_FROM, reply_to: TOURNAMENT.EMAIL_REPLY_TO, to: [to], subject: mail.subject, html: mail.html,
+      from: TOURNAMENT.EMAIL_FROM, reply_to: TOURNAMENT.EMAIL_REPLY_TO, to: [to], ...mail,
       headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     }),
   });
   if (!res.ok) throw new SendError(`Resend [${res.status}]: ${(await res.text()).slice(0, 400)}`, res.status === 400 || res.status === 422);
 }
 
-const unsubLink = (token: string, kind: string) => `${Deno.env.get("SUPABASE_URL")}/functions/v1/weekly-tournament?action=unsubscribe&token=${token}&kind=${kind}`;
+/** What stopping turns off: the relaunch is a one-off, so there it means everything. */
+const stops = (kind: Kind) => kind === "relaunch" ? "all" : kind;
+/** For the mail app's own Unsubscribe button, which needs an address that answers without opening a page. */
+const unsubLink = (token: string, kind: Kind) => `${Deno.env.get("SUPABASE_URL")}/functions/v1/weekly-tournament?action=unsubscribe&token=${token}&kind=${stops(kind)}`;
+/** For people: a page on our own site, so nobody has to trust an address they don't know. */
+const stopLink = (token: string, kind: Kind) => `${TOURNAMENT.SITE_URL}/email?stop=${stops(kind)}&t=${token}`;
 const footerFor = (token: string, kind: Kind, address: string): Footer => kind === "relaunch"
-  ? { why: "You're getting this one because you have a Spider League account.", stop: unsubLink(token, "all"), stopLabel: "Stop all email", address }
-  : { why: "One email a week, because you play Spider League.", stop: unsubLink(token, "weekly_results"), stopLabel: "Stop the Sunday email", address };
+  ? { why: "You're getting this one because you have a Spider League account.", stop: stopLink(token, kind), stopLabel: "Stop all email", address }
+  : { why: "One email a week, because you play Spider League.", stop: stopLink(token, kind), stopLabel: "Stop the Sunday email", address };
 
 interface Switches { weekly_email: boolean; relaunch_email: boolean; new_spider_email: boolean; postal_address: string }
 export async function switches(db: DB): Promise<Switches> {
@@ -114,8 +119,7 @@ export async function buildWeeklyEmail(db: DB, week: any, userId: string, token:
   }, footerFor(token, "weekly_results", address));
 }
 
-const buildRelaunchEmail = (userId: string, token: string, address: string) =>
-  relaunchEmail({ nextCup: nextCupDay(), inviteUrl: `${TOURNAMENT.SITE_URL}/?ref=${userId}` }, footerFor(token, "relaunch", address));
+const buildRelaunchEmail = (token: string, address: string) => relaunchEmail({ nextCup: nextCupDay() }, footerFor(token, "relaunch", address));
 
 /** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
 export async function activeUserIds(db: DB, users: Awaited<ReturnType<typeof allUsers>>, now = new Date()): Promise<string[]> {
@@ -186,7 +190,7 @@ async function sendBatch(db: DB, weekId: string, kind: Kind, candidates: string[
     try {
       const mail = await build(uid, token);
       if (!mail) throw new SendError("Nothing to send", true);
-      await sendEmail(address.get(uid)!, mail, unsubLink(token, kind === "relaunch" ? "all" : kind));
+      await sendEmail(address.get(uid)!, mail, unsubLink(token, kind));
       await db.from("email_log").update({ status: "sent", subject: mail.subject }).eq("id", slot.id);
       sent++;
     } catch (e) {
@@ -226,7 +230,7 @@ export async function sendRelaunch(db: DB, now = new Date()) {
     if (due?.length) return { waitingForTheCup: true };
   }
   const users = await allUsers(db);
-  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (uid, token) => Promise.resolve(buildRelaunchEmail(uid, token, on.postal_address)));
+  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (_uid, token) => Promise.resolve(buildRelaunchEmail(token, on.postal_address)));
 }
 
 // ---------- For the admin page ----------
@@ -236,21 +240,21 @@ const NO_ADDRESS = "[your mailing address]";
 export async function sample(db: DB, { which }: Sample, userId: string): Promise<{ mail: Mail; token: string }> {
   const token = (await settingsFor(db, [userId])).get(userId)?.unsubscribe_token;
   const address = (await switches(db)).postal_address || NO_ADDRESS;
-  if (which !== "weekly") return { token, mail: buildRelaunchEmail(userId, token, address) };
+  if (which !== "weekly") return { token, mail: buildRelaunchEmail(token, address) };
   const { data: week } = await db.from("game_weeks").select("*").eq("status", "published").is("no_cup_reason", null).order("published_at", { ascending: false }).limit(1).maybeSingle();
   const mail = week ? await buildWeeklyEmail(db, week, userId, token, address) : null;
   if (!mail) throw new Error("No Cup has finished yet, so there's nothing to show.");
   return { token, mail };
 }
 
-/** One copy to the admin's own address. Leaves no mark in email_log. */
+/** One exact copy to the admin's own address, subject and all, so their inbox sorts it as it would the real one. Leaves no mark in email_log. */
 export async function sendTest(db: DB, what: Sample, userId: string) {
   if (!emailConfigured()) throw new Error("Resend isn't connected.");
   const { data } = await db.auth.admin.getUserById(userId);
   const to = data?.user?.email;
   if (!to) throw new Error("Your account has no email address.");
   const { mail, token } = await sample(db, what, userId);
-  await sendEmail(to, { ...mail, subject: `[Test] ${mail.subject}` }, unsubLink(token, "all"));
+  await sendEmail(to, mail, unsubLink(token, what.which === "weekly" ? "weekly_results" : "relaunch"));
   return { to, subject: mail.subject };
 }
 

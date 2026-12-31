@@ -34,14 +34,15 @@ export default function UtmCapture() {
     void track("app_visit");
   }, [pathname, user]);
 
+  // Waits like the page count above, which has to go first: whatever is counted first in a visit is what says where it came from.
   useEffect(() => {
     const p = new URLSearchParams(search);
-    if (p.get("utm_source") !== "email") return;
+    if (loading || p.get("utm_source") !== "email") return;
     const key = `utm:${p.get("utm_campaign")}:${pathname}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
     const weekMatch = pathname.match(/^\/week\/([^/]+)/);
     void track("email_visit", { campaign: p.get("utm_campaign"), medium: p.get("utm_medium"), path: pathname }, weekMatch?.[1] ?? null);
-  }, [search, pathname]);
+  }, [search, pathname, loading]);
   return null;
 }

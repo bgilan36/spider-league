@@ -3,7 +3,7 @@ import { catchesFrom, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
 import { relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
-import { buildWeeklyEmail, sendRelaunch, sendWeekly } from "./emails.ts";
+import { buildWeeklyEmail, sendRelaunch, sendTest, sendWeekly } from "./emails.ts";
 
 type Row = Record<string, any>;
 const footer = { why: "Why.", stop: "https://x/stop", stopLabel: "Stop", address: "PO Box 1, San Francisco" };
@@ -24,13 +24,20 @@ Deno.test("the gold logo is only for a verified winner, and the winner's own ema
   assertEquals(wild.subject, "A wild spider won the Spider Cup");
   assertEquals(weeklyEmail({ ...facts, champion: { ...facts.champion, mine: true } }, footer).subject, "Your spider won the Spider Cup");
 });
-const relaunch = { nextCup: "Sunday, January 10", inviteUrl: "https://spiderleague.app/?ref=1" };
+const relaunch = { nextCup: "Sunday, January 10" };
 Deno.test("the relaunch says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
-  const { html, subject } = relaunchEmail(relaunch, footer);
-  for (const want of ["new Spider League", "one comes out the champion", "You can spar all week", "Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop"]) assert(html.includes(want), want);
-  assert(!html.includes("undefined") && !html.includes("Brian"));
-  assertEquals(html.split("border-radius:10px").length, 2, "one button");
+  const { html, text, subject } = relaunchEmail(relaunch, footer);
+  for (const want of ["turns photos of real spiders into fighters", "Almost everything has changed", "one comes out the champion", "you can spar with other players", "Sunday, January 10", "bring a friend", "PO Box 1", "https://x/stop"]) assert(html.includes(want) && text!.includes(want), want);
+  assert(!/undefined|Brian/.test(html + text));
   assertEquals(subject, "There's a new Spider League");
+});
+Deno.test("the relaunch is set like a note someone typed, with one link, and its plain version says the same", () => {
+  const { html, text } = relaunchEmail(relaunch, footer);
+  assert(!/<img|<table|<h\d|<b>|background|display:|utm_|mailto:|&#(8199|65279|847);/i.test(html));
+  assertEquals([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["https://spiderleague.app/new", footer.stop]);
+  const words = (s: string) => s.replace(/\s+/g, " ").trim();
+  assertEquals(words(html.replace(/<head>.*<\/head>/s, "").replace(/<br>/g, " ").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'")),
+    words(text!.replace("https://spiderleague.app/new", "spiderleague.app/new").replace(`Stop: ${footer.stop}`, "Stop.")));
 });
 Deno.test("a different fact each week", () => {
   const facts = ["2026-12-28", "2027-01-04", "2027-01-11"].map((d) => factFor({ starts_at: `${d}T08:00:00Z` }));
@@ -66,7 +73,7 @@ function fakeDb(t: Record<string, Row[]>, users: Row[]) {
     };
     return q;
   };
-  return { from, auth: { admin: { listUsers: () => Promise.resolve({ data: { users }, error: null }) } } } as any;
+  return { from, auth: { admin: { listUsers: () => Promise.resolve({ data: { users }, error: null }), getUserById: (id: string) => Promise.resolve({ data: { user: users.find((u) => u.id === id) } }) } } } as any;
 }
 const SUNDAY = new Date("2027-01-03T18:10:00-08:00");
 /** p0 to p4: p0 is active, p4 has switched email off, everyone else hasn't been back in a year. */
@@ -102,8 +109,18 @@ Deno.test("active players get the Sunday email, everyone else the relaunch, and 
   const { sent } = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "There's a new Spider League"], ["p1@example.com", "There's a new Spider League"], ["p2@example.com", "There's a new Spider League"]]);
   assert(sent.every((m) => m.reply_to === "hello@spiderleague.app" && m.html.includes("PO Box 1") && m.headers["List-Unsubscribe"].includes("t-p")));
+  // People stop it on our own site. The mail app's button goes straight to the server.
+  assertEquals(sent.slice(0, 2).map((m) => m.html.match(/href="([^"]+\bt=[^"]+)"/)[1]), ["https://spiderleague.app/email?stop=weekly_results&amp;t=t-p0", "https://spiderleague.app/email?stop=all&amp;t=t-p3"]);
+  assertEquals(sent.slice(0, 2).map((m) => m.headers["List-Unsubscribe"].match(/kind=(\w+)/)[1]), ["weekly_results", "all"]);
+  assert(sent.every((m) => [...m.html.matchAll(/href="(https?:[^"]+)"/g)].every((x) => x[1].startsWith("https://spiderleague.app"))));
   const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals([again.sent.length, t.email_log.length], [0, 4]);
+});
+Deno.test("a test is the very email a player would get, so an inbox sorts it the same way", async () => {
+  const { db, t } = world(), real = (await capture([], () => sendRelaunch(db, SUNDAY))).sent.find((m) => m.to[0] === "p3@example.com");
+  t.email_log = [];
+  assertEquals((await capture([], () => sendTest(db, { which: "relaunch" }, "p3"))).sent, [real]);
+  assertEquals(t.email_log.length, 0);
 });
 Deno.test("a winner we identified after the Cup gets its real name, and one we still can't name doesn't get a label", async () => {
   const { db, t } = world();
