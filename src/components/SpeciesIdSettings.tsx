@@ -98,7 +98,7 @@ export default function SpeciesIdSettings() {
             <p className="font-medium">{older.length} older spider{older.length === 1 ? " was" : "s were"} named by the identifier we used before December 28.</p>
             <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">It got many of them wrong. Until they're checked again, their photos stay off the species pages. Checking can change a spider's species and its attributes. Its name and any points from sparring stay.</p>
             <Button className="mt-3" variant="outline" onClick={() => retry(older)} disabled={!!progress}>{progress && <Loader2 className="animate-spin" />}{progress ?? "Check them again"}</Button>
-            <p className="mt-2 text-sm text-muted-foreground">Allow about 15 seconds each, and keep this page open.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Allow about two seconds each, and keep this page open.</p>
           </div>
         )}
       </CardContent>
