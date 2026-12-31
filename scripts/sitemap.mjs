@@ -6,7 +6,7 @@ import { speciesPath } from "../src/lib/spiderDex/speciesUrl.ts";
 const names = JSON.parse(readFileSync(new URL("./species-names.json", import.meta.url), "utf8"));
 const cups = JSON.parse(readFileSync(new URL("./cups.json", import.meta.url), "utf8"));
 const today = new Date().toISOString().slice(0, 10);
-const pages = ["/", "/identify", "/species", ...names.map(speciesPath), ...cups.map((id) => `/cup/${id}`)];
+const pages = ["/", "/identify", "/species", "/privacy", ...names.map(speciesPath), ...cups.map((id) => `/cup/${id}`)];
 writeFileSync(new URL("../public/sitemap.xml", import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages.map((p) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`).join("\n")}

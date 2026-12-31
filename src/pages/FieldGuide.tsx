@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import PageMeta from "@/components/PageMeta";
+import SiteFooter from "@/components/SiteFooter";
 import GuideCard from "@/components/dex/GuideCard";
 import SpeciesSheet from "@/components/dex/SpeciesSheet";
 import JoinCard from "@/components/share/JoinCard";
@@ -54,6 +55,7 @@ export default function FieldGuide() {
   }, [guide]);
 
   return (
+    <>
     <Page>
       <PageMeta title="Spider field guide: 133 spiders of North America" path="/species" description="Photos, habitats, ranges and field marks for 133 spiders of North America, from house spiders to black widows, and how to tell them apart." />
       <PageTitle title="Field guide" action={<ShareButton moment={share} />}>
@@ -107,5 +109,7 @@ export default function FieldGuide() {
       )}
       <SpeciesSheet entry={active} signedIn={!!user} onClose={() => setParams({}, { replace: true })} />
     </Page>
+    <SiteFooter />
+    </>
   );
 }

@@ -6,7 +6,9 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import FeedbackInbox from "@/components/admin/FeedbackInbox";
 import Growth from "@/components/admin/Growth";
+import NewSpiderEmails from "@/components/admin/NewSpiderEmails";
 import WeeklyCupAdmin from "@/components/admin/WeeklyCupAdmin";
+import PhotoPrivacy from "@/components/admin/PhotoPrivacy";
 import SpeciesIdSettings from "@/components/SpeciesIdSettings";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import { Page, PageTitle } from "@/components/ui/page";
@@ -28,7 +30,7 @@ export default function AdminDashboard() {
     <Page>
       <Helmet><title>Admin | Spider League</title><meta name="robots" content="noindex, nofollow" /></Helmet>
       <Link to="/" className="mb-3 inline-flex min-h-9 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to the site</Link>
-      <PageTitle title="Admin" />
+      <PageTitle title="Admin" action={<NewSpiderEmails />} />
       <Tabs defaultValue="growth" className="space-y-8">
         <TabsList className="h-auto flex-wrap justify-start bg-secondary">
           <TabsTrigger value="growth" className="min-h-10 px-4">Growth</TabsTrigger>
@@ -38,7 +40,7 @@ export default function AdminDashboard() {
         </TabsList>
         <TabsContent value="growth"><Growth /></TabsContent>
         <TabsContent value="cup"><WeeklyCupAdmin /></TabsContent>
-        <TabsContent value="species"><SpeciesIdSettings /></TabsContent>
+        <TabsContent value="species" className="space-y-6"><SpeciesIdSettings /><PhotoPrivacy /></TabsContent>
         <TabsContent value="feedback"><FeedbackInbox /></TabsContent>
       </Tabs>
     </Page>

@@ -48,7 +48,7 @@ export async function track(event: AppEvent, props: Record<string, unknown> = {}
     const details = event === "page_view" && session.isNew ? { ...props, ...sourceOf(window.location.href, document.referrer, SITE), landing: true } : props;
     const { data } = await supabase.auth.getSession();
     await supabase.from("app_events" as any).insert({
-      event, props: details, week_id: weekId ?? null, user_id: data.session?.user?.id ?? null,
+      event, props: details, week_id: weekId ?? null, user_id: event === "page_view" && isPrivate() ? null : data.session?.user?.id ?? null,
       visitor_id: visitorId(), session_id: session.id, path: pagePath(window.location.pathname),
     } as any);
   } catch {

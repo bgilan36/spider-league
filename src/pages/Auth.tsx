@@ -50,6 +50,7 @@ const Auth = () => {
         <h1 className="font-display text-center text-3xl font-extrabold leading-tight sm:text-4xl">{mode === "login" ? "Log in" : "Join the league"}</h1>
         <p className="mb-8 mt-3 text-center text-muted-foreground">Photograph real spiders, find out what they are and enter them in the Spider Cup every Sunday.</p>
         <SignInForm mode={mode} onModeChange={setMode} />
+        <p className="mt-8 text-center text-sm text-muted-foreground"><Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">How we handle your information</Link></p>
       </main>
     </div>
   );

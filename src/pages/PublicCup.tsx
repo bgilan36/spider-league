@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import SiteFooter from "@/components/SiteFooter";
 import { cupResult } from "@/lib/cupAward";
 import PageMeta from "@/components/PageMeta";
 import JoinCard from "@/components/share/JoinCard";
@@ -111,6 +112,7 @@ function Cup({ weekId }: { weekId: string }) {
   })();
 
   return (
+    <>
     <Page className="max-w-5xl">
       <PageMeta title={shared ? `${shared.winner} beat ${shared.loser}, ${shared.score}` : `${champ.name} won the Spider Cup, ${label.replace(/^W/, "w")}`} path={`/cup/${weekId}${shared ? `?m=${matchCode}` : ""}`} image={(shared ? shared.image : card) ?? champ.image_url}
         description={shared ? `${shared.stage}, Spider Cup, ${label.replace(/^W/, "w")}. See every roll, and enter a spider of your own by Sunday.` : `See the full bracket and how every match was won, and enter a spider of your own by Sunday.`} />
@@ -121,5 +123,7 @@ function Cup({ weekId }: { weekId: string }) {
         <BracketView bracket={bracket} result={result} matches={matches} week={week} myUserId={user?.id} playback={false} openMatch={matchCode} />
       </div>
     </Page>
+    <SiteFooter />
+    </>
   );
 }

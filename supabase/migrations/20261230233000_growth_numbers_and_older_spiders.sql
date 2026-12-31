@@ -172,7 +172,7 @@ END $$;
 REVOKE ALL ON FUNCTION public.admin_growth(integer, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_growth(integer, boolean) TO authenticated, service_role;
 
--- 4. Four species had the wrong common name. Their pages are about to be findable, so put them right.
+-- 5. Four species had the wrong common name. Their pages are about to be findable, so put them right.
 UPDATE public.spider_species s SET common_name = n.right_name
 FROM (VALUES
   ('Cheiracanthium mildei', 'Northern Yellow Sac Spider'),
@@ -181,3 +181,36 @@ FROM (VALUES
   ('Micrathena sagittata', 'Arrow-shaped Micrathena')
 ) AS n(latin, right_name)
 WHERE s.scientific_name = n.latin;
+
+-- 6. An email to the owner for each new spider. One row, one switch, admins only.
+CREATE TABLE IF NOT EXISTS public.site_alerts (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  new_spider_email boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.site_alerts (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+ALTER TABLE public.site_alerts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.site_alerts FROM anon, authenticated;
+GRANT SELECT, UPDATE (new_spider_email, updated_at) ON public.site_alerts TO authenticated;
+GRANT ALL ON public.site_alerts TO service_role;
+DROP POLICY IF EXISTS "Admins read alerts" ON public.site_alerts;
+CREATE POLICY "Admins read alerts" ON public.site_alerts FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'::public.app_role));
+DROP POLICY IF EXISTS "Admins change alerts" ON public.site_alerts;
+CREATE POLICY "Admins change alerts" ON public.site_alerts FOR UPDATE TO authenticated USING (public.has_role(auth.uid(), 'admin'::public.app_role)) WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role));
+
+-- 7. The list of photo files, for removing hidden locations from older ones. The server only.
+CREATE OR REPLACE FUNCTION public.photo_files(p_after text DEFAULT '', p_limit integer DEFAULT 8)
+RETURNS TABLE(bucket text, path text, kind text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+  SELECT o.bucket_id, o.name, o.metadata ->> 'mimetype' FROM storage.objects o
+  WHERE o.bucket_id IN ('spiders', 'pod-images') AND o.metadata ->> 'mimetype' IN ('image/jpeg', 'image/png', 'image/webp')
+    AND (o.bucket_id || '/' || o.name) COLLATE "C" > coalesce(p_after, '') COLLATE "C"
+  ORDER BY (o.bucket_id || '/' || o.name) COLLATE "C" LIMIT least(greatest(p_limit, 1), 50);
+$$;
+REVOKE ALL ON FUNCTION public.photo_files(text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.photo_files(text, integer) TO service_role;
+
+-- 8. One older find was saved more exactly than the kilometer we promise. Blur it like the rest.
+UPDATE public.spiders SET
+  latitude = latitude + (random() - 0.5) * 0.0127, longitude = longitude + (random() - 0.5) * 0.0127 / greatest(cos(radians(latitude)), 0.2),
+  location_accuracy_m = 1000
+WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND coalesce(location_accuracy_m, 0) < 1000;

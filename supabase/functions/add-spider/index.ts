@@ -4,6 +4,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import { ATTRIBUTE_KEYS } from "../_shared/spider-attributes.ts";
 import { cleanPlace, settle, speciesEntry, type Find } from "../_shared/catches.ts";
+import { alertNewSpider } from "../_shared/new-spider-alert.ts";
+import { withoutHiddenDetails } from "../_shared/photo-privacy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -57,7 +59,7 @@ serve(async (req) => {
 
     const { data: file, error: fileErr } = await bucket.download(photo);
     if (fileErr || !file || !file.size || file.size > MAX_PHOTO) return json({ error: "We couldn't open that photo. Try adding it again.", code: "BAD_REQUEST" }, 400);
-    const hash = await sha256(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer(), hash = await sha256(bytes);
 
     const picked = settle(find, { choice: body.choice, kind: body.kind }, hash);
     if ("error" in picked) { await drop(); return json(picked, picked.code === "LOOK_AGAIN" ? 409 : 400); }
@@ -67,6 +69,13 @@ serve(async (req) => {
     const { data: twin, error: twinErr } = await db.from("spider_finds").select("id").eq("seed", find!.seed).not("spider_id", "is", null).limit(1).maybeSingle();
     if (twinErr) throw twinErr;
     if (twin) { await drop(); return json(seen, 409); }
+
+    // The site already re-saves photos before sending them. This is for anything that didn't come through the site.
+    const bare = withoutHiddenDetails(new Uint8Array(bytes));
+    if (bare) {
+      const { error: bareErr } = await bucket.update(photo, new Blob([bare], { type: file.type }), { contentType: file.type, upsert: true });
+      if (bareErr) throw bareErr;
+    }
 
     // One look makes one spider, even if two requests arrive together.
     const { data: mine, error: claimErr } = await db.from("spider_finds").update({ used_at: new Date().toISOString() }).eq("id", find!.id).is("spider_id", null)
@@ -96,6 +105,9 @@ serve(async (req) => {
     const entry = speciesEntry(picked.species);
     const { data: claim, error: claimSpeciesErr } = await db.rpc("claim_species_for_spider", { p_spider_id: spider.id, p_species_slug: entry.slug, p_common_name: entry.name });
     if (claimSpeciesErr) console.warn("Species not counted:", claimSpeciesErr.message);
+    // The player doesn't wait for this.
+    const alert = alertNewSpider(db, spider, entry.name, place.name);
+    (globalThis as any).EdgeRuntime?.waitUntil?.(alert);
 
     return json({
       spider,

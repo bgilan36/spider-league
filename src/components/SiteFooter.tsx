@@ -11,6 +11,7 @@ export default function SiteFooter() {
         <nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-1">
           <Link to="/identify" className="py-2 hover:text-foreground">Identify a spider</Link>
           <Link to="/species" className="py-2 hover:text-foreground">Field guide</Link>
+          <Link to="/privacy" className="py-2 hover:text-foreground">Privacy</Link>
           <button type="button" className="py-2 hover:text-foreground" onClick={() => setTip(true)}>Tip the makers</button>
         </nav>
       </div>
