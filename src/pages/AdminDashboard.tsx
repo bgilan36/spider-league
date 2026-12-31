@@ -4,11 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useAdminRole } from "@/hooks/useAdminRole";
+import Emails from "@/components/admin/Emails";
 import FeedbackInbox from "@/components/admin/FeedbackInbox";
 import Growth from "@/components/admin/Growth";
 import NewSpiderEmails from "@/components/admin/NewSpiderEmails";
 import WeeklyCupAdmin from "@/components/admin/WeeklyCupAdmin";
 import PhotoPrivacy from "@/components/admin/PhotoPrivacy";
+import PlayerData from "@/components/admin/PlayerData";
 import SpeciesIdSettings from "@/components/SpeciesIdSettings";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import { Page, PageTitle } from "@/components/ui/page";
@@ -35,13 +37,17 @@ export default function AdminDashboard() {
         <TabsList className="h-auto flex-wrap justify-start bg-secondary">
           <TabsTrigger value="growth" className="min-h-10 px-4">Growth</TabsTrigger>
           <TabsTrigger value="cup" className="min-h-10 px-4">Weekly Cup</TabsTrigger>
+          <TabsTrigger value="emails" className="min-h-10 px-4">Emails</TabsTrigger>
           <TabsTrigger value="species" className="min-h-10 px-4">Identification</TabsTrigger>
           <TabsTrigger value="feedback" className="min-h-10 px-4">Feedback</TabsTrigger>
+          <TabsTrigger value="data" className="min-h-10 px-4">Player data</TabsTrigger>
         </TabsList>
         <TabsContent value="growth"><Growth /></TabsContent>
         <TabsContent value="cup"><WeeklyCupAdmin /></TabsContent>
-        <TabsContent value="species" className="space-y-6"><SpeciesIdSettings /><PhotoPrivacy /></TabsContent>
+        <TabsContent value="emails"><Emails /></TabsContent>
+        <TabsContent value="species"><SpeciesIdSettings /></TabsContent>
         <TabsContent value="feedback"><FeedbackInbox /></TabsContent>
+        <TabsContent value="data" className="space-y-6"><PlayerData /><PhotoPrivacy /></TabsContent>
       </Tabs>
     </Page>
   );

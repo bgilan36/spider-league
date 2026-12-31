@@ -3,7 +3,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface MyProfile { display_name: string; avatar_url: string | null; bio: string }
-export interface MySettings { email_communications_enabled: boolean; weekly_results_email: boolean; friday_reminder_email: boolean; share_spider_locations: boolean }
+export interface MySettings { email_communications_enabled: boolean; weekly_results_email: boolean; share_spider_locations: boolean }
 const db = supabase as any;
 
 /** The signed-in player's own profile and settings, shared by the header and the profile dialog. */
@@ -17,13 +17,13 @@ export function useMyProfile() {
     queryFn: async () => {
       const [p, s] = await Promise.all([
         db.from("profiles").select("display_name, avatar_url, bio").eq("id", user!.id).maybeSingle(),
-        db.from("profile_settings").select("email_communications_enabled, share_spider_locations, weekly_results_email, friday_reminder_email").eq("id", user!.id).maybeSingle(),
+        db.from("profile_settings").select("email_communications_enabled, share_spider_locations, weekly_results_email").eq("id", user!.id).maybeSingle(),
       ]);
       if (p.error) throw p.error;
       const meta = user!.user_metadata ?? {};
       return {
         profile: { display_name: p.data?.display_name || meta.full_name || meta.name || "", avatar_url: p.data?.avatar_url || meta.avatar_url || meta.picture || null, bio: p.data?.bio ?? "" } as MyProfile,
-        settings: { email_communications_enabled: s.data?.email_communications_enabled ?? true, share_spider_locations: s.data?.share_spider_locations ?? false, weekly_results_email: s.data?.weekly_results_email ?? true, friday_reminder_email: s.data?.friday_reminder_email ?? true } as MySettings,
+        settings: { email_communications_enabled: s.data?.email_communications_enabled ?? true, share_spider_locations: s.data?.share_spider_locations ?? false, weekly_results_email: s.data?.weekly_results_email ?? true } as MySettings,
       };
     },
   });

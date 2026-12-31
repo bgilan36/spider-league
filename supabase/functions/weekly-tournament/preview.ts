@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
-import { STARTER_IMAGE_PATTERN, TOURNAMENT, STAT_KEYS } from "../_shared/tournament-config.ts";
+import { catchesFrom, STARTER_IMAGE_PATTERN, TOURNAMENT, STAT_KEYS } from "../_shared/tournament-config.ts";
 import { selectFreshEntries } from "../_shared/tournament-entries.ts";
 import { applyVeteran, bracketSize, layoutBracket, type Participant } from "../_shared/tournament-engine.ts";
 
@@ -31,7 +31,7 @@ const COLS = "id, owner_id, nickname, species, image_url, power_score, hit_point
 async function provisionalField(db: DB, week: any, withVeterans: boolean) {
   const [fresh, choices] = await Promise.all([
     allRows(db.from("spiders").select(COLS)
-      .gte("created_at", week.starts_at).lt("created_at", week.locks_at).neq("is_approved", false).not("image_url", "like", STARTER_IMAGE_PATTERN).order("id")),
+      .gte("created_at", catchesFrom(week)).lt("created_at", week.locks_at).neq("is_approved", false).not("image_url", "like", STARTER_IMAGE_PATTERN).order("id")),
     allRows(db.from("weekly_entries").select("spider_id, user_id, is_veteran").eq("week_id", week.id).order("id")),
   ]);
   const selected: any[] = selectFreshEntries(fresh, choices).map((s: any) => ({ ...s, veteran: false }));

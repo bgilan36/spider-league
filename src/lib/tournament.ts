@@ -4,7 +4,7 @@ export {
 } from "../../supabase/functions/_shared/tournament-config.ts";
 export type { StatKey } from "../../supabase/functions/_shared/tournament-config.ts";
 import type { Bout } from "../../supabase/functions/_shared/cup-fight.ts";
-import { TOURNAMENT } from "../../supabase/functions/_shared/tournament-config.ts";
+import { catchesFrom, TOURNAMENT } from "../../supabase/functions/_shared/tournament-config.ts";
 
 export interface GameWeek {
   id: string;
@@ -76,7 +76,7 @@ export function cupWeekLabel(w: Pick<GameWeek, "starts_at" | "display_name">): s
 export function isFresh(createdAt: string | null | undefined, w: GameWeek | null | undefined) {
   if (!createdAt || !w) return false;
   const t = new Date(createdAt).getTime();
-  return t >= new Date(w.starts_at).getTime() && t < new Date(w.locks_at).getTime();
+  return t >= new Date(catchesFrom(w)).getTime() && t < new Date(w.locks_at).getTime();
 }
 
 export { track as logEvent } from "@/lib/track";
@@ -88,7 +88,7 @@ export async function isEntered(userId: string, spiderId: string): Promise<boole
   if (!week) return false;
   const [{ data: chosen }, { data: fresh }] = await Promise.all([
     db.from("weekly_entries").select("spider_id").eq("week_id", week.id).eq("user_id", userId).eq("is_veteran", false),
-    db.from("spiders").select("id").eq("owner_id", userId).gte("created_at", week.starts_at).order("power_score", { ascending: false }).limit(TOURNAMENT.MAX_ENTRIES_PER_USER),
+    db.from("spiders").select("id").eq("owner_id", userId).gte("created_at", catchesFrom(week)).order("power_score", { ascending: false }).limit(TOURNAMENT.MAX_ENTRIES_PER_USER),
   ]);
   const ids = chosen?.length ? chosen.map((e: any) => e.spider_id) : (fresh ?? []).map((s: any) => s.id);
   return ids.includes(spiderId);

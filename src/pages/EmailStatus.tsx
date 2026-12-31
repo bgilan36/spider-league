@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
 
 const TEXT: Record<string, [string, string]> = {
-  weekly_results: ["No more Sunday results", "You won't get results by email. They're always here on the site."],
-  friday_nudge: ["No more Friday reminders", "We won't remind you on Fridays. Entries still lock every Sunday at 5 pm Pacific."],
+  weekly_results: ["No more Sunday emails", "The Cup still runs every Sunday, and you can watch it here on the site."],
+  friday_nudge: ["No more Friday reminders", "We've stopped sending those to everyone."],
   all: ["You're off the list", "Spider League won't email you again."],
   invalid: ["That link didn't work", "You can still turn emails off from your profile when you're signed in."],
 };

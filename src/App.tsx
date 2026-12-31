@@ -16,6 +16,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import FieldGuide from "./pages/FieldGuide";
 import IdentifySpider from "./pages/IdentifySpider";
 import Privacy from "./pages/Privacy";
+import DeleteAccount from "./pages/DeleteAccount";
 import SpeciesPage from "./pages/SpeciesPage";
 import WeekResults from "./pages/WeekResults";
 import PublicCup from "./pages/PublicCup";
@@ -60,6 +61,7 @@ const App = () => (
                 <Route path="/species/:slug" element={<SpeciesPage />} />
                 <Route path="/identify" element={<IdentifySpider />} />
                 <Route path="/privacy" element={<Privacy />} />
+                <Route path="/delete-account" element={<DeleteAccount />} />
                 <Route path="/battle-history" element={<Navigate to="/" replace />} />
                 <Route path="/battle/:battleId" element={<Navigate to="/" replace />} />
                 <Route path="/roadmap" element={<Navigate to="/" replace />} />

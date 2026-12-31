@@ -53,10 +53,12 @@ export default function Privacy() {
         </Section>
 
         <Section title="Your choices">
-          <p><b>Email.</b> Every email has a link that stops it. You can also change this in your profile settings.</p>
+          <p><b>Email.</b> We send one a week, on Sundays, and the odd one about a big change. Every email has a link that stops it, and you can switch it off in your profile settings.</p>
           <p><b>Being counted.</b> If your browser sends the Global Privacy Control signal, we don't give it a number or link the pages you open to your account.</p>
-          <p><b>Seeing, fixing or deleting your information.</b> Write to {mail} from the address on your account. We'll send you a copy, correct it, or delete your account and photos within 30 days.</p>
-          <p>We keep your information for as long as you have an account. We keep visit counts longer, so that we can compare one season with another.</p>
+          <p><b>Getting a copy.</b> Open your picture at the top of any page, choose Settings, and select Download my data.</p>
+          <p><b>Deleting everything.</b> You can <Link to="/delete-account" className="font-medium text-primary underline-offset-4 hover:underline">delete your account</Link> yourself at any time. Your photos, spiders, messages, visits and email address go straight away. Past Cups keep their results, but your spiders in them become unnamed wild ones.</p>
+          <p><b>If you can't log in,</b> or something we have is wrong, write to {mail} from the address on your account. We'll sort it out within 30 days.</p>
+          <p>We keep your information for as long as you have an account. Visits by people who aren't signed in only carry a random number. We keep those for longer, so that we can compare one season with another.</p>
         </Section>
 
         <Section title="Cookies">

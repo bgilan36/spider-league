@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import { cupCardPath, TOURNAMENT } from "../_shared/tournament-config.ts";
-import { localParts, weekLabel, weekWindow } from "../_shared/tournament-engine.ts";
+import { weekLabel, weekWindow } from "../_shared/tournament-engine.ts";
 import { ensureOpenWeek, log, runPipeline } from "./pipeline.ts";
-import { previewTest, sendFridayNudges, sendTest, sendWeeklyResults } from "./emails.ts";
+import { emailStatus, sample, sendRelaunch, sendTest, sendWeekly, type Sample } from "./emails.ts";
 import { previewGlobalCup, previewPods } from "./preview.ts";
 
 const corsHeaders = {
@@ -25,7 +25,7 @@ async function requireAdmin(req: Request, admin: ReturnType<typeof db>) {
   return role ? uid : null;
 }
 
-/** Hourly: close and publish overdue weeks, send pending emails, Friday nudges, open next week. Idempotent. */
+/** Hourly: close and publish overdue weeks, open the next one, send whatever email is due. Safe to run twice. */
 async function tick(admin: ReturnType<typeof db>) {
   const now = new Date();
   const out: any = { processed: [] };
@@ -38,17 +38,11 @@ async function tick(admin: ReturnType<typeof db>) {
   const open = await ensureOpenWeek(admin, now);
   out.openWeek = open.id;
 
-  // Results emails for weeks published in the last 3 days (resumes partial sends).
+  // The weekly email, for a week published in the last 3 days (picks up where it left off), then the relaunch with whatever is left of the day's allowance.
   const since = new Date(now.getTime() - 3 * 86400000).toISOString();
   const { data: recent } = await admin.from("game_weeks").select("*").eq("is_test", false).eq("status", "published").gte("published_at", since);
-  for (const w of recent ?? []) out[`email_${w.id}`] = await sendWeeklyResults(admin, w);
-
-  // Friday 9am local nudge.
-  const lp = localParts(now);
-  if (lp.dow === TOURNAMENT.NUDGE_DOW && lp.h === TOURNAMENT.NUDGE_HOUR) {
-    const { data: wk } = await admin.from("game_weeks").select("*").eq("id", open.id).single();
-    out.nudges = await sendFridayNudges(admin, wk);
-  }
+  for (const w of recent ?? []) out[`email_${w.id}`] = await sendWeekly(admin, w);
+  out.relaunch = await sendRelaunch(admin, now);
   return out;
 }
 
@@ -146,29 +140,15 @@ Deno.serve(async (req) => {
         // Force-run the pipeline for an overdue real week (same as the hourly job).
         return json({ ok: true, ...(await tick(admin)) });
       }
-      case "send_test_results":
-      case "send_test_nudge":
-      case "preview_test_results":
-      case "preview_test_nudge": {
-        const kind = action.endsWith("results") ? "weekly_results" : "friday_nudge";
-        let week: any;
-        if (kind === "weekly_results") {
-          const { data } = await admin.from("game_weeks").select("*").eq("status", "published").order("published_at", { ascending: false }).limit(1).maybeSingle();
-          week = data;
-          if (!week) return json({ error: "No published week yet — run a test week first." }, 400);
-        } else {
-          const open = await ensureOpenWeek(admin);
-          week = (await admin.from("game_weeks").select("*").eq("id", open.id).single()).data;
-        }
-        if (action.startsWith("preview")) {
-          const m = await previewTest(admin, kind, week, adminId);
-          if (!m) return json({ error: "No Cup ran that week, so there is no results email." }, 400);
-          return json({ ok: true, week: week.id, subject: m.subject, html: m.html });
-        }
+      case "email_status": return json(await emailStatus(admin));
+      case "email_preview":
+      case "email_test": {
+        const which = body.which as Sample;
+        if (!["weekly", "relaunch", "relaunch_first"].includes(which)) return json({ error: "Unknown email" }, 400);
         try {
-          return json({ ok: true, week: week.id, ...(await sendTest(admin, kind, week, adminId)) });
+          return json(action === "email_test" ? { ok: true, ...(await sendTest(admin, which, adminId)) } : { ok: true, ...(await sample(admin, which, adminId)).mail });
         } catch (e) {
-          return json({ ok: false, error: String((e as Error).message ?? e) }, 200);
+          return json({ ok: false, error: String((e as Error).message ?? e) });
         }
       }
       default: return json({ error: "Unknown action" }, 400);

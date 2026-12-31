@@ -30,7 +30,6 @@ export default function WeeklyCupAdmin() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [brackets, setBrackets] = useState<any[]>([]);
   const [raw, setRaw] = useState<{ id: string; json: string } | null>(null);
-  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const [log, setLog] = useState<any[]>([]);
   const [stats, setStats] = useState<WeekStats[]>([]);
 
@@ -77,7 +76,6 @@ export default function WeeklyCupAdmin() {
       const d = await call(action, extra);
       if (d?.ok === false) throw new Error(d.error);
       toast({ title: "Done", description: ok ? ok(d) : undefined });
-      if (action.startsWith("preview")) setPreview({ subject: d.subject, html: d.html });
       await load();
     } catch (e: any) {
       toast({ title: "Failed", description: String(e.message ?? e).slice(0, 300), variant: "destructive" });
@@ -108,27 +106,6 @@ export default function WeeklyCupAdmin() {
           <B k="reset" variant="outline" onClick={() => run("reset", "reset_test")}>Reset test week</B>
           {weeks.find((w) => w.is_test) && <Button variant="outline" asChild><Link to={`/week/${weeks.find((w) => w.is_test)!.id}`}>Watch test results</Link></Button>}
           <B k="tick" variant="ghost" onClick={() => run("tick", "run_now")}>Run hourly job now</B>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Emails</CardTitle>
-          <CardDescription>Sends to your own address using your real data. Results uses the latest published week (including a test week).</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <B k="sr" onClick={() => run("sr", "send_test_results", {}, (d) => `Sent "${d.subject}" to ${d.to}`)}>Send me this week's results email</B>
-            <B k="sn" onClick={() => run("sn", "send_test_nudge", {}, (d) => `Sent to ${d.to}`)}>Send me the Friday nudge</B>
-            <B k="pr" variant="outline" onClick={() => run("pr", "preview_test_results")}>Preview results</B>
-            <B k="pn" variant="outline" onClick={() => run("pn", "preview_test_nudge")}>Preview nudge</B>
-          </div>
-          {preview && (
-            <div className="space-y-1">
-              <div className="text-sm">Subject: <b>{preview.subject}</b></div>
-              <iframe title="Email preview" srcDoc={preview.html} className="h-[600px] w-full max-w-[420px] rounded border border-border bg-background" />
-            </div>
-          )}
         </CardContent>
       </Card>
 
