@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
-import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import CupWaiting from "@/components/week/CupWaiting";
 import SiteFooter from "@/components/SiteFooter";
 import { cupResult } from "@/lib/cupAward";
 import PageMeta from "@/components/PageMeta";
@@ -73,7 +73,7 @@ function Cup({ weekId }: { weekId: string }) {
     void supabase.storage.from("spiders").list("cup-cards", { search: path.split("/")[1] }).then(({ data }) => { if (data?.length) setCard(supabase.storage.from("spiders").getPublicUrl(path).data.publicUrl); });
   }, [result, weekId]);
 
-  if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
+  if (loading) return <CupWaiting winner />;
   if (failed) return <StatusPage title="The Cup didn't load" action={<Button onClick={() => window.location.reload()}>Try again</Button>}>Check your connection, then try again.</StatusPage>;
   if (!week) return <StatusPage title="There's no Cup here" action={<Button asChild><Link to="/">Go to Spider League</Link></Button>}>The link may be old or mistyped.</StatusPage>;
   if (week.status !== "published" || !bracket || !champ) {

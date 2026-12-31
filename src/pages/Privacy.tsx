@@ -4,7 +4,7 @@ import PageMeta from "@/components/PageMeta";
 import SiteFooter from "@/components/SiteFooter";
 import { Page } from "@/components/ui/page";
 
-const UPDATED = "December 30, 2026", EMAIL = "hello@spiderleague.app";
+const UPDATED = "December 31, 2026", EMAIL = "hello@spiderleague.app";
 const mail = <a href={`mailto:${EMAIL}`} className="font-medium text-primary underline-offset-4 hover:underline">{EMAIL}</a>;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -53,7 +53,7 @@ export default function Privacy() {
         </Section>
 
         <Section title="Your choices">
-          <p><b>Email.</b> We send one a week, on Sundays, and the odd one about a big change. Every email has a link that stops it, and you can switch it off in your profile settings.</p>
+          <p><b>Email.</b> We send one a week, on Sundays, and the odd one about a big change. Each has a link that stops them, and you can switch them off in your profile settings. If you forget your password, we email you a link when you ask for one.</p>
           <p><b>Being counted.</b> If your browser sends the Global Privacy Control signal, we don't give it a number or link the pages you open to your account.</p>
           <p><b>Getting a copy.</b> Open your picture at the top of any page, choose Settings, and select Download my data.</p>
           <p><b>Deleting everything.</b> You can <Link to="/delete-account" className="font-medium text-primary underline-offset-4 hover:underline">delete your account</Link> yourself at any time. Your photos, spiders, messages, visits and email address go straight away. Past Cups keep their results, but your spiders in them become unnamed wild ones.</p>

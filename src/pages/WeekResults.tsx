@@ -9,7 +9,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import BracketView from "@/components/week/BracketView";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import ChampionReveal from "@/components/week/ChampionReveal";
-import SpiderLogoLoader from "@/components/SpiderLogoLoader";
+import CupWaiting from "@/components/week/CupWaiting";
 import SiteFooter from "@/components/SiteFooter";
 import { cupResult } from "@/lib/cupAward";
 import ShareButton from "@/components/share/ShareButton";
@@ -105,7 +105,7 @@ function Results({ weekId }: { weekId: string }) {
   const result = useMemo(() => cupResult(week, global), [week, global]);
   const moment = useMemo(() => championMoment(week, gChamp, result, user?.id), [week, gChamp, result, user?.id]);
 
-  if (loading) return <div className="min-h-[60vh] grid place-items-center"><SpiderLogoLoader /></div>;
+  if (loading) return <CupWaiting />;
 
   if (failed) return <StatusPage title="The Cup didn't load" action={<Button onClick={() => window.location.reload()}>Try again</Button>}>Check your connection, then try again.</StatusPage>;
   if (!week) return <StatusPage title="There's no Cup here" action={<Button asChild><Link to="/">See this week's Cup</Link></Button>}>The link may be old or mistyped.</StatusPage>;
