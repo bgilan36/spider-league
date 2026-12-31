@@ -31,9 +31,11 @@ Deno.test("the relaunch says there's a new Spider League, what's in it, when the
   assert(!/undefined|Brian/.test(html + text));
   assertEquals(subject, "There's a new Spider League");
 });
-Deno.test("the relaunch is set like a note someone typed, with one link, and its plain version says the same", () => {
+Deno.test("the relaunch is set like a note someone typed, with one picture and one link, and its plain version says the same", () => {
   const { html, text } = relaunchEmail(relaunch, footer);
-  assert(!/<img|<table|<h\d|<b>|background|display:|utm_|mailto:|&#(8199|65279|847);/i.test(html));
+  assertEquals(html.match(/<img /g)?.length, 1);
+  assert(html.indexOf("A while back") < html.indexOf("<img "), "words come first, so they are what an inbox shows");
+  assert(!/<table|<h\d|<b>|background|display:none|utm_|mailto:|&#(8199|65279|847);/i.test(html));
   assertEquals([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["https://spiderleague.app/new", footer.stop]);
   const words = (s: string) => s.replace(/\s+/g, " ").trim();
   assertEquals(words(html.replace(/<head>.*<\/head>/s, "").replace(/<br>/g, " ").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'")),

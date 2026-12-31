@@ -99,8 +99,8 @@ export interface RelaunchFacts {
   nextCup: string;
 }
 
-/** One short note to everyone who has tried it. It's set the way a person would type it: no logo, button, pictures or hidden preview
- *  line, and one link besides the one that stops our emails. Gmail is likelier to put that in Primary than something laid out like an ad.
+/** One short note to everyone who has tried it. It's set the way a person would type it: one picture, one link besides the
+ *  one that stops our emails, and no logo, button or hidden preview line. Gmail is likelier to put that in Primary than something laid out like an ad.
  *  It opens with what Spider League is, since people who left months ago may not remember, and says nothing about their own spiders. */
 export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
   const link = `${TOURNAMENT.SITE_URL}/new`; // src/main.tsx counts this as a visit from the email.
@@ -113,14 +113,16 @@ export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
     "It's more fun with a rival, so bring a friend. And if you give it a try, reply and tell us what you think.",
     "Spider League",
   ];
-  const html = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}">${link.replace("https://", "")}</a>` : esc(line)}</p>`).join("\n");
+  const lines = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}">${link.replace("https://", "")}</a>` : esc(line)}</p>`);
+  // The spider that meets them on the home page, once they know what this is about.
+  lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/spider.jpg" width="560" alt="A jumping spider with blue-green fangs" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
   return {
     subject: "There's a new Spider League",
     text: `${note.join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
     // No colors, so the mail app's own light or dark setting decides them.
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body><div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
-${html}
+${lines.join("\n")}
 <p style="margin:32px 0 0;font-size:13px">${esc(footer.why)} <a href="${esc(footer.stop)}">${esc(footer.stopLabel)}</a>.<br>Spider League, ${esc(footer.address)}</p>
 </div></body></html>`,
   };
