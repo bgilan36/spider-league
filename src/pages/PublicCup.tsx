@@ -44,7 +44,7 @@ function Cup({ weekId }: { weekId: string }) {
         db.from("brackets").select("*").eq("week_id", weekId).eq("type", "global").maybeSingle(),
       ]);
       const { data: ms } = b ? await db.from("matches").select("*").eq("bracket_id", b.id) : { data: [] };
-      const shown = await withIdentified(db, b ? [b] : [], ms ?? []);
+      const shown = await withIdentified(db, (b ? [b] : []) as Bracket[], (ms ?? []) as Match[]);
       if (stale) return;
       setWeek(w); setBracket(shown.brackets[0] ?? null); setMatches(shown.matches); setFailed(!!(wErr || bErr));
       setLoading(false);

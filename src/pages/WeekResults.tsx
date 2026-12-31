@@ -51,7 +51,7 @@ function Results({ weekId }: { weekId: string }) {
       const visible = all.filter((b) => b.type === "global");
       const ids = visible.map((b) => b.id);
       const { data: ms } = ids.length ? await db.from("matches").select("*").in("bracket_id", ids) : { data: [] };
-      const shown = await withIdentified(db, visible, ms ?? []);
+      const shown = await withIdentified(db, visible, (ms ?? []) as Match[]);
       if (stale) return;
       setBrackets(shown.brackets);
       setMatches(shown.matches);
