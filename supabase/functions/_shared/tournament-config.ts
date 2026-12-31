@@ -47,18 +47,18 @@ export const TOURNAMENT = {
   POINTS_PER_MATCH_WIN: 1,
   POINTS_POD_CHAMPION: 3,
 
-  /** Friday reminder: local day/hour, and lookback for "recently active". */
-  NUDGE_DOW: 5,
-  NUDGE_HOUR: 9,
-  NUDGE_ACTIVE_WEEKS: 4,
-  /** Weekly results email goes only to players active within this many days. */
+  /** The Sunday email goes only to players active within this many days. */
   RESULTS_ACTIVE_DAYS: 90,
+  /** Resend's free plan stops at 100 a day. This counts everything we send in any 24 hours and leaves a little room. */
+  EMAIL_DAILY_LIMIT: 90,
+  /** The one relaunch email. Sent in the evenings, Pacific time, until everyone has had it. */
+  RELAUNCH: { ID: "relaunch-2027-01", FROM: "2027-01-03T17:30:00-08:00", HOURS: [17, 21] },
 
   /** Lovable AI model used for final recaps. */
   RECAP_MODEL: "google/gemini-3.8-flash",
 
   EMAIL_FROM: "Spider League <hello@spiderleague.app>",
-  EMAIL_REPLY_TO: "bgilan@gmail.com",
+  EMAIL_REPLY_TO: "hello@spiderleague.app",
   SITE_URL: "https://spiderleague.app",
   /** Part of the stored champion card's file name. Raise it when the card design changes. */
   CUP_CARD_VERSION: "v3",
@@ -66,6 +66,12 @@ export const TOURNAMENT = {
 
 /** The champion card that link previews show, inside the public `spiders` bucket. */
 export const cupCardPath = (weekId: string) => `cup-cards/${weekId}-${TOURNAMENT.CUP_CARD_VERSION}.jpg`;
+
+/**
+ * When a week's catches start counting: as soon as the last Cup locks on Sunday, so nothing found on Sunday evening is left out.
+ * The database rules (`older_cup_spiders`, `set_my_week_entries`, `set_my_week_veteran`) use the same seven hours.
+ */
+export const catchesFrom = (week: { starts_at: string }) => new Date(new Date(week.starts_at).getTime() - (24 - TOURNAMENT.LOCK_HOUR) * 3600000).toISOString();
 
 /** Weekday sparring: small, capped gains between Cups. Used by the spar function and the app. */
 export const SPARRING = {

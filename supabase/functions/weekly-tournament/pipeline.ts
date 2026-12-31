@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import { whyItWon, type Bout } from "../_shared/cup-fight.ts";
-import { STARTER_IMAGE_PATTERN, STAT_KEYS, TOURNAMENT } from "../_shared/tournament-config.ts";
+import { catchesFrom, STARTER_IMAGE_PATTERN, STAT_KEYS, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { selectFreshEntries } from "../_shared/tournament-entries.ts";
 import {
   applyVeteran, bracketSize, finishDepth, makeWildChallengers, noCupReason, openWeekFor, podPoints,
@@ -37,7 +37,7 @@ function statsOf(s: any): Stats {
 
 /** Step 1 — freeze entries. `explicitWeekId` is where players' choices live (differs for test weeks). */
 export async function lockEntries(db: DB, week: any, explicitWeekId: string) {
-  const start = week.starts_at, end = week.locks_at;
+  const start = catchesFrom(week), end = week.locks_at;
   const { data: fresh } = await db.from("spiders").select(SPIDER_COLS)
     .gte("created_at", start).lt("created_at", end).neq("is_approved", false).not("image_url", "like", STARTER_IMAGE_PATTERN);
   const { data: explicit } = await db.from("weekly_entries").select("spider_id, user_id, is_veteran")

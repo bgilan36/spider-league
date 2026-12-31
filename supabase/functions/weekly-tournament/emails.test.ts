@@ -1,0 +1,132 @@
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { catchesFrom, TOURNAMENT } from "../_shared/tournament-config.ts";
+import { factFor } from "../_shared/spider-facts.ts";
+import { updatesFor } from "../_shared/updates.ts";
+import { relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
+import { buildWeeklyEmail, sendRelaunch, sendWeekly } from "./emails.ts";
+
+type Row = Record<string, any>;
+const footer = { why: "Why.", stop: "https://x/stop", stopLabel: "Stop", address: "PO Box 1, San Francisco" };
+const facts: WeeklyFacts = {
+  weekId: "2026-W53", entered: 10, finalNote: "Clover beat Cobweb 2–1.", mine: [{ name: "Fat <Mama>", left: 4, note: null }], hasSpider: true, nextCup: "Sunday, January 10", updates: [{ date: "2026-12-30", title: "New thing", text: "It's here." }], fact: "Spiders are great.",
+  champion: { name: "Clover", kind: "Garden Spider", owner: "Larry", image_url: "https://x/c.jpg", mine: false, verified: true },
+};
+
+Deno.test("the Sunday email says who won, how yours did, when the next Cup is and what's new", () => {
+  const { subject, html } = weeklyEmail(facts, footer);
+  assertEquals(subject, "Clover won the Spider Cup");
+  for (const want of ["caught by Larry", "How Fat &lt;Mama&gt; did", "went out in the semifinals", "The next Cup is Sunday, January 10", "New thing", "Spiders are great.", "PO Box 1, San Francisco", "https://x/stop", "champion.png"]) assert(html.includes(want), want);
+  assert(!html.includes("<Mama>"));
+});
+Deno.test("the gold logo is only for a verified winner, and the winner's own email says so", () => {
+  const wild = weeklyEmail({ ...facts, mine: [], updates: [], champion: { name: "Wild Hobo Spider", kind: "Hobo Spider", owner: null, image_url: null, mine: false, verified: false } }, footer);
+  assert(!wild.html.includes("champion.png") && wild.html.includes("logo.png") && !wild.html.includes("New in Spider League"));
+  assertEquals(wild.subject, "A wild spider won the Spider Cup");
+  assertEquals(weeklyEmail({ ...facts, champion: { ...facts.champion, mine: true } }, footer).subject, "Your spider won the Spider Cup");
+});
+const relaunch = { nextCup: "Sunday, January 10", inviteUrl: "https://spiderleague.app/?ref=1" };
+Deno.test("the relaunch says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
+  const { html, subject } = relaunchEmail(relaunch, footer);
+  for (const want of ["new Spider League", "one comes out the champion", "You can spar all week", "Sunday, January 10", "new look", "ref%3D1", "PO Box 1", "https://x/stop"]) assert(html.includes(want), want);
+  assert(!html.includes("undefined") && !html.includes("Brian"));
+  assertEquals(html.split("border-radius:10px").length, 2, "one button");
+  assertEquals(subject, "There's a new Spider League");
+});
+Deno.test("a different fact each week", () => {
+  const facts = ["2026-12-28", "2027-01-04", "2027-01-11"].map((d) => factFor({ starts_at: `${d}T08:00:00Z` }));
+  assertEquals(new Set(facts).size, 3); assert(facts[0].startsWith("Jumping spiders may dream"));
+});
+Deno.test("updates come from the week that just ended, Monday to Sunday", () => {
+  const all = ["2026-12-27", "2026-12-28", "2027-01-03", "2027-01-04"].map((date) => ({ date, title: date, text: "" }));
+  assertEquals(updatesFor({ starts_at: "2026-12-28T08:00:00Z" }, all).map((u) => u.date), ["2026-12-28", "2027-01-03"]);
+});
+Deno.test("a week's catches count from the moment the last Cup locks", () => {
+  assertEquals(catchesFrom({ starts_at: "2027-01-04T08:00:00.000Z" }), "2027-01-04T01:00:00.000Z"); // Sunday 5 pm Pacific
+});
+
+// ---------- Sending ----------
+function fakeDb(t: Record<string, Row[]>, users: Row[]) {
+  let n = 0;
+  const from = (name: string) => {
+    const rows = (t[name] ??= []), tests: ((r: Row) => boolean)[] = [];
+    let act: (() => Row[] | { error: any }) | null = null, counting = false, cap = Infinity;
+    const run = () => { const got = act ? act() : rows.filter((r) => tests.every((x) => x(r))); return "error" in got ? { data: null, error: got.error, count: null } : { data: structuredClone(got.slice(0, cap)), error: null, count: counting ? got.length : null }; };
+    const w = (x: (r: Row) => boolean) => { tests.push(x); return q; };
+    const hit = () => rows.filter((r) => tests.every((x) => x(r)));
+    const q: any = {
+      select: (_c?: string, o?: any) => { counting = !!o?.count; return q; }, order: () => q, range: (a: number) => { if (a > 0) cap = 0; return q; }, limit: (k: number) => { cap = k; return q; },
+      eq: (k: string, v: any) => w((r) => r[k] === v), neq: (k: string, v: any) => w((r) => r[k] !== v), gte: (k: string, v: any) => w((r) => r[k] >= v), lte: (k: string, v: any) => w((r) => r[k] <= v), lt: (k: string, v: any) => w((r) => r[k] < v),
+      in: (k: string, v: any[]) => w((r) => v.includes(r[k])), is: (k: string, v: any) => w((r) => (r[k] ?? null) === v), not: () => q,
+      insert: (v: Row) => { act = () => { if (name === "email_log" && rows.some((r) => r.user_id === v.user_id && r.week_id === v.week_id && r.kind === v.kind)) return { error: { code: "23505" } }; const r = { id: `${name}${++n}`, created_at: new Date().toISOString(), ...v }; rows.push(r); return [r]; }; return q; },
+      update: (v: Row) => { act = () => hit().map((r) => Object.assign(r, v)); return q; },
+      upsert: (v: Row[]) => { act = () => { const add = v.map((r) => ({ unsubscribe_token: `t-${r.id}`, ...r })); rows.push(...add); return add; }; return q; },
+      delete: () => { act = () => { const gone = hit(); t[name] = rows.filter((r) => !gone.includes(r)); return gone; }; return q; },
+      single: () => { const r = run(); return Promise.resolve({ ...r, data: r.data?.[0] ?? null }); }, maybeSingle: () => { const r = run(); return Promise.resolve({ ...r, data: r.data?.[0] ?? null }); },
+      then: (ok: any, no: any) => Promise.resolve(run()).then(ok, no),
+    };
+    return q;
+  };
+  return { from, auth: { admin: { listUsers: () => Promise.resolve({ data: { users }, error: null }) } } } as any;
+}
+const SUNDAY = new Date("2027-01-03T18:10:00-08:00");
+/** p0 to p4: p0 is active, p4 has switched email off, everyone else hasn't been back in a year. */
+function world(on: Row = {}, players = 5) {
+  const users = Array.from({ length: players }, (_, i) => ({ id: `p${i}`, email: `p${i}@example.com`, created_at: "2025-09-01T00:00:00Z", last_sign_in_at: i ? "2025-10-01T00:00:00Z" : new Date().toISOString() }));
+  const t: Record<string, Row[]> = {
+    site_alerts: [{ id: 1, weekly_email: true, relaunch_email: true, new_spider_email: true, postal_address: "PO Box 1", ...on }],
+    profiles: users.map((u) => ({ id: u.id, is_demo: false })), profile_settings: users.map((u) => ({ id: u.id, unsubscribe_token: `t-${u.id}`, email_communications_enabled: u.id !== "p4", weekly_results_email: true })),
+    spiders: [{ id: "s3", owner_id: "p3", nickname: "Juniper Unverified", image_url: "x.jpg", power_score: 300, is_approved: true, created_at: "2025-10-01T00:00:00Z" }],
+    game_weeks: [], email_log: [], weekly_entries: [], trophies: [], app_events: [], tournament_pipeline_log: [],
+    brackets: [{ id: "b1", type: "global", week_id: "w1", size: 2, champion_participant_id: "c1", participants: [{ id: "c1", spider_id: "c1", owner_id: "p9", owner_name: "Larry", name: "Clover", species: "Garden Spider", power: 300, is_wild: false }, { id: "c2", spider_id: "c2", owner_id: "p0", owner_name: "Ana", name: "Mine", species: "Wolf Spider", power: 280, is_wild: false }] }],
+    matches: [{ bracket_id: "b1", round_number: 1, slot: 0, spider_a_id: "c1", spider_b_id: "c2", winner_id: "c1", commentary: "Clover swept Mine." }],
+  };
+  return { t, db: fakeDb(t, users) };
+}
+const week = { id: "w1", status: "published", published_at: "2027-01-04T01:20:00Z", is_test: false, no_cup_reason: null, champion_spider_id: "c1", starts_at: "2026-12-28T08:00:00Z", locks_at: "2027-01-04T01:00:00Z" };
+async function capture(statuses: number[], go: () => Promise<any>) {
+  const real = globalThis.fetch, wait = globalThis.setTimeout, sent: any[] = [];
+  Deno.env.set("LOVABLE_API_KEY", "test"); Deno.env.set("RESEND_API_KEY", "test"); Deno.env.set("SUPABASE_URL", "https://db");
+  globalThis.fetch = ((_u: string, i: any) => { sent.push(JSON.parse(i.body)); return Promise.resolve(new Response("no", { status: statuses.shift() ?? 200 })); }) as typeof fetch;
+  globalThis.setTimeout = ((f: () => void) => wait(f, 0)) as any;
+  try { return { said: await go(), sent }; } finally { globalThis.fetch = real; globalThis.setTimeout = wait; }
+}
+
+Deno.test("nothing goes out while a switch is off or there's no mailing address", async () => {
+  for (const on of [{ weekly_email: false, relaunch_email: false }, { postal_address: " " }]) {
+    const { db } = world(on);
+    assertEquals((await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); })).sent.length, 0);
+  }
+});
+Deno.test("active players get the Sunday email, everyone else the relaunch, and nobody gets both", async () => {
+  const { db, t } = world();
+  const { sent } = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
+  assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "There's a new Spider League"], ["p1@example.com", "There's a new Spider League"], ["p2@example.com", "There's a new Spider League"]]);
+  assert(sent.every((m) => m.reply_to === "hello@spiderleague.app" && m.html.includes("PO Box 1") && m.headers["List-Unsubscribe"].includes("t-p")));
+  const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
+  assertEquals([again.sent.length, t.email_log.length], [0, 4]);
+});
+Deno.test("the Sunday email talks about a spider they found that week, not an old one we entered for them", async () => {
+  const { db, t } = world();
+  assert((await buildWeeklyEmail(db, week, "p0", "t", "PO Box 1"))!.html.includes("How Mine did"));
+  t.brackets[0].participants[1].is_veteran = true;
+  assert(!(await buildWeeklyEmail(db, week, "p0", "t", "PO Box 1"))!.html.includes("How Mine did"));
+});
+Deno.test("the relaunch waits for its day, for the evening, and for the Cup to finish", async () => {
+  for (const at of ["2027-01-02T18:00:00-08:00", "2027-01-04T10:00:00-08:00", "2027-01-04T22:00:00-08:00"]) assertEquals((await capture([], () => sendRelaunch(world().db, new Date(at)))).sent.length, 0);
+  const { db, t } = world(); t.game_weeks.push({ ...week, status: "open" });
+  assertEquals((await capture([], () => sendRelaunch(db, SUNDAY))).said, { waitingForTheCup: true });
+});
+Deno.test("a day's allowance is never passed", async () => {
+  const { db, t } = world({}, 200), at = new Date(SUNDAY.getTime());
+  t.email_log = Array.from({ length: TOURNAMENT.EMAIL_DAILY_LIMIT - 7 }, (_, i) => ({ id: `e${i}`, user_id: `x${i}`, week_id: "w0", kind: "weekly_results", status: "sent", created_at: at.toISOString() }));
+  assertEquals((await capture([], () => sendRelaunch(db, at))).sent.length, 7);
+});
+Deno.test("if Resend refuses to send, it stops and tries the same people again later; a bad address is skipped", async () => {
+  const { db, t } = world();
+  const first = await capture([429], () => sendRelaunch(db, SUNDAY));
+  assertEquals([first.sent.length, t.email_log.length], [1, 0]);
+  assert(first.said.stopped.includes("429"));
+  const second = await capture([422], () => sendRelaunch(db, SUNDAY));
+  assertEquals(second.sent.length, 4);
+  assertEquals(t.email_log.filter((r) => r.status === "failed").length, 1);
+});

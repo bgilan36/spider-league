@@ -37,7 +37,7 @@ export const UserProfileMenu = () => {
           {data ? (
             <>
               <TabsContent value="profile" className="mt-6"><ProfileTab userId={user.id} profile={data.profile} save={saveProfile} /></TabsContent>
-              <TabsContent value="settings" className="mt-6"><SettingsTab settings={data.settings} save={saveSettings} /></TabsContent>
+              <TabsContent value="settings" className="mt-6"><SettingsTab settings={data.settings} save={saveSettings} onLeave={close} /></TabsContent>
             </>
           ) : (
             <div className="py-12 text-center text-muted-foreground">{isError ? <>Your profile didn't load. <button type="button" className="font-medium text-primary hover:underline" onClick={() => refetch()}>Try again</button></> : "Loading…"}</div>

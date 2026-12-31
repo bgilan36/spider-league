@@ -348,7 +348,7 @@ async function handle(authHeader: string | null, payload: any, tell: (p: Progres
         }
       }
       const nickname = String(existing.nickname).replace(/\s*unverified\s*$/i, "").trim() || existing.nickname;
-      const { data: updated, error } = await service.from("spiders").update({ species: top.species, nickname, ...stats }).eq("id", existing.id).select("*").single();
+      const { data: updated, error } = await service.from("spiders").update({ species: top.species, nickname, ...stats, identified_at: new Date().toISOString() }).eq("id", existing.id).select("*").single();
       if (error) throw error;
       return json({ spider: updated, identificationLevel: verdict.level, confidence: verdict.confidence });
     }

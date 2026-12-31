@@ -63,7 +63,7 @@ export default function IdentifySpider() {
           </div>
         </div>
 
-        {often.length > 0 && (
+        {often.length >= 4 && (
           <section className="mt-14" aria-labelledby="often-title">
             <h2 id="often-title" className={H2}>The spiders our players find most</h2>
             <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">

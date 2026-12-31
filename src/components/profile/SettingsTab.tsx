@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { CreateAccountButton, ExitDemoButton } from "@/components/demo/LeaveDemo";
 import { Button } from "@/components/ui/button";
@@ -6,13 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { PROVIDER_NAME, useSignInOptions } from "@/components/auth/providers";
+import DownloadMyData from "./DownloadMyData";
 import Passkeys from "./Passkeys";
 import type { MySettings } from "./useMyProfile";
-
-const EMAILS = [
-  ["friday_reminder_email", "Friday reminder", "Sent on Friday morning, only if you haven't caught a spider that week."],
-  ["weekly_results_email", "Sunday results", "How your spiders did and a link to watch the Cup."],
-] as const;
 
 function Row({ id, title, children, checked, onChange }: { id: string; title: string; children: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -24,7 +21,7 @@ function Row({ id, title, children, checked, onChange }: { id: string; title: st
 }
 
 /** Each switch saves as soon as it's flipped. */
-export default function SettingsTab({ settings, save }: { settings: MySettings; save: (change: Partial<MySettings>) => Promise<void> }) {
+export default function SettingsTab({ settings, save, onLeave }: { settings: MySettings; save: (change: Partial<MySettings>) => Promise<void>; onLeave: () => void }) {
   const { user, signOut, isDemo } = useAuth();
   const { toast } = useToast();
   const set = (change: Partial<MySettings>) => void save(change).catch(() => toast({ title: "That setting didn't save", description: "Check your connection and try again.", variant: "destructive" }));
@@ -34,17 +31,7 @@ export default function SettingsTab({ settings, save }: { settings: MySettings; 
     <div className="space-y-8">
       <section aria-labelledby="set-email">
         <h3 id="set-email" className="font-semibold">Emails</h3>
-        <div className="divide-y divide-border">
-          {/* Two emails exist, so there are two switches. Turning one on also clears an older "no email at all" setting. */}
-          {EMAILS.map(([key, title, about]) => (
-            <Row key={key} id={key} title={title} checked={settings.email_communications_enabled && settings[key]} onChange={(on) => {
-              if (!on || settings.email_communications_enabled) { set({ [key]: on }); return; }
-              // Coming back from no email at all: switch on only the one they asked for.
-              const other = key === "friday_reminder_email" ? "weekly_results_email" : "friday_reminder_email";
-              set({ email_communications_enabled: true, [key]: true, [other]: false });
-            }}>{about}</Row>
-          ))}
-        </div>
+        <Row id="weekly_results_email" title="Sunday email" checked={settings.email_communications_enabled && settings.weekly_results_email} onChange={(on) => set(on ? { email_communications_enabled: true, weekly_results_email: true } : { weekly_results_email: false })}>One a week, after the Cup: who won, how yours did, and what's new. Turn it off and we won't email you.</Row>
       </section>
       <section aria-labelledby="set-privacy">
         <h3 id="set-privacy" className="font-semibold">Privacy</h3>
@@ -61,6 +48,16 @@ export default function SettingsTab({ settings, save }: { settings: MySettings; 
           </>
         ) : <Button variant="outline" className="mt-4 w-full sm:w-auto" onClick={signOut}><LogOut />Sign out</Button>}
       </section>
+      {!isDemo && (
+        <section aria-labelledby="set-data">
+          <h3 id="set-data" className="font-semibold">Your data</h3>
+          <p className="mt-2 text-sm text-muted-foreground">Everything we keep about you, in one file. Or delete all of it, along with your account.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <DownloadMyData />
+            <Button asChild variant="ghost"><Link to="/delete-account" onClick={onLeave}>Delete my account</Link></Button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
