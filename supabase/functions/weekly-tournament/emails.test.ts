@@ -29,7 +29,7 @@ Deno.test("the relaunch says there's a new Spider League, what's in it, when the
   const { html, text, subject } = relaunchEmail(relaunch, footer);
   for (const want of ["turns photos of real spiders into fighters", "Almost everything has changed", "one comes out the champion", "you can spar with other players", "Sunday, January 10", "bring a friend", "PO Box 1", "https://x/stop"]) assert(html.includes(want) && text!.includes(want), want);
   assert(!/undefined|Brian/.test(html + text));
-  assertEquals(subject, "There's a new Spider League");
+  assertEquals(subject, "Spider League has changed");
 });
 Deno.test("the relaunch is set like a note someone typed, with one picture and one link, and its plain version says the same", () => {
   const { html, text } = relaunchEmail(relaunch, footer);
@@ -109,7 +109,7 @@ Deno.test("nothing goes out while a switch is off or there's no mailing address"
 Deno.test("active players get the Sunday email, everyone else the relaunch, and nobody gets both", async () => {
   const { db, t } = world();
   const { sent } = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
-  assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "There's a new Spider League"], ["p1@example.com", "There's a new Spider League"], ["p2@example.com", "There's a new Spider League"]]);
+  assertEquals(sent.map((m) => [m.to[0], m.subject]), [["p0@example.com", "Clover won the Spider Cup"], ["p3@example.com", "Spider League has changed"], ["p1@example.com", "There's a new Spider League"], ["p2@example.com", "There's a new Spider League"]]);
   assert(sent.every((m) => m.reply_to === "hello@spiderleague.app" && m.html.includes("PO Box 1") && m.headers["List-Unsubscribe"].includes("t-p")));
   // People stop it on our own site. The mail app's button goes straight to the server.
   assertEquals(sent.slice(0, 2).map((m) => m.html.match(/href="([^"]+\bt=[^"]+)"/)[1]), ["https://spiderleague.app/email?stop=weekly_results&amp;t=t-p0", "https://spiderleague.app/email?stop=all&amp;t=t-p3"]);
