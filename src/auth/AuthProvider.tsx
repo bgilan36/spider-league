@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import type { ProviderId } from "@/components/auth/providers";
+import { samePerson } from "@/lib/samePerson";
 
 interface AuthContextValue {
   user: User | null;
@@ -25,7 +26,9 @@ export const isDemoEmail = (email?: string | null) => !!email && /^demo\+.*@spid
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserRaw] = useState<User | null>(null);
+  // A login renews itself every hour and each time the tab comes back. That's the same player, so nothing should start over.
+  const setUser = useCallback((next: User | null) => setUserRaw((was) => samePerson(was, next) ? was : next), []);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
@@ -90,6 +93,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             });
             return;
           }
+          // Counted from their last visit, so nobody who keeps playing is logged out.
+          localStorage.setItem('rememberMe', String(now));
         }
       }
       
@@ -101,7 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [setUser]);
 
   const signIn = async (email: string, password: string) => {
     setSigningIn(true);

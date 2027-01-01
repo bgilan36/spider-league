@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { HelmetProvider } from "react-helmet-async";
 import Index from "./pages/Index";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
+import KeepCurrent from "@/components/KeepCurrent";
 import Layout from "@/components/Layout";
 import PageBoundary from "@/components/PageBoundary";
 import ReferralCapture from "@/components/ReferralCapture";
@@ -102,6 +103,7 @@ const App = () => (
             <UtmCapture />
             <ReturnToPlace />
             <FetchAhead />
+            <KeepCurrent />
             <Layout>
               <Pages />
             </Layout>

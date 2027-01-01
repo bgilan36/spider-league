@@ -58,7 +58,7 @@ export function ScrollRow({ row, label, children }: { row: ReturnType<typeof use
     <div
       ref={row.ref}
       onScroll={row.onScroll}
-      role="region"
+      role="group"
       aria-label={label}
       tabIndex={0}
       className="scroll-row -mx-4 scroll-px-4 px-4 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0"
