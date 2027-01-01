@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 import type { Timing } from "./fight";
 import SilkBurst from "./SilkBurst";
 
-const GOOD = 0.13, PERFECT = 0.042;
+const GOOD_ZONE = 0.13, PERFECT_ZONE = 0.042;
 
 /** Tap when the marker crosses the mark. Better timing adds more to the roll. */
-export default function TimingBar({ round, label, onLock, onSkip }: { round: number; label: string; onLock: (t: Timing) => void; onSkip: () => void }) {
+export default function TimingBar({ round, label, zone = 1, onLock, onSkip }: { round: number; label: string; /** How much wider than usual the mark is. */ zone?: number; onLock: (t: Timing) => void; onSkip: () => void }) {
+  const GOOD = GOOD_ZONE * zone, PERFECT = PERFECT_ZONE * zone;
   const [target] = useState(() => 0.24 + Math.random() * 0.52);
   const [sweep] = useState(() => Math.max(850, 1450 - round * 90));
   const marker = useRef<HTMLSpanElement>(null);

@@ -19,6 +19,7 @@ const AdminDashboard = lazyPage(() => import("./pages/AdminDashboard"));
 const Auth = lazyPage(() => import("./pages/Auth"));
 const DeleteAccount = lazyPage(() => import("./pages/DeleteAccount"));
 const EmailStatus = lazyPage(() => import("./pages/EmailStatus"));
+const Climb = lazyPage(() => import("./pages/Climb"));
 const FieldGuide = lazyPage(() => import("./pages/FieldGuide"));
 const IdentifySpider = lazyPage(() => import("./pages/IdentifySpider"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
@@ -47,7 +48,7 @@ function FetchAhead() {
   const signedIn = !!user;
   useEffect(() => {
     if (loading) return;
-    const next = signedIn ? [SpiderProfile, SpiderCollection, SpiderUpload, FieldGuide, WeekResults, UserCollection] : [Auth, SpiderProfile, WeekResults, FieldGuide];
+    const next = signedIn ? [SpiderProfile, SpiderCollection, SpiderUpload, FieldGuide, WeekResults, UserCollection, Climb] : [Climb, Auth, SpiderProfile, WeekResults, FieldGuide];
     const t = window.setTimeout(() => next.forEach((p) => p.preload()), 2500);
     return () => window.clearTimeout(t);
   }, [signedIn, loading]);
@@ -70,6 +71,7 @@ function Pages() {
           <Route path="/species" element={<FieldGuide />} />
           <Route path="/species/:slug" element={<SpeciesPage />} />
           <Route path="/identify" element={<IdentifySpider />} />
+          <Route path="/climb" element={<Climb />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/week/:weekId" element={<WeekResults />} />
           <Route path="/cup/:weekId" element={<PublicCup />} />
