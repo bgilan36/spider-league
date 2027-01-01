@@ -21,7 +21,7 @@ export type ShareMoment =
   | { kind: "catch"; spider: ShareSpider; first?: boolean; /** How many kinds this player has found, when this one is new. */ kinds?: number; inCup?: boolean }
   | { kind: "spider"; spider: ShareSpider; mine: boolean; wins?: number; titles?: CupResult[]; titleWeek?: string }
   | { kind: "spar"; mine: ShareSpider; foe: ShareSpider; rounds: number; hpLeft: number; hpMax: number; gains?: [string, number][] }
-  | { kind: "climb"; spider: ShareSpider; /** False for a borrowed one. */ mine: boolean; beaten: number }
+  | { kind: "climb"; spider: ShareSpider; /** False for a borrowed one. It won the Demo Cup. */ mine: boolean }
   | { kind: "lineup"; spiders: ShareSpider[]; cupId: string; locksAt: string; locked?: boolean }
   | { kind: "match"; matchId: string; cupId: string; week: string; stage: string; winner: Fighter; loser: Fighter; score: [number, number] }
   | { kind: "champion"; cupId: string; week: string; result: CupResult | null; name: string; species: string; image_url: string | null; power: number; owner?: string | null; mine: boolean; /** Published in the last week. */ recent?: boolean }
@@ -120,7 +120,7 @@ export function wordsFor(m: ShareMoment, me?: string | null, now: Date = new Dat
     }
     case "climb": {
       const s = m.spider, k = kindOf(s.species), who = m.mine ? `${s.nickname}, my ${k.name},` : `${s.nickname}, ${article(k.name)},`;
-      return { title: `${m.beaten} in a row on the Climb`, text: `${who} beat ${m.beaten === 1 ? "1 spider" : `${m.beaten} spiders in a row`} on the Climb. How many can you beat? No account needed.`, url: home(me, "/climb"), file: `the-climb-${m.beaten}` };
+      return { title: "Demo Cup winner", text: `${who} won three in a row to take the Spider League Demo Cup. Can you? No account needed.`, url: home(me, "/demo"), file: "demo-cup" };
     }
     case "lineup": {
       const names = m.spiders.map((s) => s.nickname), who = `${list(names)} ${names.length === 1 ? "is" : "are"}`, days = daysToLock(m.locksAt, now);
@@ -186,7 +186,7 @@ export function cardFor(m: ShareMoment, now: Date = new Date()): CardSpec {
     }
     case "climb": {
       const s = m.spider, k = kindOf(s.species);
-      return { hero: { type: "photo", src: s.image_url }, big: n(m.beaten), headline: m.beaten === 1 ? "spider beaten" : "spiders beaten in a row", sub: `${s.nickname}, ${article(k.name)}`, tag: "The Climb", foot: "How many can you beat?" };
+      return { hero: { type: "photo", src: s.image_url }, big: "3–0", headline: "Demo Cup winner", sub: `${s.nickname}, ${article(k.name)}`, tag: "Demo", foot: "Can you win three in a row?" };
     }
     case "lineup": {
       const days = daysToLock(m.locksAt, now);

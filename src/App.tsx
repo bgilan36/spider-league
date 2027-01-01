@@ -55,6 +55,9 @@ function FetchAhead() {
   return null;
 }
 
+/** The demo used to be at /climb. Keeps `?with=`, so a link to one spider still starts with it. */
+const ToDemo = () => <Navigate to={{ pathname: "/demo", search: useLocation().search }} replace />;
+
 function Pages() {
   const { pathname } = useLocation();
   return (
@@ -71,7 +74,7 @@ function Pages() {
           <Route path="/species" element={<FieldGuide />} />
           <Route path="/species/:slug" element={<SpeciesPage />} />
           <Route path="/identify" element={<IdentifySpider />} />
-          <Route path="/climb" element={<Climb />} />
+          <Route path="/demo" element={<Climb />} />
           <Route path="/week/:weekId" element={<WeekResults />} />
           <Route path="/cup/:weekId" element={<PublicCup />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -81,6 +84,7 @@ function Pages() {
           <Route path="/spider/:code" element={<ShortLink />} />
           <Route path="/admin" element={<AdminDashboard />} />
           {/* Pages the league no longer has, for old links and bookmarks. */}
+          <Route path="/climb" element={<ToDemo />} />
           <Route path="/dex" element={<Navigate to="/species" replace />} />
           {["/leaderboard", "/battle-history", "/battle/:battleId", "/roadmap", "/shop", "/pods", "/pods/browse", "/pods/:podId/week/:weekId", "/pods/:podId/standings", "/skirmish", "/leagues", "/leagues/:leagueId", "/join/:inviteToken"].map((path) => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
           <Route path="*" element={<NotFound />} />

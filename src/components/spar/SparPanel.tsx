@@ -110,7 +110,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
     return <section aria-labelledby="spar-title">{heading}<LoadFailed what="Sparring" onRetry={refetch} /></section>;
   }
   if (!mine) {
-    return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6"><p className="max-w-[48ch] text-muted-foreground">Sparring takes a spider you caught yourself. Until then, take your starter up the Climb.</p><Button asChild><Link to="/climb">Go to the Climb</Link></Button></div></section>;
+    return <section aria-labelledby="spar-title">{heading}<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-6"><p className="max-w-[48ch] text-muted-foreground">Sparring takes a spider you caught yourself. Until then, your starter can play in the demo tournament.</p><Button asChild><Link to="/demo">Play the demo</Link></Button></div></section>;
   }
 
   const picker = spiders.length > 1 && (
