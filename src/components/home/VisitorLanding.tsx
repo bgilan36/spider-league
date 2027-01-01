@@ -68,14 +68,18 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, onFor
               )}
             </div>
             {back === "google" && <p className="mt-4 text-sm text-foreground/70">Or <button type="button" onClick={onLogIn} className={LINK}>log in another way</button></p>}
-            <p className={cn("text-sm text-foreground/70", back === "google" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : "Free to play. No catching or handling, just a photo."}</p>
+            <p className={cn("text-sm text-foreground/70", back === "google" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : "Spider League is a free web app. It runs in your browser on iPhone, Android or a computer, so there's nothing to download."}</p>
+            {!back && <p className="mt-3 text-sm text-foreground/70">Only want to know what a spider is? <Link to="/identify" className={LINK}>Identify it free</Link></p>}
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:space-y-24 sm:px-6 sm:py-20">
         <section aria-labelledby="how-title" className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
-          <h2 id="how-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">How a week works</h2>
+          <div>
+            <h2 id="how-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">How a week works</h2>
+            <p className="mt-3 max-w-[36ch] leading-relaxed text-muted-foreground">Playing with friends? <Link to="/rules" className={LINK}>Read the rules</Link></p>
+          </div>
           <ol className="divide-y divide-border border-y border-border">
             {steps().map(([title, text], i) => (
               <li key={title} className="grid grid-cols-[2.5rem_1fr] gap-x-4 py-6 sm:grid-cols-[3.5rem_13rem_1fr]">

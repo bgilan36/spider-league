@@ -13,6 +13,7 @@ export default function SiteFooter() {
         <nav aria-label="More" className="grid grid-cols-2 gap-x-6 gap-y-1 sm:flex">
           <Link to="/identify" className={LINK}>Identify a spider</Link>
           <Link to="/species" className={LINK}>Field guide</Link>
+          <Link to="/rules" className={LINK}>Rules</Link>
           <Link to="/privacy" className={LINK}>Privacy</Link>
           <button type="button" className={LINK} onClick={() => setTip(true)}>Tip the team</button>
         </nav>

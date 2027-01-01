@@ -26,6 +26,7 @@ const Privacy = lazyPage(() => import("./pages/Privacy"));
 const PublicCup = lazyPage(() => import("./pages/PublicCup"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const ShortLink = lazyPage(() => import("./pages/ShortLink"));
+const Rules = lazyPage(() => import("./pages/Rules"));
 const SpeciesPage = lazyPage(() => import("./pages/SpeciesPage"));
 const SpiderCollection = lazyPage(() => import("./pages/SpiderCollection"));
 const SpiderProfile = lazyPage(() => import("./pages/SpiderProfile"));
@@ -69,6 +70,7 @@ function Pages() {
           <Route path="/species" element={<FieldGuide />} />
           <Route path="/species/:slug" element={<SpeciesPage />} />
           <Route path="/identify" element={<IdentifySpider />} />
+          <Route path="/rules" element={<Rules />} />
           <Route path="/week/:weekId" element={<WeekResults />} />
           <Route path="/cup/:weekId" element={<PublicCup />} />
           <Route path="/privacy" element={<Privacy />} />
