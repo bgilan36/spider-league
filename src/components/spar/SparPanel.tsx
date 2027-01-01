@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
 import SectionHeading from "@/components/ui/section-heading";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import SpeciesName from "@/components/visual/SpeciesName";
 import StatBar, { type StatKey as BarKey } from "@/components/visual/StatBar";
 import { useAuth } from "@/auth/AuthProvider";
@@ -118,7 +119,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
       <div className="scroll-row -mx-1 !gap-2 px-1 py-1" role="group" aria-label="Choose your spider">
         {spiders.map((s) => (
           <button key={s.id} type="button" onClick={() => setChosen(s.id)} aria-pressed={s.id === mine.id} aria-label={`${s.nickname}, ${s.power_score} Power`} className={cn("h-14 w-14 shrink-0 snap-start overflow-hidden rounded-lg transition-opacity", s.id === mine.id ? "ring-2 ring-primary" : "opacity-60 hover:opacity-100")}>
-            <img src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <SmallPhoto src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
           </button>
         ))}
       </div>
@@ -136,7 +137,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
           {data.live ? (
             <>
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex shrink-0 -space-x-2">{[data.live.mine, data.live.opponent].map((s) => <img key={s.id} src={s.image_url} alt="" className="h-11 w-11 rounded-full border-2 border-card object-cover" />)}</div>
+                <div className="flex shrink-0 -space-x-2">{[data.live.mine, data.live.opponent].map((s) => <SmallPhoto key={s.id} src={s.image_url} alt="" className="h-11 w-11 rounded-full border-2 border-card object-cover" />)}</div>
                 <p className="min-w-0 text-sm text-muted-foreground"><span className="block text-base font-semibold text-foreground">{data.live.mine.nickname} is still in the ring</span>{data.live.fight.me.hp} HP left against {data.live.opponent.nickname}'s {data.live.fight.foe.hp}. It's a loss if you don't finish today.</p>
               </div>
               <Button className="shrink-0" onClick={() => setMatch(data.live!)}>Back to the match</Button>
@@ -148,7 +149,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
                 <ul className="grid grid-cols-3 gap-3 sm:flex sm:gap-6" aria-label="Today's results">
                   {data.today.map((m) => (
                     <li key={m.id} className="flex min-w-0 items-center gap-2.5">
-                      {m.opponent?.image_url && <img src={m.opponent.image_url} alt="" className={cn("h-10 w-10 shrink-0 rounded-lg object-cover", !m.won && "opacity-60")} />}
+                      {m.opponent?.image_url && <SmallPhoto src={m.opponent.image_url} alt="" className={cn("h-10 w-10 shrink-0 rounded-lg object-cover", !m.won && "opacity-60")} />}
                       <p className="min-w-0 text-sm leading-tight"><span className={cn("block font-semibold", m.won ? "text-success" : "text-foreground")}>{m.won ? `Won${m.gained ? ` +${m.gained}` : ""}` : "Lost"}</span><span className="block truncate text-muted-foreground sm:max-w-32">{m.opponent?.nickname ?? "Opponent"}</span></p>
                     </li>
                   ))}
@@ -168,7 +169,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
       <div className="rounded-2xl bg-card p-4 sm:p-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
         <div className="min-w-0">
           <div className="flex gap-4 lg:block">
-            <img src={mine.image_url} alt="" className="aspect-square w-28 shrink-0 self-start rounded-xl object-cover lg:aspect-[5/4] lg:w-full" />
+            <SmallPhoto src={mine.image_url} alt="" className="aspect-square w-28 shrink-0 self-start rounded-xl object-cover lg:aspect-[5/4] lg:w-full" />
             <div className="min-w-0 flex-1 lg:mt-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="truncate text-lg font-semibold">{mine.nickname}</h3>
@@ -194,7 +195,7 @@ export default function SparPanel({ onChanged, startWith }: { onChanged?: () => 
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               {(offer.data?.opponents ?? [null, null, null]).map((o, i) => o ? (
                 <li key={o.id} className="flex min-w-0 gap-3 rounded-xl border border-border p-2.5 sm:flex-col sm:p-3">
-                  <img src={o.image_url} alt="" loading="lazy" className="h-[6.5rem] w-24 shrink-0 rounded-lg object-cover max-[359px]:h-20 max-[359px]:w-20 sm:aspect-square sm:h-auto sm:w-full" />
+                  <SmallPhoto src={o.image_url} alt="" loading="lazy" className="h-[6.5rem] w-24 shrink-0 rounded-lg object-cover max-[359px]:h-20 max-[359px]:w-20 sm:aspect-square sm:h-auto sm:w-full" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className="line-clamp-2 break-words font-semibold leading-snug max-sm:line-clamp-1">{o.nickname}</p>
                     <SpeciesName species={o.species} scientific={false} className="block truncate text-sm" />

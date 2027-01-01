@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Check, Crop, Loader2, LocateFixed, ShieldAlert, X } from "lucide-react";
+import { Camera, Check, Crop, Images, Loader2, LocateFixed, ShieldAlert, X } from "lucide-react";
 import LogInFirst from "@/components/auth/LogInFirst";
 import SpiderImageCropper from "@/components/SpiderImageCropper";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
@@ -24,12 +24,18 @@ import SpinningWeb from "@/components/upload/SpinningWeb";
 import { useCatchLocation } from "@/components/upload/useCatchLocation";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
+import { makeSmall, smallName } from "@/lib/smallPhoto";
 import { kindName, splitSpecies } from "@/lib/species.js";
 import { isEntered, logEvent, sha256Hex } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 
 type Stage = "empty" | "looking" | "found" | "failed" | "manual";
 
+const PLACES = [
+  ["Indoors", "High corners in the basement, garage and laundry room, window frames, and behind furniture that never moves."],
+  ["Outside after dark", "Around a porch light, along railings and under the eaves."],
+  ["With a flashlight", "Hold it up beside your eyes and sweep the grass. A wolf spider's eyes shine back."],
+];
 const TIPS = [
   ["Fill the frame", "Get as close as you comfortably can, then crop in."],
   ["Show its back", "The pattern on top is usually what gives it away."],
@@ -57,7 +63,9 @@ function Upload() {
   const route = useLocation();
   const { toast } = useToast();
   const client = useQueryClient();
-  const fileInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), places = useRef<HTMLElement>(null);
+  // Some Android phones open their gallery from a file button and never offer the camera, so phones get a button for each.
+  const [handheld] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const run = useRef(0);
 
   const [stage, setStage] = useState<Stage>("empty");
@@ -80,6 +88,7 @@ function Upload() {
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   useEffect(() => { if (user) wakeIdentifier(); }, [user]);
+  useEffect(() => { if (route.hash === "#where") places.current?.scrollIntoView({ block: "start" }); }, [route.hash]);
 
   const look = async (file: File, seed: string) => {
     const id = ++run.current;
@@ -153,6 +162,8 @@ function Upload() {
       const path = `${me.id}/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage.from("spiders").upload(path, photo);
       if (upErr) throw upErr;
+      // For everywhere it's shown small. Nobody waits for it, and the photo itself stands in if it never arrives.
+      void makeSmall(photo).then((small) => supabase.storage.from("spiders").upload(smallName(path), small, { contentType: "image/jpeg", cacheControl: "31536000" })).catch(() => {});
       const { spider: row, new_species } = await addSpider({
         find_id: stage === "manual" ? failure?.findId : found?.findId,
         ...(stage === "manual" ? { kind: match.species } : { choice: found!.matches.indexOf(match) }),
@@ -197,11 +208,17 @@ function Upload() {
         <meta name="robots" content="noindex" />
       </Helmet>
       <input ref={fileInput} type="file" accept="image/*,.heic,.heif" className="hidden" aria-label="Spider photo" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Take a photo of a spider" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ""; }} />
 
       {stage === "empty" ? (
         <>
           <PageTitle title="Upload a spider">One clear photo of a real spider. We'll work out what it is.</PageTitle>
-          <button
+          {handheld ? (
+            <div className="space-y-3">
+              <Button type="button" size="lg" className="h-16 w-full text-lg" disabled={opening} onClick={() => camera.current?.click()}><Camera className="!h-6 !w-6" /> Take a photo</Button>
+              <Button type="button" size="lg" variant="outline" className="h-16 w-full text-lg" disabled={opening} onClick={pick}>{opening ? <><Loader2 className="!h-6 !w-6 animate-spin" /> Opening your photo</> : <><Images className="!h-6 !w-6" /> Choose a photo</>}</Button>
+            </div>
+          ) : <button
             type="button"
             onClick={pick}
             disabled={opening}
@@ -212,11 +229,17 @@ function Upload() {
             <span>
               <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">{opening ? <Loader2 className="h-7 w-7 animate-spin" /> : <Camera className="h-7 w-7" />}</span>
               <span className="mt-5 block text-lg font-semibold">{opening ? "Opening your photo" : "Choose a photo"}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{opening ? "This kind takes a few seconds" : <><span className="hidden sm:inline">or drop one here</span><span className="sm:hidden">or take one now</span></>}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{opening ? "This kind takes a few seconds" : "or drop one here"}</span>
             </span>
-          </button>
-          <ul className="mt-8 grid gap-5 sm:grid-cols-3">{TIPS.map(([t, d]) => <li key={t}><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></li>)}</ul>
-          <p className="mt-8 text-sm text-muted-foreground">Keep your distance and never handle a spider for a photo.</p>
+          </button>}
+          <p className="mt-4 text-sm text-muted-foreground">A photo you already have is fine, as long as you took it.</p>
+          {([["Where to find one", PLACES], ["For a clear photo", TIPS]] as const).map(([title, rows], i) => (
+            <section key={title} ref={i ? undefined : places} aria-labelledby={`tips-${i}`} className="mt-10 scroll-mt-24">
+              <h2 id={`tips-${i}`} className="text-lg font-semibold">{title}</h2>
+              <ul className="mt-4 grid gap-5 sm:grid-cols-3">{rows.map(([t, d]) => <li key={t}><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></li>)}</ul>
+            </section>
+          ))}
+          <p className="mt-10 text-sm text-muted-foreground">Keep your distance and never handle a spider for a photo.</p>
         </>
       ) : (
         <form onSubmit={save} className="grid gap-8 md:grid-cols-2 md:gap-12">

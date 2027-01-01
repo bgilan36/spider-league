@@ -6,8 +6,10 @@ import SpiderLogoLoader from "@/components/SpiderLogoLoader";
 import AuthDialog, { type AuthMode } from "@/components/home/AuthDialog";
 import VisitorLanding from "@/components/home/VisitorLanding";
 import { useToast } from "@/hooks/use-toast";
+import { remember } from "@/components/auth/SignInForm";
 import { rememberPlace } from "@/lib/afterLogin";
 import { lazyPage } from "@/lib/lazyPage";
+import { returning } from "@/lib/returning";
 
 /** Players and visitors each get only their own front page. */
 const PlayerHome = lazyPage(() => import("@/components/home/PlayerHome"));
@@ -25,7 +27,8 @@ export default function Index() {
 }
 
 function Visitor() {
-  const { signInAsDemo } = useAuth();
+  const { signInAsDemo, signInWith } = useAuth();
+  const [back] = useState(returning);
   const { toast } = useToast();
   const [mode, setMode] = useState<AuthMode | null>(null);
   const navigate = useNavigate();
@@ -46,10 +49,17 @@ function Visitor() {
       if (error) toast({ title: "The demo didn't start", description: "Check your connection and try again.", variant: "destructive" });
     } finally { setBusy(false); }
   };
+  const withGoogle = async () => {
+    setBusy(true);
+    rememberPlace(null);
+    remember(true);
+    const { error } = await signInWith("google");
+    if (error) { setBusy(false); toast({ title: "Google didn't open", description: "Check your connection and try again.", variant: "destructive" }); }
+  };
   return (
     <>
       <PageMeta plainTitle title="Spider League: photograph real spiders and enter the weekly Spider Cup" path="/" description="A free game about real spiders. Photograph one, find out what species it is, and enter it in the Spider Cup, a tournament every Sunday." />
-      <VisitorLanding onCreateAccount={() => open("signup")} onLogIn={() => open("login")} loading={busy} onDemo={startDemo} />
+      <VisitorLanding onCreateAccount={() => open("signup")} onLogIn={() => open("login")} onForgot={() => open("reset")} onGoogle={withGoogle} back={back} loading={busy} onDemo={startDemo} />
       <AuthDialog mode={mode} onModeChange={setMode} />
     </>
   );

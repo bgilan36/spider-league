@@ -13,6 +13,7 @@ import { weekStartIso } from "@/lib/dates";
 import type { ShareMoment } from "@/lib/share/moments";
 import { splitSpecies } from "@/lib/species.js";
 import { STARTER_IMAGE_PATTERN } from "@/lib/tournament";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
 interface Row { id: string; rank: number; to: string; name: string; detail: string; image: string | null; score: number; mine: boolean; round: boolean; count: number; top: any }
@@ -53,7 +54,7 @@ export default function LeaderboardPreview() {
     <li key={r.id}>
       <Link to={r.to} className={cn("flex min-h-[4.25rem] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent", r.mine && "bg-primary/10")}>
         <span className="font-score w-7 shrink-0 text-center text-lg font-bold text-muted-foreground">{r.rank}</span>
-        {r.round ? <PlayerAvatar id={r.id} url={r.image} className="h-11 w-11" /> : <img src={r.image ?? ""} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
+        {r.round ? <PlayerAvatar id={r.id} url={r.image} className="h-11 w-11" /> : <SmallPhoto src={r.image ?? ""} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.name}{r.mine && <span className="ml-2 text-sm font-normal text-primary">{r.round ? "You" : "Yours"}</span>}</span><span className="block truncate text-sm text-muted-foreground">{r.detail}</span></span>
         <span className="font-score text-xl font-bold">{r.score.toLocaleString("en-US")}</span>
       </Link>

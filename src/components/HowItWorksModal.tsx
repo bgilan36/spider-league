@@ -1,16 +1,17 @@
 import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { lockWords } from "@/lib/cupTime";
 import { RARITY } from "@/lib/rarity";
 import { SPARRING, TOURNAMENT } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 import { RARITY_FROM, type Rarity } from "../../supabase/functions/_shared/rarity-levels.ts";
 
-const WEEK = [
+const week = () => [
   ["Catch", "Photograph real spiders all week. Each one is identified and gets six attributes."],
   ["Enter", `Your ${TOURNAMENT.MAX_ENTRIES_PER_USER} strongest catches of the week enter the Cup on their own. Change your lineup on Home whenever you like.`],
   ["Spar", `${SPARRING.PER_DAY} matches a day. Win, and the two attributes that did the most work go up by 1. A tougher opponent is worth 1 more. A spider can earn up to ${SPARRING.MAX_GAIN_PER_WEEK} points a week, and losing costs nothing.`],
-  ["Cup", "Entries lock Sunday at 5 pm Pacific. The bracket plays out right after. At least two spiders have to be in."],
+  ["Cup", `Entries lock ${lockWords().when}. The bracket plays out right after. At least two spiders have to be in.`],
 ];
 /** Name, what it does in a match, and where it comes from. */
 const ATTRIBUTES = [
@@ -34,7 +35,7 @@ export const HowItWorksModal = () => (
         <DialogDescription>One tournament a week, every week.</DialogDescription>
       </DialogHeader>
       <dl className="-my-3.5 divide-y divide-border">
-        {WEEK.map(([t, d]) => <div key={t} className="grid grid-cols-[5rem_1fr] gap-4 py-3.5"><dt className="font-semibold">{t}</dt><dd className="text-sm leading-relaxed text-muted-foreground">{d}</dd></div>)}
+        {week().map(([t, d]) => <div key={t} className="grid grid-cols-[5rem_1fr] gap-4 py-3.5"><dt className="font-semibold">{t}</dt><dd className="text-sm leading-relaxed text-muted-foreground">{d}</dd></div>)}
       </dl>
       <div>
         <h3 className="font-semibold">Attributes</h3>

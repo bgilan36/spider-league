@@ -6,6 +6,7 @@ import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
 import SectionHeading from "@/components/ui/section-heading";
 import Segmented from "@/components/ui/segmented";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import SpeciesName from "@/components/visual/SpeciesName";
 import SparButton from "@/components/spar/SparButton";
 import { useAuth } from "@/auth/AuthProvider";
@@ -141,7 +142,7 @@ export default function SightingsMap() {
                 {picked.map((s) => (
                   <li key={s.id} className={cn(ITEM, "flex items-center gap-2 rounded-lg bg-background/50 p-2 lg:bg-transparent")}>
                     <Link to={`/spiders/${s.id}`} className="group flex min-w-0 flex-1 items-center gap-3">
-                      <img src={s.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                      <SmallPhoto src={s.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-2"><span className="truncate text-sm font-semibold group-hover:underline">{s.nickname}</span><span className="font-score shrink-0 font-bold">{s.power_score}</span></span>
                         <SpeciesName species={s.species} scientific={false} className="block truncate text-sm" />
@@ -159,7 +160,7 @@ export default function SightingsMap() {
                 {places.map((p) => (
                   <li key={p.key} className={ITEM}>
                     <button type="button" onClick={() => pick(p.spiders)} className="flex w-full items-center gap-3 rounded-lg bg-background/50 p-2 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:bg-transparent">
-                      <img src={p.top.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                      <SmallPhoto src={p.top.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{p.town}</span>
                         <span className="block truncate text-sm text-muted-foreground">{p.region || " "}</span>

@@ -9,6 +9,7 @@ import BracketView from "@/components/week/BracketView";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import CupWaiting from "@/components/week/CupWaiting";
 import SiteFooter from "@/components/SiteFooter";
+import { lockWords } from "@/lib/cupTime";
 import { cupResult } from "@/lib/cupAward";
 import PageMeta from "@/components/PageMeta";
 import JoinCard from "@/components/share/JoinCard";
@@ -87,7 +88,7 @@ function Cup({ weekId }: { weekId: string }) {
         </>
       );
     }
-    return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Go to Spider League</Link></Button>}>They come out shortly after 5 pm Pacific on Sunday.</StatusPage>;
+    return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Go to Spider League</Link></Button>}>They come out shortly after {lockWords().time} on {lockWords().day}.</StatusPage>;
   }
 
   const sharedMatch = matchCode ? matches.find((m) => m.id.startsWith(matchCode) && m.winner_id) : undefined;

@@ -21,6 +21,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { splitSpecies } from "@/lib/species.js";
 import { cn } from "@/lib/utils";
 import SparButton from "@/components/spar/SparButton";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import SpiderPhoto from "@/components/visual/SpiderPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
 import StatBar, { type StatKey } from "@/components/visual/StatBar";
@@ -231,7 +232,7 @@ export default function SpiderProfile() {
               <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                 {matches.map((m) => (
                   <li key={m.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-                    {m.other?.image_url ? <img src={m.other.image_url} alt="" loading="lazy" className="h-9 w-9 rounded-md object-cover" /> : <span className="h-9 w-9 rounded-md bg-secondary" />}
+                    {m.other?.image_url ? <SmallPhoto src={m.other.image_url} alt="" loading="lazy" className="h-9 w-9 rounded-md object-cover" /> : <span className="h-9 w-9 rounded-md bg-secondary" />}
                     <span className="min-w-0 flex-1"><span className="block truncate font-medium">{mine && "Against "}{m.other?.nickname || "another spider"}</span><span className="block text-sm text-muted-foreground">{catchDate(m.at)}</span></span>
                     <span className={cn("shrink-0 text-sm font-medium", m.won ? "text-success" : "text-muted-foreground")}>{m.won ? "Won" : m.tied ? "Tied" : "Lost"}</span>
                   </li>

@@ -7,7 +7,7 @@ export function catchDate(iso: string, now = new Date()): string {
 
 const PACIFIC = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
 /** What a Pacific clock reads at this moment, as if it were UTC. */
-function pacific(at: number): Date {
+export function pacific(at: number): Date {
   const p = Object.fromEntries(PACIFIC.formatToParts(at).map((x) => [x.type, Number(x.value)]));
   return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second));
 }

@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cupResult } from "@/lib/cupAward";
 import { withIdentified } from "@/lib/identified";
 import { weekLabel, type Bracket, type GameWeek } from "@/lib/tournament";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
 const db = supabase as any;
@@ -87,7 +88,7 @@ export default function PastChampions({ hideWinnerOf, wait }: { hideWinnerOf?: s
                 <span aria-hidden className="flex shrink-0 -space-x-3">
                   {earlier.slice(0, 4).map(({ week, bracket }, i) => {
                     const src = winnerOf(bracket)?.image_url;
-                    return src && <img key={week.id} src={src} alt="" loading="lazy" className={cn("h-10 w-10 rounded-full border-2 border-card object-cover", i > 1 && "max-[359px]:hidden")} />;
+                    return src && <SmallPhoto key={week.id} src={src} alt="" loading="lazy" className={cn("h-10 w-10 rounded-full border-2 border-card object-cover", i > 1 && "max-[359px]:hidden")} />;
                   })}
                 </span>
                 <span className="min-w-0 flex-1 font-semibold">Past tournaments</span>
@@ -121,7 +122,7 @@ function PastCup({ week, bracket }: ChampRow) {
     <div className="w-[46%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]">
       <Link to={`/week/${week.id}`} aria-label={`${weekLabel(week)}: ${champ.name} won. Watch the tournament`} className="group block rounded-xl">
         <span className="relative block aspect-square overflow-hidden rounded-xl bg-secondary">
-          {champ.image_url ? <img src={champ.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" /> : <span className="grid h-full place-items-center"><LeagueBrand layout="symbol" width={64} decorative /></span>}
+          {champ.image_url ? <SmallPhoto src={champ.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" /> : <span className="grid h-full place-items-center"><LeagueBrand layout="symbol" width={64} decorative /></span>}
           <span className="absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-full bg-background/85 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" /></span>
         </span>
         <span className="mt-2.5 flex items-center gap-2 text-sm font-semibold"><span className="truncate group-hover:underline">{champ.name}</span><CupCrown result={result} width={26} /></span>

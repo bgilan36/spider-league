@@ -54,6 +54,7 @@ export async function switches(db: DB): Promise<Switches> {
   return { weekly_email: false, relaunch_email: false, new_spider_email: false, ...data, postal_address: (data?.postal_address ?? "").trim() };
 }
 
+interface User { id: string; email?: string; last_sign_in_at?: string; created_at: string; app_metadata?: { providers?: string[] } }
 async function allUsers(db: DB) {
   const users: any[] = [];
   for (let page = 1; page < 50; page++) {
@@ -62,7 +63,7 @@ async function allUsers(db: DB) {
     users.push(...data.users);
     if (data.users.length < 1000) break;
   }
-  return users as { id: string; email?: string; last_sign_in_at?: string; created_at: string }[];
+  return users as User[];
 }
 
 const SETTINGS = "id, email_communications_enabled, weekly_results_email, unsubscribe_token";
@@ -119,7 +120,9 @@ export async function buildWeeklyEmail(db: DB, week: any, userId: string, token:
   }, footerFor(token, "weekly_results", address));
 }
 
-const buildRelaunchEmail = (token: string, address: string) => relaunchEmail({ nextCup: nextCupDay() }, footerFor(token, "relaunch", address));
+/** How someone joined, so the page the email opens can offer the right way back in. */
+const joinedWith = (u?: User) => { const p = u?.app_metadata?.providers ?? []; return p.includes("google") ? "google" : p.includes("email") ? "email" : undefined; };
+const buildRelaunchEmail = (token: string, address: string, user?: User) => relaunchEmail({ nextCup: nextCupDay(), joined: joinedWith(user) }, footerFor(token, "relaunch", address));
 
 /** Players who signed up, signed in, uploaded or used the app since the cutoff. Demo accounts are excluded. */
 export async function activeUserIds(db: DB, users: Awaited<ReturnType<typeof allUsers>>, now = new Date()): Promise<string[]> {
@@ -231,7 +234,7 @@ export async function sendRelaunch(db: DB, now = new Date()) {
     if (due?.length) return { waitingForTheCup: true };
   }
   const users = await allUsers(db);
-  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (_uid, token) => Promise.resolve(buildRelaunchEmail(token, on.postal_address)));
+  return sendBatch(db, ID, "relaunch", await relaunchAudience(db, users, now), users, (uid, token) => Promise.resolve(buildRelaunchEmail(token, on.postal_address, users.find((u) => u.id === uid))));
 }
 
 // ---------- For the admin page ----------
@@ -241,7 +244,7 @@ const NO_ADDRESS = "[your mailing address]";
 export async function sample(db: DB, { which }: Sample, userId: string): Promise<{ mail: Mail; token: string }> {
   const token = (await settingsFor(db, [userId])).get(userId)?.unsubscribe_token;
   const address = (await switches(db)).postal_address || NO_ADDRESS;
-  if (which !== "weekly") return { token, mail: buildRelaunchEmail(token, address) };
+  if (which !== "weekly") return { token, mail: buildRelaunchEmail(token, address, (await db.auth.admin.getUserById(userId)).data?.user) };
   const { data: week } = await db.from("game_weeks").select("*").eq("status", "published").is("no_cup_reason", null).order("published_at", { ascending: false }).limit(1).maybeSingle();
   const mail = week ? await buildWeeklyEmail(db, week, userId, token, address) : null;
   if (!mail) throw new Error("No Cup has finished yet, so there's nothing to show.");

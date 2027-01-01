@@ -14,6 +14,7 @@ import TrophyShelf, { useTrophies } from "@/components/week/TrophyShelf";
 import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { isStarterSpider } from "@/lib/tournament";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -78,7 +79,7 @@ export default function UserCollection() {
           action={data && <BiteButton userId={userId} name={name} />}
         >
           {data?.profile?.bio && <span className="block break-words text-foreground">{data.profile.bio}</span>}
-          {isPending ? <span className="block h-6 w-32 animate-pulse rounded bg-card" /> : data && <>{plural(spiders.length, "spider")} caught</>}
+          {isPending ? <span className="block h-6 w-32 animate-pulse rounded bg-card" /> : data && <>{plural(spiders.filter((x) => !isStarterSpider(x)).length, "spider")} caught</>}
         </PageTitle>
         {!waiting && <div className="mb-10 empty:hidden"><TrophyShelf userId={userId} trophies={trophies.data ?? []} /></div>}
         {waiting ? <TileSkeletons label="Loading spiders" />

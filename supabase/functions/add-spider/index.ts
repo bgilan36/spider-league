@@ -40,7 +40,8 @@ serve(async (req) => {
     if (!photo.startsWith(`${userId}/`) || !/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/i.test(photo)) return json({ error: "Choose a photo.", code: "BAD_REQUEST" }, 400);
 
     const bucket = db.storage.from("spiders");
-    const drop = () => bucket.remove([photo]).catch(() => {});
+    // The site puts a small copy beside each photo (src/lib/smallPhoto.ts).
+    const drop = () => bucket.remove([photo, `${photo}.small.jpg`]).catch(() => {});
 
     const { data: found, error: findErr } = UUID.test(String(body.find_id ?? ""))
       ? await db.from("spider_finds").select("id, seed, status, choices, created_at, spider_id, used_at").eq("id", body.find_id).eq("user_id", userId).maybeSingle()

@@ -7,6 +7,7 @@ import { ensureJpeg } from "@/components/upload/photo";
 import { supabase } from "@/integrations/supabase/client";
 import { AVATARS, avatarSrc, avatarUrl } from "@/lib/avatars";
 import { isStarterSpider } from "@/lib/tournament";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
 export type Picture = { url: string } | { file: File; preview: string };
@@ -64,7 +65,7 @@ export default function PicturePicker({ userId, value, onChange }: { userId: str
             {mine.map((s) => (
               <button key={s.id} type="button" aria-label={`Crop your photo of ${s.nickname}`} title={s.nickname} disabled={!!busy} className={tile}
                 onClick={() => open(s.id, async () => { const r = await fetch(s.image_url); if (!r.ok) throw new Error(String(r.status)); const b = await r.blob(); return new File([b], `${s.nickname}.jpg`, { type: b.type || "image/jpeg" }); })}>
-                <img src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <SmallPhoto src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                 {busy === s.id && <span className="absolute inset-0 grid place-items-center bg-background/60"><Loader2 className="h-5 w-5 animate-spin" /></span>}
               </button>
             ))}

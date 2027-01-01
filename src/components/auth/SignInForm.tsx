@@ -27,9 +27,10 @@ export function remember(on: boolean) {
   sessionStorage.setItem("tempSession", "true");
   localStorage.removeItem("rememberMe");
 }
+const HAS_ACCOUNT = "That email already has an account.";
 export const plain = (message: string) =>
   /invalid login credentials/i.test(message) ? "That email and password don't match. If you joined with Google, use that instead."
-  : /already.*registered/i.test(message) ? "That email already has an account. Log in instead."
+  : /already.*registered/i.test(message) ? HAS_ACCOUNT
   : /password should be/i.test(message) ? `${message.replace(/\.$/, "")}.`
   : /rate limit|too many/i.test(message) ? "Too many tries. Wait a minute and try again."
   : /failed to fetch|network|load failed/i.test(message) ? "We couldn't reach the league. Check your connection and try again."
@@ -130,7 +131,7 @@ export default function SignInForm({ mode, onModeChange }: { mode: AuthMode; onM
             <button type="button" className={quiet} onClick={() => go("reset")}>Forgot your password?</button>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}{error === HAS_ACCOUNT && <> <button type="button" className="-my-2 py-2 font-medium text-primary hover:underline" onClick={() => go("login")}>Log in with it</button></>}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={!!busy}>{busy === "email" && <Loader2 className="animate-spin" />}{joining ? "Create an account" : "Log in"}</Button>
       </form>
       <div className="text-center"><button type="button" className={quiet} onClick={() => go(joining ? "login" : "signup")}>{joining ? "Already have an account? Log in" : "New here? Create an account"}</button></div>

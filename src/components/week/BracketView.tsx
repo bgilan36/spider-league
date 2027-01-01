@@ -8,6 +8,7 @@ import { isCupWinner, type CupResult } from "@/lib/cupAward";
 import { playbackAt } from "@/lib/playback";
 import { matchMoment } from "@/lib/share/champion";
 import { TOURNAMENT, roundLabels, type Bracket, type GameWeek, type Match, type Participant } from "@/lib/tournament";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -55,7 +56,7 @@ function MatchBox({ match: m, byId, known, revealed, live, crown, myUserId, orde
           <span key={i} className={cn("flex min-h-14 items-center gap-3 px-3 py-1.5", i === 0 && "border-b border-border", mine && "bg-primary/10")}>
             {!p ? <span className="text-muted-foreground">Bye, moves on</span> : (
               <>
-                {p.image_url ? <img src={p.image_url} alt="" loading="lazy" style={delay} className={cn("h-10 w-10 shrink-0 rounded-lg object-cover transition-opacity duration-500", lost && "opacity-40")} /> : <span className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />}
+                {p.image_url ? <SmallPhoto src={p.image_url} alt="" loading="lazy" style={delay} className={cn("h-10 w-10 shrink-0 rounded-lg object-cover transition-opacity duration-500", lost && "opacity-40")} /> : <span className="h-10 w-10 shrink-0 rounded-lg bg-secondary" />}
                 <span style={delay} className={cn("min-w-0 flex-1 transition-colors duration-500", won && "font-semibold", lost && "text-muted-foreground")}>
                   <span className="flex items-center gap-2"><span className="truncate">{p.name}</span>{won && crown && <CupCrown result={crown} width={30} />}</span>
                   {won && crown && <CupTitle result={crown} className="mt-0.5 text-xs" />}
