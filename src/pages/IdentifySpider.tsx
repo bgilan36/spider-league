@@ -44,9 +44,9 @@ export default function IdentifySpider() {
   return (
     <>
       <Page className="max-w-4xl">
-        <PageMeta title="What spider is this? Identify a spider from a photo" path="/identify" description="Upload a photo of a spider and find out what species it is, whether it bites and where it lives. Free, and you can try it without an account." />
+        <PageMeta title="What spider is this? Free spider identifier, no app needed" path="/identify" description="Upload a photo and find out what spider it is, whether it bites and where it lives. Free in your browser, with no app to download and no account needed to try it." />
         <h1 className="font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">What spider is this?</h1>
-        <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-foreground/85">Upload a photo and we'll tell you the species, or the closest we can honestly get. It's free{user ? "." : ", and you can try it without an account."}</p>
+        <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-foreground/85">Upload a photo and we'll tell you the species, or the closest we can honestly get. It's free and works right here in your browser{user ? "." : ", so there's no app to download. You can try it without an account."}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {user
             ? <Button asChild size="lg"><Link to="/upload"><Camera /> Identify a photo</Link></Button>

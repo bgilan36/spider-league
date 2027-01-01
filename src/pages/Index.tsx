@@ -58,7 +58,7 @@ function Visitor() {
   };
   return (
     <>
-      <PageMeta plainTitle title="Spider League: photograph real spiders and enter the weekly Spider Cup" path="/" description="A free game about real spiders. Photograph one, find out what species it is, and enter it in the Spider Cup, a tournament every Sunday." />
+      <PageMeta plainTitle title="Spider League" path="/" description="Photograph a real spider, find out what it is, and enter it in the Spider Cup, a new tournament every Sunday. Free in your browser, with nothing to download." />
       <VisitorLanding onCreateAccount={() => open("signup")} onLogIn={() => open("login")} onForgot={() => open("reset")} onGoogle={withGoogle} back={back} loading={busy} onDemo={startDemo} />
       <AuthDialog mode={mode} onModeChange={setMode} />
     </>

@@ -14,6 +14,7 @@ export default function SiteFooter() {
           <Link to="/demo" className={LINK}>Play the demo</Link>
           <Link to="/identify" className={LINK}>Identify a spider</Link>
           <Link to="/species" className={LINK}>Field guide</Link>
+          <Link to="/rules" className={LINK}>Rules</Link>
           <Link to="/privacy" className={LINK}>Privacy</Link>
           <button type="button" className={LINK} onClick={() => setTip(true)}>Tip the team</button>
         </nav>
