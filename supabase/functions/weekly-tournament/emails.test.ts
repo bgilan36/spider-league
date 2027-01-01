@@ -25,22 +25,25 @@ Deno.test("the gold logo is only for a verified winner, and the winner's own ema
   assertEquals(weeklyEmail({ ...facts, champion: { ...facts.champion, mine: true } }, footer).subject, "Your spider won the Spider Cup");
 });
 const relaunch = { nextCup: "Sunday, January 10" };
-Deno.test("the relaunch says there's a new Spider League, what's in it, when the next Cup is and how to stop", () => {
+Deno.test("the relaunch says what Spider League is, what's new, when the next Cup is and how to stop", () => {
   const { html, text, subject } = relaunchEmail(relaunch, footer);
-  for (const want of ["turns photos of real spiders into fighters", "Almost everything has changed", "one comes out the champion", "you can spar with other players", "Sunday, January 10", "bring a friend", "PO Box 1", "https://x/stop"]) assert(html.includes(want) && text!.includes(want), want);
-  assert(!/undefined|Brian/.test(html + text));
+  for (const want of ["Hi Spider Friend,", "battle online with spiders you find in the wild", "Almost everything has changed", "one comes out the champion", "to boost spider attributes", "Sunday, January 10th, and", "invite a friend", "Brian, Spider League Commissioner", "Enter the Spider Cup", "PO Box 1", "https://x/stop"]) assert(html.includes(want) && text!.includes(want), want);
+  assert(!/undefined/.test(html + text));
   assertEquals(subject, "Spider League has changed");
 });
-Deno.test("the relaunch is set like a note someone typed, with one picture and one link, and its plain version says the same", () => {
+Deno.test("the next Cup's day is written the way people say it", () => {
+  for (const [day, want] of [["January 1", "January 1st"], ["March 2", "March 2nd"], ["January 3", "January 3rd"], ["January 10", "January 10th"], ["April 11", "April 11th"], ["May 12", "May 12th"], ["June 13", "June 13th"], ["May 22", "May 22nd"], ["January 31", "January 31st"]]) assert(relaunchEmail({ nextCup: `Sunday, ${day}` }, footer).text!.includes(`Sunday, ${want},`), want);
+});
+Deno.test("the relaunch has one picture, one button and the link that stops emails, and its plain version says the same", () => {
   const { html, text } = relaunchEmail(relaunch, footer);
   assertEquals(html.match(/<img /g)?.length, 1);
-  assert(html.includes("/relaunch-logo.png") && !html.includes("spider.jpg"), "the picture is the new logo");
+  assert(html.includes("/wants-you-back.png") && html.includes('alt="Spider League wants you back"'));
   assert(html.indexOf("A while back") < html.indexOf("<img "), "words come first, so they are what an inbox shows");
-  assert(!/<table|<h\d|<b>|background|display:none|utm_|mailto:|&#(8199|65279|847);/i.test(html));
-  assertEquals([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["https://spiderleague.app/new", footer.stop]);
+  assert(!/<h\d|display:none|utm_|mailto:|&#(8199|65279|847);/i.test(html));
+  assertEquals([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["https://spiderleague.app/?back=yes", footer.stop]);
   const words = (s: string) => s.replace(/\s+/g, " ").trim();
   assertEquals(words(html.replace(/<head>.*<\/head>/s, "").replace(/<br>/g, " ").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'")),
-    words(text!.replace("https://spiderleague.app/new", "spiderleague.app/new").replace(`Stop: ${footer.stop}`, "Stop.")));
+    words(text!.replace("Cup: https://spiderleague.app/?back=yes", "Cup").replace(`Stop: ${footer.stop}`, "Stop.")));
 });
 Deno.test("a different fact each week", () => {
   const facts = ["2026-12-28", "2027-01-04", "2027-01-11"].map((d) => factFor({ starts_at: `${d}T08:00:00Z` }));
@@ -133,9 +136,9 @@ Deno.test("the relaunch link says how each person joined, and nothing else about
   users.find((u) => u.id === "p1").app_metadata = { providers: ["email", "google"] };
   users.find((u) => u.id === "p2").app_metadata = { providers: ["email"] };
   const { sent } = await capture([], () => sendRelaunch(db, SUNDAY));
-  const links = Object.fromEntries(sent.map((m) => [m.to[0].slice(0, 2), m.html.match(/<a href="([^"]+)">spiderleague\.app\/new<\/a>/)[1]]));
-  assertEquals(links, { p1: "https://spiderleague.app/new?with=google", p2: "https://spiderleague.app/new?with=email", p3: "https://spiderleague.app/new" });
-  assert(sent.every((m) => m.text.includes("\nhttps://spiderleague.app/new\n")));
+  const links = Object.fromEntries(sent.map((m) => [m.to[0].slice(0, 2), m.html.match(/<a href="([^"]+)"[^>]*>Enter the Spider Cup<\/a>/)[1]]));
+  assertEquals(links, { p1: "https://spiderleague.app/?back=google", p2: "https://spiderleague.app/?back=email", p3: "https://spiderleague.app/?back=yes" });
+  assert(sent.every((m) => m.text.includes(`: ${m.html.match(/\?back=\w+/) && `https://spiderleague.app/${m.html.match(/\?back=\w+/)[0]}`}\n`)));
 });
 Deno.test("the count of emails left stays right as people come back or turn email off", async () => {
   const { db, t } = world({}, 64), count = async () => { const s = await emailStatus(db); return [s.relaunch_audience, s.relaunch_sent, s.relaunch_left]; };
