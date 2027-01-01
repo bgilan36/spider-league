@@ -87,7 +87,8 @@ function Upload() {
   const place = useCatchLocation(photo);
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
-  useEffect(() => { if (user) wakeIdentifier(); }, [user]);
+  const signedIn = !!user;
+  useEffect(() => { if (signedIn) wakeIdentifier(); }, [signedIn]);
   useEffect(() => { if (route.hash === "#where") places.current?.scrollIntoView({ block: "start" }); }, [route.hash]);
 
   const look = async (file: File, seed: string) => {

@@ -85,7 +85,7 @@ export default function UserCollection() {
         {waiting ? <TileSkeletons label="Loading spiders" />
           : isError ? <LoadFailed what={told ? `${told}'s spiders` : "This player's spiders"} onRetry={refetch} />
           : !spiders.length ? <p className="rounded-xl border border-dashed border-input p-8 text-center text-muted-foreground">No spiders caught yet.</p>
-          : <div className={TILE_GRID}>{spiders.map((s) => <SpiderTile key={s.id} spider={s} />)}</div>}
+          : <><h2 className="sr-only">Spiders</h2><div className={TILE_GRID}>{spiders.map((s) => <SpiderTile key={s.id} spider={s} />)}</div></>}
         {data && !waiting && (
           <div className="mt-16 max-w-3xl space-y-12 empty:hidden">
             {own && <InviteCard />}
