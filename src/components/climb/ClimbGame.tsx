@@ -9,34 +9,34 @@ import type { LiveFight, TurnResult } from "@/components/spar/fight";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import SmallPhoto from "@/components/visual/SmallPhoto";
-import { climbOn, playTurn, powerOf, startRun, UPGRADES, type ClimbSpider, type Run, type UpgradeId } from "@/lib/climb/climb";
-import { clearRun, readBest, saveBest, saveRun, type Whose } from "@/lib/climb/save";
+import { CLIMB, climbOn, playTurn, powerOf, startRun, UPGRADES, wonCup, type ClimbSpider, type Run, type UpgradeId } from "@/lib/climb/climb";
+import { addCup, clearRun, readCups, saveRun, type Whose } from "@/lib/climb/save";
 import { returning } from "@/lib/returning";
 import { splitSpecies } from "@/lib/species.js";
 import { track } from "@/lib/track";
+import DemoCup from "./DemoCup";
 import SilkLine from "./SilkLine";
 
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-const spiders = (n: number) => (n === 1 ? "1 spider" : `${n} spiders`);
+const ROUND = ["first match", "second match", "final"];
 
 /** The run as the match screen wants to see it. */
 function asMatch(run: Run): LiveFight {
   const done = run.over || !!run.offer, power = powerOf(run.stats);
   return {
-    fight_id: `climb-${run.beaten.length}`, turn: run.turn, fight: run.fight, difficulty: "even",
+    fight_id: `demo-${run.beaten.length}`, turn: run.turn, fight: run.fight, difficulty: "even",
     mine: { ...run.me, power_score: power }, opponent: run.foe,
-    result: done ? { won: !run.over, gains: {}, rounds: run.fight.round, power_before: power, power_after: power, room: 0 } : null,
+    result: done ? { won: !run.over || wonCup(run), gains: {}, rounds: run.fight.round, power_before: power, power_after: power, room: 0 } : null,
   };
 }
 
-/** A whole climb, from the first fight to the last. The dice are rolled here: nothing is at stake, so there's no one to ask. */
+/** A whole demo tournament, from the first match to the Demo Cup or a knockout. The dice are rolled here: nothing is at stake, so there's no one to ask. */
 export default function ClimbGame({ me, whose, field, resume, caught, onClose }: { me: ClimbSpider; whose: Whose; field: ClimbSpider[]; resume?: Run; /** How many spiders this player has caught. */ caught: number; onClose: () => void }) {
   const [run, setRun] = useState<Run>(() => resume ?? startRun(me, field, dice));
-  const [climb, setClimb] = useState(0);
-  /** Counts the fights shown, so each gets a fresh screen. */
+  /** Counts the matches shown, so each gets a fresh screen. */
   const [shown, setShown] = useState(0);
-  const [ended, setEnded] = useState<{ beaten: ClimbSpider[]; best: number } | null>(null);
-  /** The run as it really stands. `run` only moves on between fights, so the match on screen isn't disturbed. */
+  const [ended, setEnded] = useState<Run | null>(null);
+  /** The run as it really stands. `run` only moves on between matches, so the match on screen isn't disturbed. */
   const now = useRef(run);
   const last = useRef<{ turn: number; answer: TurnResult } | null>(null);
   const timer = useRef<number>();
@@ -49,35 +49,35 @@ export default function ClimbGame({ me, whose, field, resume, caught, onClose }:
     if (last.current?.turn === at.turn && last.current.answer.fight_id === at.fight_id) return last.current.answer;
     const { run: next, events, saved } = playTurn(now.current, choice, dice);
     now.current = next;
-    if (next.over) { clearRun(); saveBest(next.beaten.length); } else saveRun(next, whose);
+    if (next.over) { clearRun(); if (wonCup(next)) addCup(); } else saveRun(next, whose);
     const answer = { ...asMatch(next), events, note: saved ? `The safety line catches ${next.me.nickname}.` : undefined };
     last.current = { turn: at.turn, answer };
     return answer;
   }, [whose]);
 
-  const best = useMemo(readBest, [climb]); // eslint-disable-line react-hooks/exhaustive-deps
-  const over = useCallback((at: LiveFight) => {
-    if (at.result?.won) return;
-    const { beaten } = now.current;
-    void track("climb_ended", { with: whose, beaten: beaten.length });
-    timer.current = window.setTimeout(() => setEnded({ beaten, best }), 1500);
-  }, [whose, best]);
+  const first = useMemo(() => !resume && readCups() === 0, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const over = useCallback(() => {
+    const end = now.current;
+    if (!end.over) return;
+    void track("climb_ended", { with: whose, beaten: end.beaten.length });
+    timer.current = window.setTimeout(() => setEnded(end), wonCup(end) ? 1900 : 1500);
+  }, [whose]);
 
   const take = (id: UpgradeId) => { const next = climbOn(now.current, id, field, dice); now.current = next; last.current = null; saveRun(next, whose); setRun(next); setShown((n) => n + 1); };
-  const again = () => { const next = startRun(me, field, dice); now.current = next; last.current = null; setEnded(null); setRun(next); setShown((n) => n + 1); setClimb((c) => c + 1); void track("climb_started", { with: whose, again: true }); };
+  const again = () => { const next = startRun(me, field, dice); now.current = next; last.current = null; setEnded(null); setRun(next); setShown((n) => n + 1); void track("climb_started", { with: whose, again: true }); };
 
-  // A saved climb can be picked up after a win, when the one just beaten is already counted.
-  const before = run.beaten.filter((s) => s.id !== run.foe.id);
+  // A saved one can be picked up after a win, when the spider just beaten is already counted.
+  const before = run.beaten.filter((s) => s.id !== run.foe.id), match = before.length + 1, final = match === CLIMB.MATCHES;
 
   return (
     <RingDialog onClose={onClose}>
-      {ended ? <TheEnd me={me} whose={whose} caught={caught} beaten={ended.beaten} best={ended.best} onAgain={again} onClose={onClose} /> : (
+      {ended ? <TheEnd me={me} whose={whose} caught={caught} run={ended} onAgain={again} onClose={onClose} /> : (
         <SparRing
           key={shown} live={asMatch(run)} play={play} pace={0.8} arrives={shown > 0 && before.length > 0} zone={run.owned.includes("eyes") ? 1.5 : 1} onOver={over}
-          rested={() => (now.current.over ? 0 : now.current.hp)} hint={before.length === 0 && best === 0 ? `Choose an attack for ${me.nickname}, then time your tap.` : undefined}
-          top={<div className="flex items-center gap-4 pr-9"><p className="font-display shrink-0 text-xl font-bold">Spider {before.length + 1}</p><SilkLine beaten={before} foe={run.foe} /></div>}
-          closing={(at) => { if (!at.result?.won) return `${at.opponent.nickname} ends the climb.`; const back = now.current.hp - at.fight.me.hp; return back > 0 ? `${at.opponent.nickname} is beaten. ${me.nickname} rests and gets ${back} HP back.` : `${at.opponent.nickname} is beaten, and ${me.nickname} is in perfect shape.`; }}
-          ending={(at) => (at.result?.won ? <Upgrades run={now.current} onTake={take} /> : null)}
+          rested={() => (now.current.over ? now.current.fight.me.hp : now.current.hp)} hint={match === 1 && first ? `Choose an attack for ${me.nickname}, then time your tap.` : undefined}
+          top={<div className="flex items-center justify-between gap-4 pr-10"><p className="font-display text-xl font-bold">{final ? "The final" : `Match ${match} of ${CLIMB.MATCHES}`}</p><SilkLine beaten={before} foe={run.foe} /></div>}
+          closing={(at) => { if (!at.result?.won) return `${at.opponent.nickname} wins ${final ? "the final" : "this one"}.`; if (now.current.over) return `That's ${CLIMB.MATCHES} in a row. The Demo Cup goes to ${me.nickname}.`; const back = now.current.hp - at.fight.me.hp; return back > 0 ? `${at.opponent.nickname} is beaten. ${me.nickname} rests and gets ${back} HP back.` : `${at.opponent.nickname} is beaten, and ${me.nickname} is in perfect shape.`; }}
+          ending={() => (now.current.offer ? <Upgrades run={now.current} onTake={take} /> : null)}
         />
       )}
     </RingDialog>
@@ -87,7 +87,7 @@ export default function ClimbGame({ me, whose, field, resume, caught, onClose }:
 function Upgrades({ run, onTake }: { run: Run; onTake: (id: UpgradeId) => void }) {
   return (
     <div className="space-y-2">
-      <p className="px-4 text-sm text-muted-foreground">Choose an upgrade to climb on</p>
+      <p className="px-4 text-sm text-muted-foreground">Choose an upgrade for the {run.beaten.length + 1 === CLIMB.MATCHES ? "final" : "next match"}</p>
       {(run.offer ?? []).map((id) => { const u = UPGRADES[id]; return (
         <button key={id} type="button" onClick={() => onTake(id)} className="w-full rounded-xl bg-card px-4 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{u.name}</span><span className="text-sm font-medium text-primary">{u.what}</span></span>
@@ -97,7 +97,7 @@ function Upgrades({ run, onTake }: { run: Run; onTake: (id: UpgradeId) => void }
       {run.next && (
         <p className="flex min-w-0 items-center gap-2.5 px-4 pt-1 text-sm text-muted-foreground">
           <SmallPhoto src={run.next.image_url} className="h-8 w-8 shrink-0 rounded-full object-cover" />
-          <span className="min-w-0 flex-1 truncate">Next: <span className="font-medium text-foreground">{run.next.nickname}</span>, {splitSpecies(run.next.species).common}</span>
+          <span className="min-w-0 flex-1 truncate">{run.beaten.length + 1 === CLIMB.MATCHES ? "In the final" : "Next"}: <span className="font-medium text-foreground">{run.next.nickname}</span>, {splitSpecies(run.next.species).common}</span>
           <span className="shrink-0"><span className="font-score text-base font-bold text-foreground">{run.next.power_score}</span> Power</span>
         </p>
       )}
@@ -105,52 +105,46 @@ function Upgrades({ run, onTake }: { run: Run; onTake: (id: UpgradeId) => void }
   );
 }
 
-function TheEnd({ me, whose, caught, beaten, best, onAgain, onClose }: { me: ClimbSpider; whose: Whose; caught: number; beaten: ClimbSpider[]; best: number; onAgain: () => void; onClose: () => void }) {
+function TheEnd({ me, whose, caught, run, onAgain, onClose }: { me: ClimbSpider; whose: Whose; caught: number; run: Run; onAgain: () => void; onClose: () => void }) {
   const { user, isDemo } = useAuth();
-  const n = beaten.length, record = n > best, mine = whose !== "borrowed";
+  const { beaten, foe } = run, won = wonCup(run), lostIn = ROUND[beaten.length], cups = useMemo(readCups, []);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
-  const toughest = [...beaten].sort((a, b) => b.power_score - a.power_score)[0];
+  const visitor = !user || isDemo;
+  const again = (main?: boolean) => <Button size="lg" variant={main ? "default" : "outline"} onClick={onAgain}>{won ? "Play again" : "Try again"}</Button>;
+  const variant = won ? "default" as const : "outline" as const;
+  const join = isDemo ? <CreateAccountButton from="climb" size="lg" variant={variant} />
+    : !user ? (returning() ? <Button asChild size="lg" variant={variant}><Link to="/auth" state={{ next: "/upload" }}>Log in</Link></Button> : <CreateAccountLink size="lg" variant={variant} next="/upload" />)
+    : <Button asChild size="lg" variant={variant}><Link to="/upload#where">Find a spider</Link></Button>;
   return (
     <>
       <div className="flex items-center gap-4 pr-10">
         <SmallPhoto src={me.image_url} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         <p className="min-w-0 text-muted-foreground"><span className="block truncate font-semibold text-foreground">{me.nickname}</span>{splitSpecies(me.species).common}</p>
       </div>
-      <div className="max-sm:my-auto">
-        <DialogTitle ref={title} tabIndex={-1} className="font-display text-3xl font-extrabold leading-tight outline-none sm:text-4xl">
-          {n === 0 ? "Beaten by the first one" : <><span className="font-score mb-1 block text-[6.5rem] font-extrabold leading-[0.85] text-primary sm:text-[8rem]">{n}</span>{n === 1 ? "spider beaten" : "spiders beaten"}</>}
-        </DialogTitle>
-        <DialogDescription className="mt-3 max-w-[42ch] leading-relaxed text-muted-foreground">
-          {n === 0 ? "It happens to the best of them. The dice will be different next time." : `${record && best > 0 ? `That's your best climb yet. It was ${best}.` : record ? "That's the one to beat." : n === best ? "That ties your best climb." : `Your best is ${best}.`} ${n > 1 ? `The toughest was ${toughest.nickname}, at ${toughest.power_score} Power.` : ""}`}
+      <div className={won ? "text-center max-sm:my-auto" : "max-sm:my-auto"}>
+        {won && <DemoCup className="spar-arrive mx-auto mb-5 h-44 w-44 sm:h-48 sm:w-48" />}
+        <DialogTitle ref={title} tabIndex={-1} className="font-display text-3xl font-extrabold leading-tight outline-none sm:text-4xl">{won ? `${me.nickname} wins the Demo Cup` : `Out in the ${lostIn}`}</DialogTitle>
+        <DialogDescription className={won ? "mx-auto mt-3 max-w-[42ch] leading-relaxed text-muted-foreground" : "mt-3 max-w-[42ch] leading-relaxed text-muted-foreground"}>
+          {won ? (cups > 1 ? `Three in a row again. That makes ${cups} Demo Cups for you.` : "Three matches, three wins.") : lostIn === "final" ? `One win short. ${foe.nickname} takes the Demo Cup this time.` : `${foe.nickname} goes through. The dice will be different next time.`}
         </DialogDescription>
-        {n > 0 && (
-          <ul className="relative mt-6 flex flex-wrap gap-x-2 gap-y-3" aria-label="Beaten on the way up">
-            <span aria-hidden className="absolute inset-x-0 top-6 h-px bg-foreground/30" />
-            {beaten.slice(0, 12).map((s) => <li key={s.id} className="relative"><SmallPhoto src={s.image_url} alt={s.nickname} className="h-12 w-12 rounded-full object-cover ring-4 ring-background" /></li>)}
-            {n > 12 && <li className="relative grid h-12 place-items-center bg-background px-2 text-sm text-muted-foreground">and {n - 12} more</li>}
+        {beaten.length > 0 && (
+          <ul className={won ? "mt-5 flex justify-center gap-3" : "-ml-3 mt-5 flex gap-3"} aria-label="Beaten along the way">
+            {beaten.map((s) => <li key={s.id} className="w-20 text-center"><SmallPhoto src={s.image_url} className="mx-auto h-14 w-14 rounded-full object-cover" /><span className="mt-1.5 block truncate text-sm text-muted-foreground">{s.nickname}</span></li>)}
           </ul>
         )}
       </div>
 
       <div className="space-y-3 max-sm:mt-auto">
-        {!user || isDemo ? (
+        {visitor || caught === 0 ? (
           <>
-            <p className="text-sm leading-relaxed">{n > 0 ? "Now find one of your own." : "Your own spider might do better."} Any spider you photograph can climb, and it goes into Sunday's Spider Cup too.</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {isDemo ? <CreateAccountButton from="climb" size="lg" /> : returning() ? <Button asChild size="lg"><Link to="/auth" state={{ next: "/upload" }}>Log in</Link></Button> : <CreateAccountLink size="lg" next="/upload" />}
-              <Button size="lg" variant="outline" onClick={onAgain}>Climb again</Button>
-            </div>
+            <p className="text-sm leading-relaxed">That was the demo. In the real game you photograph your own spider, train it during the week, and enter it in the Spider Cup on Sunday.</p>
+            <div className="grid gap-3 sm:grid-cols-2">{won ? <>{join}{again()}</> : <>{again(true)}{join}</>}</div>
           </>
-        ) : caught === 0 ? (
-          <>
-            <p className="text-sm leading-relaxed">{n > 0 ? "Now find one of your own." : "Your own spider might do better."} Any spider you photograph can climb, and it goes into Sunday's Spider Cup too.</p>
-            <div className="grid gap-3 sm:grid-cols-2"><Button asChild size="lg"><Link to="/upload#where">Find a spider</Link></Button><Button size="lg" variant="outline" onClick={onAgain}>Climb again</Button></div>
-          </>
-        ) : <Button size="lg" className="w-full" onClick={onAgain}>Climb again</Button>}
+        ) : <Button size="lg" className="w-full" onClick={onAgain}>{won ? "Play again" : "Try again"}</Button>}
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <button type="button" onClick={onClose} className="rounded-md py-2 text-sm font-medium text-primary hover:underline">Choose another spider</button>
-          {n > 0 && <ShareButton size="sm" variant="ghost" label={`Share ${spiders(n)}`} moment={{ kind: "climb", spider: me, mine, beaten: n }} />}
+          {won && <ShareButton size="sm" variant="ghost" label="Share the win" moment={{ kind: "climb", spider: me, mine: whose !== "borrowed" }} />}
         </div>
       </div>
     </>

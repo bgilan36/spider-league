@@ -4,7 +4,7 @@ import SpeciesName from "@/components/visual/SpeciesName";
 import type { ClimbSpider } from "@/lib/climb/climb";
 import { styleOf } from "@/lib/climb/lenders";
 
-/** One spider that's ready to climb. `action` is its button. */
+/** One spider that's ready to play. `action` is its button. */
 export function SpiderPick({ spider: s, action }: { spider: ClimbSpider; action: ReactNode }) {
   return (
     <li className="flex min-w-0 gap-3.5 rounded-2xl bg-card p-3 sm:flex-col sm:gap-0 sm:p-4">

@@ -1,13 +1,14 @@
 import type { ClimbSpider, Run } from "./climb.ts";
 
 /** Kept in this browser only. Everything here is a nicety: if storage is off, the game still plays. */
-const BEST = "sl_climb_best", RUN = "sl_climb_run", A_DAY = 86_400_000;
+const CUPS = "sl_demo_cups", RUN = "sl_demo_run", A_DAY = 86_400_000;
 export type Whose = "own" | "starter" | "borrowed";
 
-export const readBest = () => { try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; } };
-export const saveBest = (n: number) => { try { if (n > readBest()) localStorage.setItem(BEST, String(n)); } catch { /* just not remembered */ } };
+/** How many Demo Cups have been won here. */
+export const readCups = () => { try { return Number(localStorage.getItem(CUPS)) || 0; } catch { return 0; } };
+export const addCup = () => { try { localStorage.setItem(CUPS, String(readCups() + 1)); } catch { /* just not remembered */ } };
 
-/** A climb in progress, so a phone call or a refresh doesn't end it. */
+/** A demo tournament in progress, so a phone call or a refresh doesn't end it. */
 export const saveRun = (run: Run, whose: Whose) => { try { localStorage.setItem(RUN, JSON.stringify({ at: Date.now(), run, whose })); } catch { /* just not remembered */ } };
 export const clearRun = () => { try { localStorage.removeItem(RUN); } catch { /* nothing to clear */ } };
 export function readRun(now = Date.now()): { run: Run; whose: Whose } | null {

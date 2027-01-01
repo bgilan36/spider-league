@@ -28,11 +28,13 @@ const EVERY = {
   dex: { kind: "dex", found: 12, total: 40, photos: [], latest: "Araneus gemmoides (Cat-faced Spider)" },
   rank: { kind: "rank", rank: 3, score: 5120, spiders: 63, top: { nickname: "Fang", image_url: "x.jpg", power_score: 410 } },
   invite: { kind: "invite", spiders: [spider()] },
+  demo: { kind: "climb", spider: spider(), mine: false },
 };
 const NOW = new Date("2026-12-30T20:00:00Z");
 const text = (k, over = {}) => wordsFor({ ...EVERY[k], ...over }, ME, NOW).text;
 
 test("each moment says what happened", () => {
+  assert.equal(text("demo"), "Marlowe, a bold jumping spider, won three in a row to take the Spider League Demo Cup. Can you? No account needed.");
   assert.equal(text("first"), "I found my first spider for Spider League. Meet Marlowe, a bold jumping spider. It's in this Sunday's Spider Cup.");
   assert.equal(text("newKind"), "New one for my collection: a bold jumping spider. Meet Marlowe, 302 Power. That's 12 different kinds so far. It's in this Sunday's Spider Cup.");
   assert.equal(text("again"), "Just found a bold jumping spider. Meet Marlowe, 302 Power.");

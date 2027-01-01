@@ -6,7 +6,7 @@ Spider League identifies spiders from photos and keeps a field guide to 133 spid
 
 ## Pages
 
-- [The Climb](https://spiderleague.app/climb): A free browser game. Pick a real spider and see how many others it can beat in a row. No account needed.
+- [Demo](https://spiderleague.app/demo): A free taste of the game, with no account needed. Borrow a real spider and win three quick matches in a row to take the Demo Cup. It is separate from the weekly Spider Cup.
 - [What spider is this?](https://spiderleague.app/identify): Identify a spider from a photo, free. Can be tried without an account.
 - [Field guide](https://spiderleague.app/species): 133 North American spiders with photos, field marks, habitat, range, size and bite.
 - [Home](https://spiderleague.app/): How a week works, the reigning champion and the newest catches.
