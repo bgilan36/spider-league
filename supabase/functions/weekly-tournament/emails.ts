@@ -210,6 +210,7 @@ async function sendBatch(db: DB, weekId: string, kind: Kind, candidates: string[
 
 /** The weekly email, for a week whose Cup has just finished. */
 export async function sendWeekly(db: DB, week: any) {
+  if (new Date(week.locks_at) < new Date(TOURNAMENT.RESULTS_EMAIL_FROM)) return { off: true };
   const on = await switches(db);
   if (!on.weekly_email || !on.postal_address || !emailConfigured()) return { off: true };
   const facts = await weekFacts(db, week);
@@ -270,6 +271,6 @@ export async function emailStatus(db: DB) {
   const { data: last } = await db.from("tournament_pipeline_log").select("created_at, week_id, step, status, detail").like("step", "email_%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   return {
     ...on, weekly_audience: weekly, relaunch_audience: Math.max(0, canGet.size - weekly), relaunch_sent: count("sent"), relaunch_failed: count("failed"),
-    starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
+    weekly_starts: TOURNAMENT.RESULTS_EMAIL_FROM, starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
   };
 }
