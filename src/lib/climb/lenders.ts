@@ -16,7 +16,7 @@ export const styleOf = (s: ClimbSpider) => STYLE[bestAt(s)];
  * They're evenly matched, and the same three all day.
  */
 export function lendersFor(latest: ClimbSpider[], day: string): ClimbSpider[] {
-  const rng = makeRng(`lenders:${day}`), fair = latest.filter((s) => s.power_score >= 285 && s.power_score <= 345), from = fair.length >= 3 ? fair : latest;
+  const rng = makeRng(`lenders:${day}`), fair = latest.filter((s) => s.power_score >= 285 && s.power_score <= 345 && !/unidentified|unverified/i.test(s.species)), from = fair.length >= 3 ? fair : latest;
   const out: ClimbSpider[] = [];
   const take = (rank: (s: ClimbSpider) => number) => {
     const owners = new Set(out.map((s) => s.owner_id)), kinds = new Set(out.map((s) => s.species));

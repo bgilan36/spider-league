@@ -14,10 +14,11 @@ async function league(limit: number): Promise<ClimbSpider[]> {
   const { data, error } = await supabase.from("spiders").select(`${COLS}, profiles(display_name, is_demo)`).eq("is_approved", true)
     .not("image_url", "like", STARTER_IMAGE_PATTERN).order("created_at", { ascending: false }).limit(limit);
   if (error) throw error;
-  // The same spider photographed twice counts once.
+  // Profiles can only be read by someone who's logged in, and the database already keeps demo players' spiders from everyone but demo players.
+  // So a missing profile is normal here, and only one that says "demo" rules a spider out. The same spider photographed twice counts once.
   const seen = new Set<string>();
-  return (data as any[]).filter((s) => { const who = `${s.owner_id}:${s.nickname.trim().toLowerCase()}`; return s.profiles && !s.profiles.is_demo && whole(s) && !seen.has(who) && !!seen.add(who); })
-    .map(({ profiles, ...s }) => ({ ...s, owner_name: profiles.display_name || "a player" }));
+  return (data as any[]).filter((s) => { const who = `${s.owner_id}:${s.nickname.trim().toLowerCase()}`; return !s.profiles?.is_demo && whole(s) && !seen.has(who) && !!seen.add(who); })
+    .map(({ profiles, ...s }) => ({ ...s, owner_name: profiles?.display_name || undefined }));
 }
 
 /** Three spiders anyone can borrow today. */
