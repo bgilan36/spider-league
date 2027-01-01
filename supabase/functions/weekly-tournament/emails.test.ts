@@ -77,7 +77,7 @@ function fakeDb(t: Record<string, Row[]>, users: Row[]) {
   };
   return { from, auth: { admin: { listUsers: () => Promise.resolve({ data: { users }, error: null }), getUserById: (id: string) => Promise.resolve({ data: { user: users.find((u) => u.id === id) } }) } } } as any;
 }
-const SUNDAY = new Date("2027-01-03T18:10:00-08:00");
+const SUNDAY = new Date("2027-01-10T18:10:00-08:00");
 /** p0 to p4: p0 is active, p4 has switched email off, everyone else hasn't been back in a year. */
 function world(on: Row = {}, players = 5) {
   const users = Array.from({ length: players }, (_, i) => ({ id: `p${i}`, email: `p${i}@example.com`, created_at: "2025-09-01T00:00:00Z", last_sign_in_at: i ? "2025-10-01T00:00:00Z" : new Date().toISOString() }));
@@ -91,7 +91,7 @@ function world(on: Row = {}, players = 5) {
   };
   return { t, db: fakeDb(t, users) };
 }
-const week = { id: "w1", status: "published", published_at: "2027-01-04T01:20:00Z", is_test: false, no_cup_reason: null, champion_spider_id: "c1", starts_at: "2026-12-28T08:00:00Z", locks_at: "2027-01-04T01:00:00Z" };
+const week = { id: "w1", status: "published", published_at: "2027-01-11T01:20:00Z", is_test: false, no_cup_reason: null, champion_spider_id: "c1", starts_at: "2027-01-04T08:00:00Z", locks_at: "2027-01-11T01:00:00Z" };
 async function capture(statuses: number[], go: () => Promise<any>) {
   const real = globalThis.fetch, wait = globalThis.setTimeout, sent: any[] = [];
   Deno.env.set("LOVABLE_API_KEY", "test"); Deno.env.set("RESEND_API_KEY", "test"); Deno.env.set("SUPABASE_URL", "https://db");
@@ -117,6 +117,15 @@ Deno.test("active players get the Sunday email, everyone else the relaunch, and 
   assert(sent.every((m) => [...m.html.matchAll(/href="(https?:[^"]+)"/g)].every((x) => x[1].startsWith("https://spiderleague.app"))));
   const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals([again.sent.length, t.email_log.length], [0, 4]);
+});
+Deno.test("January 3 is for the relaunch alone: that Cup never gets a Sunday email, even days later with the switch on", async () => {
+  const { db } = world(), first = { ...week, starts_at: "2026-12-28T08:00:00Z", locks_at: "2027-01-04T01:00:00Z", published_at: "2027-01-04T01:20:00Z" };
+  const { sent } = await capture([], async () => { await sendWeekly(db, first); await sendRelaunch(db, new Date("2027-01-03T18:02:00-08:00")); });
+  assertEquals(sent.map((m) => [m.to[0], m.subject]), ["p3", "p1", "p2"].map((p) => [`${p}@example.com`, "Spider League has changed"]));
+});
+Deno.test("the relaunch skips active players even while the Sunday email is off", async () => {
+  const { db } = world({ weekly_email: false });
+  assertEquals((await capture([], () => sendRelaunch(db, SUNDAY))).sent.map((m) => m.to[0]), ["p3@example.com", "p1@example.com", "p2@example.com"]);
 });
 Deno.test("a test is the very email a player would get, so an inbox sorts it the same way", async () => {
   const { db, t } = world(), real = (await capture([], () => sendRelaunch(db, SUNDAY))).sent.find((m) => m.to[0] === "p3@example.com");
@@ -157,6 +166,6 @@ Deno.test("if Resend refuses to send, it stops and tries the same people again l
   assertEquals([first.sent.length, t.email_log.length], [1, 0]);
   assert(first.said.stopped.includes("429"));
   const second = await capture([422], () => sendRelaunch(db, SUNDAY));
-  assertEquals(second.sent.length, 4);
+  assertEquals(second.sent.length, 3);
   assertEquals(t.email_log.filter((r) => r.status === "failed").length, 1);
 });

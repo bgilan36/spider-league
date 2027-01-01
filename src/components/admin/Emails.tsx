@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Which = "weekly" | "relaunch";
 interface Status {
   weekly_email: boolean; relaunch_email: boolean; postal_address: string; weekly_audience: number; relaunch_audience: number; relaunch_sent: number; relaunch_failed: number;
-  starts: string; daily: number; room: number; next_cup: string; last_stop: { created_at: string; detail: { stopped?: string } } | null;
+  weekly_starts: string; starts: string; daily: number; room: number; next_cup: string; last_stop: { created_at: string; detail: { stopped?: string } } | null;
 }
 const KINDS: { which: Which; label: string }[] = [
   { which: "weekly", label: "Sunday email" }, { which: "relaunch", label: "Relaunch email" },
@@ -60,7 +60,8 @@ export default function Emails() {
   if (!status) return <p className="py-10 text-muted-foreground">Loading…</p>;
   const ready = !!status.postal_address, left = Math.max(0, status.relaunch_audience - status.relaunch_sent - status.relaunch_failed);
   const started = new Date(status.starts).getTime() < Date.now();
-  const starts = new Date(status.starts).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "long", month: "long", day: "numeric" });
+  const day = (at: string, o: Intl.DateTimeFormatOptions) => new Date(at).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", ...o }), starts = day(status.starts, { weekday: "long" });
+  const weeklyFrom = new Date(status.weekly_starts) > new Date() ? ` from ${day(status.weekly_starts, {})}` : "";
 
   return (
     <div className="space-y-6">
@@ -79,7 +80,7 @@ export default function Emails() {
             <div className="flex items-start justify-between gap-5 py-5">
               <div>
                 <Label htmlFor="weekly-on" className="text-base font-medium">Sunday email</Label>
-                <p className="mt-0.5 max-w-[60ch] text-sm text-muted-foreground">Every Sunday, soon after the Cup finishes. Goes to the {status.weekly_audience} players who've been around in the last 90 days.</p>
+                <p className="mt-0.5 max-w-[60ch] text-sm text-muted-foreground">Every Sunday{weeklyFrom}, soon after the Cup finishes. Goes to the {status.weekly_audience} players who've been around in the last 90 days.</p>
               </div>
               <Switch id="weekly-on" checked={status.weekly_email} disabled={!ready && !status.weekly_email} onCheckedChange={(on) => void save({ weekly_email: on })} />
             </div>

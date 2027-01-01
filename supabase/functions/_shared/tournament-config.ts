@@ -49,6 +49,8 @@ export const TOURNAMENT = {
 
   /** The Sunday email goes only to players active within this many days. */
   RESULTS_ACTIVE_DAYS: 90,
+  /** The first Cup that gets a Sunday email. January 3 belongs to the relaunch email alone. */
+  RESULTS_EMAIL_FROM: "2027-01-10T00:00:00-08:00",
   /** Resend's free plan stops at 100 a day. This counts everything we send in any 24 hours and leaves a little room. */
   EMAIL_DAILY_LIMIT: 90,
   /** The one relaunch email. Sent in the evenings, Pacific time, until everyone has had it. */

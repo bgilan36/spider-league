@@ -149,7 +149,7 @@ async function realPlayers(db: DB, ids: string[]) {
   return ids.filter((id) => real.has(id));
 }
 
-/** Everyone who has tried it, those with a spider first, then whoever was here last. Leaves out anyone who had the Sunday email in the last few days. */
+/** Everyone who tried it and hasn't been around lately, those with a spider first, then whoever was here last. Leaves out Sunday's players, whether or not that email is on. */
 export async function relaunchAudience(db: DB, users: Awaited<ReturnType<typeof allUsers>>, now = new Date()) {
   const owners = new Set<string>();
   for (let from = 0; from < 100000; from += 1000) {
@@ -160,7 +160,7 @@ export async function relaunchAudience(db: DB, users: Awaited<ReturnType<typeof 
   }
   const { data: weekly, error } = await db.from("email_log").select("user_id").eq("kind", "weekly_results").eq("status", "sent").gte("created_at", new Date(now.getTime() - 5 * 86400000).toISOString());
   if (error) throw error;
-  const had = new Set((weekly ?? []).map((r: any) => r.user_id));
+  const had = new Set([...(weekly ?? []).map((r: any) => r.user_id), ...await activeUserIds(db, users, now)]);
   const order = users.filter((u) => u.email && !had.has(u.id))
     .sort((a, b) => Number(owners.has(b.id)) - Number(owners.has(a.id)) || (b.last_sign_in_at ?? b.created_at).localeCompare(a.last_sign_in_at ?? a.created_at));
   return realPlayers(db, order.map((u) => u.id));
@@ -210,6 +210,7 @@ async function sendBatch(db: DB, weekId: string, kind: Kind, candidates: string[
 
 /** The weekly email, for a week whose Cup has just finished. */
 export async function sendWeekly(db: DB, week: any) {
+  if (new Date(week.locks_at) < new Date(TOURNAMENT.RESULTS_EMAIL_FROM)) return { off: true };
   const on = await switches(db);
   if (!on.weekly_email || !on.postal_address || !emailConfigured()) return { off: true };
   const facts = await weekFacts(db, week);
@@ -270,6 +271,6 @@ export async function emailStatus(db: DB) {
   const { data: last } = await db.from("tournament_pipeline_log").select("created_at, week_id, step, status, detail").like("step", "email_%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   return {
     ...on, weekly_audience: weekly, relaunch_audience: Math.max(0, canGet.size - weekly), relaunch_sent: count("sent"), relaunch_failed: count("failed"),
-    starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
+    weekly_starts: TOURNAMENT.RESULTS_EMAIL_FROM, starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
   };
 }
