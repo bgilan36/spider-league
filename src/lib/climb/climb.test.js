@@ -103,3 +103,10 @@ test("the three to borrow are the same all day, come from different players, and
   assert.ok(new Set(Array.from({ length: 10 }, (_, d) => lendersFor(latest, `2027-01-1${d}`).map((s) => s.id).join())).size > 3, "different from day to day");
   assert.equal(lendersFor(latest.slice(0, 2), "x").length, 2);
 });
+
+test("three styles to borrow, even when one player caught every spider of one kind", () => {
+  const venomous = field.slice(0, 40).filter((s) => bestAt(s) === "venom").map((s) => s.id);
+  assert.ok(venomous.length);
+  const latest = field.slice(0, 40).map((s) => (venomous.includes(s.id) || bestAt(s) === "speed" ? { ...s, owner_id: "busy" } : s));
+  for (let d = 1; d < 29; d++) assert.equal(new Set(lendersFor(latest, `2027-02-${d}`).map(bestAt)).size, 3);
+});
