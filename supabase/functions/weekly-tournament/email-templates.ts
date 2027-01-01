@@ -102,7 +102,7 @@ export interface RelaunchFacts {
 }
 
 /** One short note to everyone who has tried it. It's set the way a person would type it: one picture, one link besides the
- *  one that stops our emails, and no logo, button or hidden preview line. Gmail is likelier to put that in Primary than something laid out like an ad.
+ *  one that stops our emails, and no button, heading or hidden preview line. Gmail is likelier to put that in Primary than something laid out like an ad.
  *  It opens with what Spider League is, since people who left months ago may not remember, and says nothing about their own spiders. */
 export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
   const link = `${TOURNAMENT.SITE_URL}/new`; // src/main.tsx counts this as a visit from the email.
@@ -116,8 +116,8 @@ export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
     "Spider League",
   ];
   const lines = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}${f.joined ? `?with=${f.joined}` : ""}">${link.replace("https://", "")}</a>` : esc(line)}</p>`);
-  // The spider that meets them on the home page, once they know what this is about.
-  lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/spider.jpg" width="560" alt="A jumping spider with blue-green fangs" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
+  // The new logo, once they know what this is about. It brings its own dark background, so it reads in light and dark mail apps alike.
+  lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/relaunch-logo.png" width="560" alt="Spider League" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
   return {
     subject: "Spider League has changed",
     text: `${note.join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
