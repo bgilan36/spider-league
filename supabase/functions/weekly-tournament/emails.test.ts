@@ -118,6 +118,10 @@ Deno.test("active players get the Sunday email, everyone else the relaunch, and 
   const again = await capture([], async () => { await sendWeekly(db, week); await sendRelaunch(db, SUNDAY); });
   assertEquals([again.sent.length, t.email_log.length], [0, 4]);
 });
+Deno.test("the relaunch skips active players even while the Sunday email is off", async () => {
+  const { db } = world({ weekly_email: false });
+  assertEquals((await capture([], () => sendRelaunch(db, SUNDAY))).sent.map((m) => m.to[0]), ["p3@example.com", "p1@example.com", "p2@example.com"]);
+});
 Deno.test("a test is the very email a player would get, so an inbox sorts it the same way", async () => {
   const { db, t } = world(), real = (await capture([], () => sendRelaunch(db, SUNDAY))).sent.find((m) => m.to[0] === "p3@example.com");
   t.email_log = [];
@@ -157,6 +161,6 @@ Deno.test("if Resend refuses to send, it stops and tries the same people again l
   assertEquals([first.sent.length, t.email_log.length], [1, 0]);
   assert(first.said.stopped.includes("429"));
   const second = await capture([422], () => sendRelaunch(db, SUNDAY));
-  assertEquals(second.sent.length, 4);
+  assertEquals(second.sent.length, 3);
   assertEquals(t.email_log.filter((r) => r.status === "failed").length, 1);
 });

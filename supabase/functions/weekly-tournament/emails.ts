@@ -149,7 +149,7 @@ async function realPlayers(db: DB, ids: string[]) {
   return ids.filter((id) => real.has(id));
 }
 
-/** Everyone who has tried it, those with a spider first, then whoever was here last. Leaves out anyone who had the Sunday email in the last few days. */
+/** Everyone who tried it and hasn't been around lately, those with a spider first, then whoever was here last. Leaves out Sunday's players, whether or not that email is on. */
 export async function relaunchAudience(db: DB, users: Awaited<ReturnType<typeof allUsers>>, now = new Date()) {
   const owners = new Set<string>();
   for (let from = 0; from < 100000; from += 1000) {
@@ -160,7 +160,7 @@ export async function relaunchAudience(db: DB, users: Awaited<ReturnType<typeof 
   }
   const { data: weekly, error } = await db.from("email_log").select("user_id").eq("kind", "weekly_results").eq("status", "sent").gte("created_at", new Date(now.getTime() - 5 * 86400000).toISOString());
   if (error) throw error;
-  const had = new Set((weekly ?? []).map((r: any) => r.user_id));
+  const had = new Set([...(weekly ?? []).map((r: any) => r.user_id), ...await activeUserIds(db, users, now)]);
   const order = users.filter((u) => u.email && !had.has(u.id))
     .sort((a, b) => Number(owners.has(b.id)) - Number(owners.has(a.id)) || (b.last_sign_in_at ?? b.created_at).localeCompare(a.last_sign_in_at ?? a.created_at));
   return realPlayers(db, order.map((u) => u.id));
