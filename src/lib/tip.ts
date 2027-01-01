@@ -1,5 +1,5 @@
 /** Where tips go. `payPal` is the name in paypal.me/name. Its button stays hidden while this is empty. */
-export const TIP_TO = { venmo: "Brian-Gilan", payPal: "" };
+export const TIP_TO = { venmo: "Brian-Gilan", payPal: "BrianGilan" };
 const NOTE = "Spider League tip";
 
 /** "20", "$7.50" or "1,000" as dollars and cents. Null when it isn't an amount someone could tip. */
@@ -14,4 +14,4 @@ export function venmoLinks(dollars: string) {
   return { app: `venmo://paycharge?${pay}&recipients=${TIP_TO.venmo}`, web: `https://venmo.com/u/${TIP_TO.venmo}?${pay}` };
 }
 
-export const payPalLink = (dollars: string, name = TIP_TO.payPal) => `https://paypal.me/${name}/${dollars}USD`;
+export const payPalLink = (dollars: string) => `https://paypal.me/${TIP_TO.payPal}/${dollars}USD`;

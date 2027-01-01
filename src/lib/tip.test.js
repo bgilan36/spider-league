@@ -11,5 +11,5 @@ test("the links carry the amount and who it's for", () => {
     app: "venmo://paycharge?txn=pay&amount=5.00&note=Spider%20League%20tip&recipients=Brian-Gilan",
     web: "https://venmo.com/u/Brian-Gilan?txn=pay&amount=5.00&note=Spider%20League%20tip",
   });
-  assert.equal(payPalLink("7.50", "someone"), "https://paypal.me/someone/7.50USD");
+  assert.equal(payPalLink("7.50"), "https://paypal.me/BrianGilan/7.50USD");
 });
