@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { firstTouch, pagePath, track } from "@/lib/track";
 
 /** Counts pages, sign-ups, daily visits and visits from emails, for the admin's Growth page. */
 export default function UtmCapture() {
-  const { search, pathname } = useLocation();
+  const { search, pathname, hash, state } = useLocation();
+  const navigate = useNavigate();
   const { user, isDemo, loading } = useAuth();
   const last = useRef("");
 
@@ -39,10 +40,14 @@ export default function UtmCapture() {
     const p = new URLSearchParams(search);
     if (loading || p.get("utm_source") !== "email") return;
     const key = `utm:${p.get("utm_campaign")}:${pathname}`;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, "1");
-    const weekMatch = pathname.match(/^\/week\/([^/]+)/);
-    void track("email_visit", { campaign: p.get("utm_campaign"), medium: p.get("utm_medium"), path: pathname }, weekMatch?.[1] ?? null);
-  }, [search, pathname, loading]);
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      const weekMatch = pathname.match(/^\/week\/([^/]+)/);
+      void track("email_visit", { campaign: p.get("utm_campaign"), medium: p.get("utm_medium"), path: pathname }, weekMatch?.[1] ?? null);
+    }
+    // It's been counted, so leave them with the plain address.
+    for (const k of [...p.keys()]) if (k.startsWith("utm_")) p.delete(k);
+    navigate({ pathname, search: p.toString(), hash }, { replace: true, state });
+  }, [search, pathname, hash, state, loading, navigate]);
   return null;
 }

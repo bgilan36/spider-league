@@ -101,27 +101,31 @@ export interface RelaunchFacts {
   joined?: string;
 }
 
-/** One short note to everyone who has tried it. It's set the way a person would type it: one picture, one link besides the
- *  one that stops our emails, and no button, heading or hidden preview line. Gmail is likelier to put that in Primary than something laid out like an ad.
+/** "January 10" → "January 10th", the way the note is written. */
+const withTh = (day: string) => day.replace(/\d+$/, (n) => `${n}${/1\d$/.test(n) ? "th" : ["th", "st", "nd", "rd"][Number(n) % 10] ?? "th"}`);
+
+/** One short note to everyone who has tried it, in Brian's words: one picture, one button and the link that stops our emails.
  *  It opens with what Spider League is, since people who left months ago may not remember, and says nothing about their own spiders. */
 export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
-  const link = `${TOURNAMENT.SITE_URL}/new`; // src/main.tsx counts this as a visit from the email.
+  // The plain site, and how they joined. src/main.tsx counts it as a visit from this email and greets them as someone who has an account.
+  const link = `${TOURNAMENT.SITE_URL}/?back=${f.joined ?? "yes"}`, label = "Enter the Spider Cup";
   const note = [
-    "Hi,",
-    "A while back you signed up for Spider League, the game that turns photos of real spiders into fighters. Almost everything has changed since then.",
-    "There's a tournament every Sunday now. Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion. In between, you can spar with other players' spiders, and winning makes yours a little stronger for Sunday. The whole game looks a lot better, too.",
-    `The next Cup is ${f.nextCup}, and one photo of a real spider gets you in:`,
+    "Hi Spider Friend,",
+    "A while back you signed up for Spider League, the game that lets you battle online with spiders you find in the wild. Almost everything has changed since then.",
+    "There's a tournament every Sunday now. Everyone's spiders go into one bracket, the Spider Cup, and one comes out the champion. In between, you can spar with other players' spiders to boost spider attributes.",
+    `The next Cup is ${withTh(f.nextCup)}, and one photo of a real spider gets you in:`,
     link,
-    "It's more fun with a rival, so bring a friend. And if you give it a try, reply and tell us what you think.",
-    "Spider League",
+    "It's more fun with a rival, so invite a friend.",
+    "And if you give it a try, reply and tell us what you think.",
+    "Thanks,\nBrian, Spider League Commissioner",
   ];
-  const lines = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}${f.joined ? `?with=${f.joined}` : ""}">${link.replace("https://", "")}</a>` : esc(line)}</p>`);
-  // The new logo, once they know what this is about. It brings its own dark background, so it reads in light and dark mail apps alike.
-  lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/relaunch-logo.png" width="560" alt="Spider League" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
+  const lines = note.map((line) => line === link ? `<div style="margin:4px 0 20px">${button(link, label)}</div>` : `<p style="margin:0 0 16px">${esc(line).replace("\n", "<br>")}</p>`);
+  // The logo, once they know what this is about. It brings its own dark background, so it reads in light and dark mail apps alike.
+  lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/wants-you-back.png" width="560" alt="Spider League wants you back" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
   return {
     subject: "Spider League has changed",
-    text: `${note.join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
-    // No colors, so the mail app's own light or dark setting decides them.
+    text: `${note.map((line) => line === link ? `${label}: ${link}` : line).join("\n\n")}\n\n\n${footer.why} ${footer.stopLabel}: ${footer.stop}\nSpider League, ${footer.address}`,
+    // Only the button has colors. The mail app's own light or dark setting decides the rest.
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body><div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
 ${lines.join("\n")}
