@@ -40,7 +40,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   silk: { id: "silk", name: "Tougher silk", what: `+${P} Webcraft`, fact: "Weight for weight, some spider silk is stronger than steel." },
   legs: { id: "legs", name: "Hydraulic legs", what: `+${P} Speed`, fact: "Spiders straighten their legs with pressure, not muscle." },
   armor: { id: "armor", name: "Thicker armor", what: `+${P} Defense`, fact: "A spider wears its skeleton on the outside." },
-  ambush: { id: "ambush", name: "Sit and wait", what: "Strike first in every fight", fact: "A trapdoor spider's ambush takes a few hundredths of a second.", once: true },
+  ambush: { id: "ambush", name: "Sit and wait", what: "Strike first in every fight", fact: "A flattie spider can spin around and strike in an eighth of a second.", once: true },
   trap: { id: "trap", name: "A web in the way", what: "Every opponent starts out tangled", fact: "Many orbweavers build a new web every night.", once: true },
   eyes: { id: "eyes", name: "Eight good eyes", what: "The blue zone is half again as wide", fact: "A jumping spider can see almost all the way around itself.", once: true },
   line: { id: "line", name: "Safety line", what: `Survive one knockout with ${CLIMB.LINE_HP} HP`, fact: "Spiders trail a line of silk as they climb, in case they fall.", once: true },
