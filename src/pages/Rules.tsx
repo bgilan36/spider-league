@@ -85,7 +85,7 @@ export default function Rules() {
         <Section title="Questions">
           <div className="mt-3 divide-y divide-border">
             <Question q="Is Spider League free?">Yes. You can tip us if you like, but nothing in the game costs money.</Question>
-            <Question q="Can I play without a spider?">Yes. Borrow a real one in <Link to="/climb" className={LINK}>the Climb</Link> and see how many others it can beat. You don't need an account.</Question>
+            <Question q="Can I play without a spider?">You can play <Link to="/demo" className={LINK}>the demo</Link>. Borrow a real spider and win three quick matches in a row for the Demo Cup. You don't need an account. The Spider Cup itself takes a spider you photographed.</Question>
             <Question q="Is there a Spider League app?">You're looking at it. It runs in your browser on iPhone, Android or a computer, so there's nothing to download. Apps with similar names in the App Store and Google Play are made by other people.</Question>
             <Question q="Where did Spider League come from?">Comedian Tim Robinson told Late Night with Seth Meyers in 2025 that he and his friends text each other photos of spiders they find and compare how powerful they are. <a href={LATE_NIGHT} target="_blank" rel="noreferrer" className={LINK}>Watch them explain it</a>. This site is a separate game with no connection to them or the show.</Question>
           </div>

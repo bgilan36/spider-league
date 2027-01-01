@@ -41,7 +41,7 @@ const BACK: Record<Joined, string> = {
 };
 
 export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, onForgot, onGoogle, back, loading }: Props) {
-  const play = (className?: string) => <Button asChild size="lg" variant="outline" className={cn("bg-background/70", className)}><Link to="/climb">Play first, no login</Link></Button>;
+  const play = (className?: string) => <Button asChild size="lg" variant="outline" className={cn("bg-background/70", className)}><Link to="/demo">Play the demo</Link></Button>;
   return (
     <div className="dark relative min-h-screen bg-background text-foreground">
       <header className="absolute inset-x-0 top-0 z-10">
@@ -66,11 +66,11 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, onFor
               ) : back ? (
                 <><Button size="lg" onClick={onLogIn}>Log in</Button>{play()}</>
               ) : (
-                <><Button asChild size="lg"><Link to="/climb">Play now</Link></Button><Button size="lg" variant="outline" className="bg-background/70" onClick={onCreateAccount}>Create an account</Button></>
+                <><Button asChild size="lg"><Link to="/demo">Play the demo</Link></Button><Button size="lg" variant="outline" className="bg-background/70" onClick={onCreateAccount}>Create an account</Button></>
               )}
             </div>
             {back && back !== "unknown" && <p className="mt-4 text-sm text-foreground/70">{back === "google" ? <>Or <button type="button" onClick={onLogIn} className={LINK}>log in another way</button></> : <button type="button" onClick={onForgot} className={LINK}>Forgot your password?</button>}</p>}
-            <p className={cn("text-sm text-foreground/70", back && back !== "unknown" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : <>Free in your browser on iPhone, Android or a computer. No download, account or spider needed. Or <button type="button" onClick={onDemo} disabled={loading} className={LINK}>look around in the demo</button>.</>}</p>
+            <p className={cn("text-sm text-foreground/70", back && back !== "unknown" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : <>Free in your browser. No download, account or spider needed. Or <button type="button" onClick={onDemo} disabled={loading} className={LINK}>look around first</button>.</>}</p>
             {!back && <p className="mt-3 text-sm text-foreground/70">Only want to know what a spider is? <Link to="/identify" className={LINK}>Identify it free</Link></p>}
           </div>
         </div>

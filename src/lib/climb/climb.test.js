@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { climbOn, offerUpgrades, pickFoe, playTurn, startRun, UPGRADES, withUpgrade, CLIMB, powerOf } from "./climb.ts";
+import { climbOn, offerUpgrades, pickFoe, playTurn, startRun, UPGRADES, withUpgrade, wonCup, CLIMB, powerOf } from "./climb.ts";
 import { bestAt, lendersFor } from "./lenders.ts";
 import { guardsFor, movesFor, oddsToLand, oddsToStop } from "../../../supabase/functions/_shared/spar-fight.ts";
 
@@ -22,35 +22,55 @@ function climb(me, rng, { misses = 0.25, perfect = 0.25, stray = 0.2 } = {}) {
   }
   return run;
 }
-const many = (me, n, how) => Array.from({ length: n }, (_, i) => climb(me, rngOf(i * 7919 + 1), how).beaten.length).sort((a, b) => a - b);
+/** Share of tournaments that get past each match. */
+const odds = (me, n, how) => { const runs = Array.from({ length: n }, (_, i) => climb(me, rngOf(i * 7919 + 1), how).beaten.length); return [1, 2, 3].map((m) => runs.filter((b) => b >= m).length / n); };
 
-test("a climb is a fair game: most people win the first fight, and nobody climbs forever", () => {
-  for (const [me, first] of [[orb, 0.97], [starter, 0.85]]) {
-    const runs = many(me, 400), median = runs[200];
-    assert.ok(runs.filter((n) => n > 0).length / 400 >= first, `${me.nickname} wins its first fight ${runs.filter((n) => n > 0).length / 4}% of the time`);
-    assert.ok(median >= 2 && median <= 9, `${me.nickname} usually beats ${median}`);
-    assert.ok(runs[399] < 40, `the best run beat ${runs[399]}`);
+test("the Demo Cup is a fair game: an easy first match, a real final, and a good chance of winning", () => {
+  for (const [me, first, least, most] of [[orb, 0.95, 0.5, 0.8], [starter, 0.85, 0.3, 0.6]]) {
+    const [one, , cup] = odds(me, 500);
+    assert.ok(one >= first, `${me.nickname} wins its first match ${Math.round(one * 100)}% of the time`);
+    assert.ok(cup >= least && cup <= most, `${me.nickname} wins the cup ${Math.round(cup * 100)}% of the time`);
   }
 });
 
-test("playing well goes further than playing badly", () => {
-  const good = many(orb, 300, { misses: 0.08, perfect: 0.45, stray: 0.05 }), bad = many(orb, 300, { misses: 0.6, perfect: 0.05, stray: 0.6 });
-  assert.ok(good[150] >= bad[150] + 3, `${good[150]} against ${bad[150]}`);
+test("playing well wins more cups than playing badly", () => {
+  const good = odds(orb, 400, { misses: 0.08, perfect: 0.45, stray: 0.05 })[2], bad = odds(orb, 400, { misses: 0.6, perfect: 0.05, stray: 0.6 })[2];
+  assert.ok(good >= bad + 0.2, `${good} against ${bad}`);
+});
+
+test("it's three matches, and the third win ends it with the cup", () => {
+  let won = 0;
+  for (let i = 0; i < 60; i++) {
+    const end = climb(orb, rngOf(i + 1));
+    assert.ok(end.over && end.beaten.length <= CLIMB.MATCHES);
+    assert.equal(new Set(end.beaten.map((s) => s.id)).size, end.beaten.length);
+    assert.equal(wonCup(end), end.beaten.length === CLIMB.MATCHES);
+    if (!wonCup(end)) continue;
+    won++;
+    assert.equal(end.offer, null, "nothing left to choose");
+    assert.equal(end.next, null, "nobody comes after the final");
+    assert.equal(end.beaten.at(-1).id, end.foe.id);
+    assert.ok(end.owned.length <= CLIMB.MATCHES - 1, "one upgrade between matches, less a safety line that was used");
+  }
+  assert.ok(won > 0);
+  assert.equal(CLIMB.SCALE.length, CLIMB.MATCHES);
+  assert.equal(CLIMB.REACH.length, CLIMB.MATCHES);
 });
 
 test("every opponent is new, is never your own spider, and they get tougher", () => {
-  const rng = rngOf(5), met = [];
-  for (let h = 1; h <= 15; h++) met.push(pickFoe([...field, { ...orb, id: "mine-too" }], h, orb, met, rng));
-  assert.equal(new Set(met.map((s) => s.id)).size, 15);
-  assert.ok(met.every((s) => s.owner_id !== "me"));
-  const avg = (list) => list.reduce((n, s) => n + s.power_score, 0) / list.length;
-  assert.ok(avg(met.slice(10)) > avg(met.slice(5, 10)) && avg(met.slice(5, 10)) > avg(met.slice(0, 5)));
-  assert.equal(pickFoe(field, 3, orb, [], rng).power_score > 0, true);
+  const rng = rngOf(5), totals = [0, 0, 0];
+  for (let i = 0; i < 200; i++) {
+    const met = [];
+    for (let m = 1; m <= CLIMB.MATCHES; m++) { const foe = pickFoe([...field, { ...orb, id: "mine-too" }], m, orb, met, rng); met.push(foe); totals[m - 1] += foe.power_score; }
+    assert.equal(new Set(met.map((s) => s.id)).size, CLIMB.MATCHES);
+    assert.ok(met.every((s) => s.owner_id !== "me"));
+  }
+  assert.ok(totals[0] < totals[1] && totals[1] < totals[2]);
   // A league with hardly anyone in it still has someone to fight.
-  assert.ok(pickFoe([field[0]], 4, orb, [field[0]], rng).id);
+  assert.ok(pickFoe([field[0]], 3, orb, [field[0]], rng).id);
 });
 
-test("the first move of a climb is the player's, and sitting and waiting keeps it that way", () => {
+test("the first move is the player's, and sitting and waiting keeps it that way", () => {
   const slow = { ...orb, speed: 1 }, rng = rngOf(3);
   const run = startRun(slow, field, rng);
   assert.equal(run.fight.phase, "attack");
