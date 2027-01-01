@@ -19,10 +19,11 @@ export function lendersFor(latest: ClimbSpider[], day: string): ClimbSpider[] {
   const rng = makeRng(`lenders:${day}`), fair = latest.filter((s) => s.power_score >= 285 && s.power_score <= 345 && !/unidentified|unverified/i.test(s.species)), from = fair.length >= 3 ? fair : latest;
   const out: ClimbSpider[] = [];
   const take = (rank: (s: ClimbSpider) => number) => {
-    const owners = new Set(out.map((s) => s.owner_id)), kinds = new Set(out.map((s) => s.species));
-    const open = from.filter((s) => !out.includes(s) && !kinds.has(s.species)).sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id)).slice(0, 8);
-    const other = open.filter((s) => !owners.has(s.owner_id)), styles = new Set(out.map(bestAt)), different = (other.length ? other : open).filter((s) => !styles.has(bestAt(s)));
-    const pool = different.length ? different : other.length ? other : open;
+    const owners = new Set(out.map((s) => s.owner_id)), kinds = new Set(out.map((s) => s.species)), styles = new Set(out.map(bestAt));
+    const open = from.filter((s) => !out.includes(s) && !kinds.has(s.species)).sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id));
+    // Three ways to play matters most, then three different players. A few people have caught most of the false widows.
+    const different = open.filter((s) => !styles.has(bestAt(s))), by = (list: ClimbSpider[]) => list.filter((s) => !owners.has(s.owner_id));
+    const pool = [by(different), different, by(open), open].find((list) => list.length)?.slice(0, 5) ?? [];
     if (pool.length) out.push(pool[Math.floor(rng() * pool.length)]);
   };
   take((s) => s.webcraft); take((s) => s.speed + s.damage - s.webcraft); take((s) => s.venom * 1.5 + s.damage - s.speed / 2);
