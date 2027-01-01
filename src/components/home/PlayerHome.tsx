@@ -8,6 +8,7 @@ import OnboardingModal from "@/components/OnboardingModal";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import SiteFooter from "@/components/SiteFooter";
 import LeaderboardPreview from "@/components/home/LeaderboardPreview";
+import { ClimbCard } from "@/components/climb/ClimbTeaser";
 import NewCatches from "@/components/home/NewCatches";
 import SightingsMap from "@/components/map/SightingsMap";
 import JoinCard from "@/components/share/JoinCard";
@@ -46,7 +47,7 @@ export default function PlayerHome({ userId }: { userId: string }) {
       </Helmet>
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-4 sm:space-y-16 sm:px-6 sm:py-8">
         <ThisWeekCard tw={tw} onRetry={refresh} />
-        <SparPanel onChanged={tw.reload} startWith={sparWith} />
+        {tw.ready && tw.totalSpiders === 0 ? <ClimbCard starterOnly /> : <><SparPanel onChanged={tw.reload} startWith={sparWith} /><ClimbCard /></>}
         <JoinCard title="Ready to play for real?" />
         <PastChampions hideWinnerOf={tw.failed ? "latest" : tw.unwatched?.id} wait={!tw.ready && !tw.failed} />
         <NewCatches />

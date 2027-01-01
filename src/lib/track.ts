@@ -5,7 +5,7 @@ import { sourceOf } from "@/lib/trafficSource";
 export type AppEvent =
   | "page_view" | "signed_up" | "demo_started" | "app_visit" | "email_visit"
   | "identify_page_try" | "photo_chosen" | "identified" | "identify_failed" | "spider_uploaded"
-  | "species_opened" | "entry_changed" | "results_viewed" | "share_clicked";
+  | "species_opened" | "entry_changed" | "results_viewed" | "share_clicked" | "climb_started" | "climb_ended";
 
 const VISITOR = "sl_visitor", FIRST = "sl_first", SESSION = "sl_session", HALF_HOUR = 30 * 60_000;
 

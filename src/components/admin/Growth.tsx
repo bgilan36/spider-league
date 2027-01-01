@@ -29,7 +29,7 @@ export interface GrowthData {
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const month = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-const EVENTS: Record<string, string> = { page_view: "Page viewed", signed_up: "Joined", demo_started: "Demo started", app_visit: "Daily visit, logged in", email_visit: "Came from an email", identify_page_try: "Tried it from the identify page", photo_chosen: "Photo chosen", identified: "Spider identified", identify_failed: "Identification failed", spider_uploaded: "Spider added", species_opened: "Species opened", entry_changed: "Lineup changed", results_viewed: "Cup watched", share_clicked: "Shared" };
+const EVENTS: Record<string, string> = { page_view: "Page viewed", signed_up: "Joined", demo_started: "Demo started", app_visit: "Daily visit, logged in", email_visit: "Came from an email", identify_page_try: "Tried it from the identify page", photo_chosen: "Photo chosen", identified: "Spider identified", identify_failed: "Identification failed", spider_uploaded: "Spider added", species_opened: "Species opened", entry_changed: "Lineup changed", results_viewed: "Cup watched", share_clicked: "Shared", climb_started: "Climb started", climb_ended: "Climb finished" };
 
 function Tile({ label, value, sub, now, before }: { label: string; value: string; sub: string; now: number; before: number | null }) {
   const change = before === null ? null : now - before;

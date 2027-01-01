@@ -99,8 +99,8 @@ function ChooseMine({ foe, userId, onClose, onStart, onNavigate }: { foe: SparTa
           ) : data.left === 0 ? <p className="text-sm">You've used today's {data.perDay} matches. You get {data.perDay} more in {untilReset(data.resetsAt)}.</p>
           : !choice ? (
             <>
-              <p className="text-sm">You need a spider of your own to spar. Starter spiders stay on the bench.</p>
-              <Button asChild><Link to="/upload" onClick={onNavigate}>Upload a spider</Link></Button>
+              <p className="text-sm">Sparring takes a spider you caught yourself. Until then, take your starter up the Climb.</p>
+              <div className="grid grid-cols-2 gap-3"><Button asChild><Link to="/climb" onClick={onNavigate}>Go to the Climb</Link></Button><Button asChild variant="outline"><Link to="/upload" onClick={onNavigate}>Upload a spider</Link></Button></div>
             </>
           ) : (
             <>
