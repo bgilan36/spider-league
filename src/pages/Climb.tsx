@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import ClimbGame from "@/components/climb/ClimbGame";
-import DemoCup from "@/components/climb/DemoCup";
 import { PICKS, PicksWaiting, SpiderPick } from "@/components/climb/SpiderPick";
 import LoadFailed from "@/components/LoadFailed";
 import PageMeta from "@/components/PageMeta";
@@ -54,7 +53,7 @@ export default function Climb() {
     <>
       <Page>
         <PageMeta title="Play the Spider League demo" path="/demo" description="Borrow a real spider and win three quick matches in a row to take the Demo Cup. Free, in your browser, no account needed." />
-        <PageTitle title="Demo tournament" action={cups > 0 ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><DemoCup className="h-12 w-12" /><span><span className="font-score mr-1.5 text-2xl font-extrabold leading-none text-foreground">{cups}</span>{cups === 1 ? "Demo Cup won" : "Demo Cups won"}</span></p> : undefined}>
+        <PageTitle title="Demo tournament" action={cups > 0 ? <p className="text-sm text-muted-foreground"><span className="font-score mr-1.5 text-2xl font-extrabold leading-none text-foreground">{cups}</span>{cups === 1 ? "Demo Cup won" : "Demo Cups won"}</p> : undefined}>
           Win three quick matches in a row and the Demo Cup is yours. The real Spider Cup is every Sunday, for spiders people photograph themselves.
         </PageTitle>
 

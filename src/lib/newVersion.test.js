@@ -14,7 +14,7 @@ test("a tab catches up as soon as they're back, unless they're in the middle of 
   assert.equal(at({}), "now");
   assert.equal(at({ path: "/spiders/1" }), "now");
   assert.equal(at({ busy: true }), "next page");
-  for (const path of ["/upload", "/climb", "/climb/", "/identify", "/auth", "/reset-password", "/delete-account"]) assert.equal(at({ path }), "next page");
+  for (const path of ["/upload", "/demo", "/demo/", "/identify", "/auth", "/reset-password", "/delete-account"]) assert.equal(at({ path }), "next page");
 });
 
 test("nothing happens on the current version, when the answer is unclear, or after one try", () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import CreateAccountLink from "@/components/auth/CreateAccountLink";
@@ -11,10 +11,12 @@ import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import SmallPhoto from "@/components/visual/SmallPhoto";
 import { CLIMB, climbOn, playTurn, powerOf, startRun, UPGRADES, wonCup, type ClimbSpider, type Run, type UpgradeId } from "@/lib/climb/climb";
 import { addCup, clearRun, readCups, saveRun, type Whose } from "@/lib/climb/save";
+import { useConfetti } from "@/hooks/useConfetti";
 import { returning } from "@/lib/returning";
 import { splitSpecies } from "@/lib/species.js";
 import { track } from "@/lib/track";
-import DemoCup from "./DemoCup";
+import { cn } from "@/lib/utils";
+import DemoChampion from "./DemoChampion";
 import SilkLine from "./SilkLine";
 
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -105,31 +107,78 @@ function Upgrades({ run, onTake }: { run: Run; onTake: (id: UpgradeId) => void }
   );
 }
 
+const list = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
 function TheEnd({ me, whose, caught, run, onAgain, onClose }: { me: ClimbSpider; whose: Whose; caught: number; run: Run; onAgain: () => void; onClose: () => void }) {
-  const { user, isDemo } = useAuth();
-  const { beaten, foe } = run, won = wonCup(run), lostIn = ROUND[beaten.length], cups = useMemo(readCups, []);
-  const title = useRef<HTMLHeadingElement>(null);
+  const won = wonCup(run), title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
-  const visitor = !user || isDemo;
-  const again = (main?: boolean) => <Button size="lg" variant={main ? "default" : "outline"} onClick={onAgain}>{won ? "Play again" : "Try again"}</Button>;
-  const variant = won ? "default" as const : "outline" as const;
-  const join = isDemo ? <CreateAccountButton from="climb" size="lg" variant={variant} />
-    : !user ? (returning() ? <Button asChild size="lg" variant={variant}><Link to="/auth" state={{ next: "/upload" }}>Log in</Link></Button> : <CreateAccountLink size="lg" variant={variant} next="/upload" />)
-    : <Button asChild size="lg" variant={variant}><Link to="/upload#where">Find a spider</Link></Button>;
+  return won ? <Won me={me} whose={whose} caught={caught} run={run} title={title} onAgain={onAgain} onClose={onClose} /> : <Lost me={me} caught={caught} run={run} title={title} onAgain={onAgain} onClose={onClose} />;
+}
+
+interface EndProps { me: ClimbSpider; caught: number; run: Run; title: RefObject<HTMLHeadingElement>; onAgain: () => void; onClose: () => void }
+
+/** They've just won something, so this is the moment to offer the real game. */
+function Won({ me, whose, caught, run, title, onAgain, onClose }: EndProps & { whose: Whose }) {
+  const { user, isDemo } = useAuth();
+  const { fireConfetti } = useConfetti();
+  useEffect(() => fireConfetti("champion"), [fireConfetti]);
+  const cups = useMemo(readCups, []), visitor = !user || isDemo, next = visitor || caught === 0;
+  return (
+    <>
+      <div className="flex flex-col items-center text-center max-sm:my-auto">
+        <DemoChampion className="spar-arrive w-64 max-w-full max-sm:mt-6 sm:w-72" />
+        <DialogTitle ref={title} tabIndex={-1} className="mt-6 font-display text-3xl font-extrabold leading-tight outline-none sm:text-4xl">{me.nickname} wins the Demo Cup</DialogTitle>
+        <DialogDescription className="mt-2 max-w-[42ch] leading-relaxed text-muted-foreground">
+          {cups > 1 ? `Three in a row again. That makes ${cups} Demo Cups for you.` : `Three in a row, over ${list(run.beaten.map((s) => s.nickname))}.`}
+        </DialogDescription>
+      </div>
+      {next ? (
+        <section aria-labelledby="real-one" className="rounded-2xl border border-primary/50 bg-primary/10 p-5 text-center sm:p-6">
+          <h3 id="real-one" className="font-display text-xl font-bold leading-tight">Now win the real one</h3>
+          <p className="mx-auto mt-1.5 max-w-[44ch] text-balance text-sm leading-relaxed text-foreground/85">Photograph a spider of your own, train it during the week, and send it into the Spider Cup on Sunday. It's free.</p>
+          <div className="mt-4 space-y-3"><JoinIn /></div>
+        </section>
+      ) : <Button size="lg" className="w-full" onClick={onAgain}>Play again</Button>}
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+        {next && <button type="button" onClick={onAgain} className={TEXT_BUTTON}>Play again</button>}
+        <button type="button" onClick={onClose} className={TEXT_BUTTON}>Choose another spider</button>
+        <ShareButton size="sm" variant="ghost" label="Share the win" moment={{ kind: "climb", spider: me, mine: whose !== "borrowed" }} />
+      </div>
+    </>
+  );
+}
+const TEXT_BUTTON = "min-h-11 rounded-md text-sm font-medium text-primary hover:underline";
+
+/** The way into the real game, for whoever this is. */
+function JoinIn() {
+  const { user, isDemo } = useAuth();
+  const wide = "w-full", logIn = { next: "/upload" };
+  if (isDemo) return <CreateAccountButton from="demo_cup" size="lg" className={wide} />;
+  if (user) return <Button asChild size="lg" className={wide}><Link to="/upload#where">Find your first spider</Link></Button>;
+  // Someone who came from our email has an account already, with whatever they caught before in it.
+  if (returning()) return <><Button asChild size="lg" className={wide}><Link to="/auth" state={logIn}>Log in and play for real</Link></Button><CreateAccountLink size="lg" variant="outline" className={cn(wide, "bg-background/60")} next="/upload" /></>;
+  return <><CreateAccountLink size="lg" className={wide} next="/upload" /><p className="text-sm text-muted-foreground">Already have one? <Link to="/auth" state={logIn} className="font-medium text-primary hover:underline">Log in</Link></p></>;
+}
+
+function Lost({ me, caught, run, title, onAgain, onClose }: EndProps) {
+  const { user, isDemo } = useAuth();
+  const { beaten, foe } = run, lostIn = ROUND[beaten.length], visitor = !user || isDemo;
+  const join = isDemo ? <CreateAccountButton from="climb" size="lg" variant="outline" />
+    : !user ? (returning() ? <Button asChild size="lg" variant="outline"><Link to="/auth" state={{ next: "/upload" }}>Log in</Link></Button> : <CreateAccountLink size="lg" variant="outline" next="/upload" />)
+    : <Button asChild size="lg" variant="outline"><Link to="/upload#where">Find a spider</Link></Button>;
   return (
     <>
       <div className="flex items-center gap-4 pr-10">
         <SmallPhoto src={me.image_url} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         <p className="min-w-0 text-muted-foreground"><span className="block truncate font-semibold text-foreground">{me.nickname}</span>{splitSpecies(me.species).common}</p>
       </div>
-      <div className={won ? "text-center max-sm:my-auto" : "max-sm:my-auto"}>
-        {won && <DemoCup className="spar-arrive mx-auto mb-5 h-44 w-44 sm:h-48 sm:w-48" />}
-        <DialogTitle ref={title} tabIndex={-1} className="font-display text-3xl font-extrabold leading-tight outline-none sm:text-4xl">{won ? `${me.nickname} wins the Demo Cup` : `Out in the ${lostIn}`}</DialogTitle>
-        <DialogDescription className={won ? "mx-auto mt-3 max-w-[42ch] leading-relaxed text-muted-foreground" : "mt-3 max-w-[42ch] leading-relaxed text-muted-foreground"}>
-          {won ? (cups > 1 ? `Three in a row again. That makes ${cups} Demo Cups for you.` : "Three matches, three wins.") : lostIn === "final" ? `One win short. ${foe.nickname} takes the Demo Cup this time.` : `${foe.nickname} goes through. The dice will be different next time.`}
+      <div className="max-sm:my-auto">
+        <DialogTitle ref={title} tabIndex={-1} className="font-display text-3xl font-extrabold leading-tight outline-none sm:text-4xl">Out in the {lostIn}</DialogTitle>
+        <DialogDescription className="mt-3 max-w-[42ch] leading-relaxed text-muted-foreground">
+          {lostIn === "final" ? `One win short. ${foe.nickname} takes the Demo Cup this time.` : `${foe.nickname} goes through. The dice will be different next time.`}
         </DialogDescription>
         {beaten.length > 0 && (
-          <ul className={won ? "mt-5 flex justify-center gap-3" : "-ml-3 mt-5 flex gap-3"} aria-label="Beaten along the way">
+          <ul className="-ml-3 mt-5 flex gap-3" aria-label="Beaten along the way">
             {beaten.map((s) => <li key={s.id} className="w-20 text-center"><SmallPhoto src={s.image_url} className="mx-auto h-14 w-14 rounded-full object-cover" /><span className="mt-1.5 block truncate text-sm text-muted-foreground">{s.nickname}</span></li>)}
           </ul>
         )}
@@ -139,13 +188,10 @@ function TheEnd({ me, whose, caught, run, onAgain, onClose }: { me: ClimbSpider;
         {visitor || caught === 0 ? (
           <>
             <p className="text-sm leading-relaxed">That was the demo. In the real game you photograph your own spider, train it during the week, and enter it in the Spider Cup on Sunday.</p>
-            <div className="grid gap-3 sm:grid-cols-2">{won ? <>{join}{again()}</> : <>{again(true)}{join}</>}</div>
+            <div className="grid gap-3 sm:grid-cols-2"><Button size="lg" onClick={onAgain}>Try again</Button>{join}</div>
           </>
-        ) : <Button size="lg" className="w-full" onClick={onAgain}>{won ? "Play again" : "Try again"}</Button>}
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <button type="button" onClick={onClose} className="rounded-md py-2 text-sm font-medium text-primary hover:underline">Choose another spider</button>
-          {won && <ShareButton size="sm" variant="ghost" label="Share the win" moment={{ kind: "climb", spider: me, mine: whose !== "borrowed" }} />}
-        </div>
+        ) : <Button size="lg" className="w-full" onClick={onAgain}>Try again</Button>}
+        <button type="button" onClick={onClose} className="rounded-md py-2 text-sm font-medium text-primary hover:underline">Choose another spider</button>
       </div>
     </>
   );
