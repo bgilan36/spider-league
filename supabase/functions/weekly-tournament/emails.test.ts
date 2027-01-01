@@ -3,7 +3,7 @@ import { catchesFrom, TOURNAMENT } from "../_shared/tournament-config.ts";
 import { factFor } from "../_shared/spider-facts.ts";
 import { updatesFor } from "../_shared/updates.ts";
 import { relaunchEmail, weeklyEmail, type WeeklyFacts } from "./email-templates.ts";
-import { buildWeeklyEmail, sendRelaunch, sendTest, sendWeekly } from "./emails.ts";
+import { buildWeeklyEmail, emailStatus, sendRelaunch, sendTest, sendWeekly } from "./emails.ts";
 
 type Row = Record<string, any>;
 const footer = { why: "Why.", stop: "https://x/stop", stopLabel: "Stop", address: "PO Box 1, San Francisco" };
@@ -65,7 +65,7 @@ function fakeDb(t: Record<string, Row[]>, users: Row[]) {
     const q: any = {
       select: (_c?: string, o?: any) => { counting = !!o?.count; return q; }, order: () => q, range: (a: number) => { if (a > 0) cap = 0; return q; }, limit: (k: number) => { cap = k; return q; },
       eq: (k: string, v: any) => w((r) => r[k] === v), neq: (k: string, v: any) => w((r) => r[k] !== v), gte: (k: string, v: any) => w((r) => r[k] >= v), lte: (k: string, v: any) => w((r) => r[k] <= v), lt: (k: string, v: any) => w((r) => r[k] < v),
-      in: (k: string, v: any[]) => w((r) => v.includes(r[k])), is: (k: string, v: any) => w((r) => (r[k] ?? null) === v), not: () => q,
+      in: (k: string, v: any[]) => w((r) => v.includes(r[k])), is: (k: string, v: any) => w((r) => (r[k] ?? null) === v), not: () => q, like: (k: string, v: string) => w((r) => String(r[k]).startsWith(v.replace("%", ""))),
       insert: (v: Row) => { act = () => { if (name === "email_log" && rows.some((r) => r.user_id === v.user_id && r.week_id === v.week_id && r.kind === v.kind)) return { error: { code: "23505" } }; const r = { id: `${name}${++n}`, created_at: new Date().toISOString(), ...v }; rows.push(r); return [r]; }; return q; },
       update: (v: Row) => { act = () => hit().map((r) => Object.assign(r, v)); return q; },
       upsert: (v: Row[]) => { act = () => { const add = v.map((r) => ({ unsubscribe_token: `t-${r.id}`, ...r })); rows.push(...add); return add; }; return q; },
@@ -126,6 +126,16 @@ Deno.test("January 3 is for the relaunch alone: that Cup never gets a Sunday ema
 Deno.test("the relaunch skips active players even while the Sunday email is off", async () => {
   const { db } = world({ weekly_email: false });
   assertEquals((await capture([], () => sendRelaunch(db, SUNDAY))).sent.map((m) => m.to[0]), ["p3@example.com", "p1@example.com", "p2@example.com"]);
+});
+Deno.test("the count of emails left stays right as people come back or turn email off", async () => {
+  const { db, t } = world({}, 64), count = async () => { const s = await emailStatus(db); return [s.relaunch_audience, s.relaunch_sent, s.relaunch_left]; };
+  assertEquals(await count(), [62, 0, 62]);
+  await capture([], () => sendRelaunch(db, SUNDAY));
+  assertEquals(await count(), [62, 60, 2]);
+  const got = t.email_log.map((r) => r.user_id);
+  t.app_events.push({ user_id: got[0], created_at: new Date().toISOString() }, { user_id: got[1], created_at: new Date().toISOString() });
+  t.profile_settings.find((s) => s.id === got[2])!.weekly_results_email = false;
+  assertEquals(await count(), [62, 60, 2]);
 });
 Deno.test("a test is the very email a player would get, so an inbox sorts it the same way", async () => {
   const { db, t } = world(), real = (await capture([], () => sendRelaunch(db, SUNDAY))).sent.find((m) => m.to[0] === "p3@example.com");

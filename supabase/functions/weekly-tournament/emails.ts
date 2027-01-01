@@ -266,11 +266,13 @@ export async function emailStatus(db: DB) {
   const settings = await settingsFor(db, everyone);
   const canGet = new Set(everyone.filter((id) => wants(settings.get(id))));
   const weekly = active.filter((id) => canGet.has(id)).length;
-  const { data: rows } = await db.from("email_log").select("status").eq("week_id", ID).eq("kind", "relaunch");
+  const { data: rows } = await db.from("email_log").select("user_id, status").eq("week_id", ID).eq("kind", "relaunch");
+  // Counted from who is still waiting: people who come back or turn email off leave the group, but they did get theirs.
+  const handled = new Set((rows ?? []).map((r: any) => r.user_id)), around = new Set(active), left = [...canGet].filter((id) => !around.has(id) && !handled.has(id)).length;
   const count = (s: string) => (rows ?? []).filter((r: any) => r.status === s).length;
   const { data: last } = await db.from("tournament_pipeline_log").select("created_at, week_id, step, status, detail").like("step", "email_%").order("created_at", { ascending: false }).limit(1).maybeSingle();
   return {
-    ...on, weekly_audience: weekly, relaunch_audience: Math.max(0, canGet.size - weekly), relaunch_sent: count("sent"), relaunch_failed: count("failed"),
+    ...on, weekly_audience: weekly, relaunch_audience: handled.size + left, relaunch_left: left, relaunch_sent: count("sent"), relaunch_failed: count("failed"),
     weekly_starts: TOURNAMENT.RESULTS_EMAIL_FROM, starts: FROM, daily: TOURNAMENT.EMAIL_DAILY_LIMIT, room: await roomToday(db), next_cup: nextCupDay(), last_stop: last?.status === "stopped" ? last : null,
   };
 }
