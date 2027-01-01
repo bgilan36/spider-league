@@ -109,6 +109,13 @@ test("only the brand component and the Cup share card can draw the champion artw
   assert.deepEqual(users.sort(), ["src/components/brand/CupAward.tsx", "src/lib/share/canvas.ts"]);
 });
 
+test("the demo's gold logo always says DEMO, and only the demo's win screen uses it", () => {
+  const art = readFileSync("public/brand/spider-league/demo/champion-dark.svg", "utf8");
+  assert.ok(art.includes('aria-label="Spider League Demo Champion"'));
+  assert.deepEqual(src.filter(([, s]) => s.includes("spider-league/demo/")).map(([f]) => f), ["src/components/climb/DemoChampion.tsx"]);
+  assert.deepEqual(src.filter(([, s]) => /import DemoChampion/.test(s)).map(([f]) => f), ["src/components/climb/ClimbGame.tsx"]);
+});
+
 test("every champion image the components name exists, for dark and light", () => {
   const names = [...readFileSync("src/components/brand/CupAward.tsx", "utf8").matchAll(/artUrl\("champion", "(\w+)"/g)].map((m) => m[1]);
   assert.ok(names.includes("lockup"));
