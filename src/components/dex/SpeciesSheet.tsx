@@ -7,6 +7,7 @@ import { catchDate } from "@/lib/dates";
 import { biteOf, type GuideEntry } from "@/lib/spiderDex/guide";
 import { speciesPhoto } from "@/lib/spiderDex/photo";
 import { speciesPath } from "@/lib/spiderDex/speciesUrl";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { familyGroup } from "../../../supabase/functions/_shared/family-names.ts";
 
 const BITE = { harmless: "Harmless to people", mild: "Can bite, usually mild", dangerous: "Dangerous" };
@@ -43,7 +44,7 @@ export default function SpeciesSheet({ entry, signedIn, onClose }: { entry: Guid
                 {catches.map((c) => (
                   <li key={c.id}>
                     <Link to={`/spiders/${c.id}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
-                      <img src={c.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                      <SmallPhoto src={c.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
                       <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{c.nickname}</span>{c.created_at && <span className="block text-sm text-muted-foreground">{catchDate(c.created_at)}</span>}</span>
                       <span className="font-score text-xl font-bold">{c.power_score}</span>
                     </Link>

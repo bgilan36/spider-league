@@ -68,6 +68,7 @@ function MySpiders({ userId }: { userId: string }) {
   const refresh = useCallback(async () => { await Promise.all([refetch(), tw.reload()]); }, [refetch, tw.reload]);
   const { pullDistance, isRefreshing, progress, shouldTrigger } = usePullToRefresh({ onRefresh: refresh, disabled: !isMobile });
 
+  const caught = spiders.filter((s) => !isStarterSpider(s)).length;
   const freshIds = useMemo(() => new Set(tw.fresh.map((s) => s.id)), [tw.fresh]);
   const shown = useMemo(() => {
     const list = sort === "week" ? spiders.filter((s) => freshIds.has(s.id)) : [...spiders];
@@ -84,7 +85,7 @@ function MySpiders({ userId }: { userId: string }) {
           <meta name="robots" content="noindex" />
         </Helmet>
         <PageTitle title="My spiders">
-          {isPending ? <span className="block h-6 w-40 animate-pulse rounded bg-card" /> : spiders.length > 0 && <>{spiders.length} spider{spiders.length === 1 ? "" : "s"} caught so far</>}
+          {isPending ? <span className="block h-6 w-40 animate-pulse rounded bg-card" /> : spiders.length > 0 && (caught ? <>{caught} spider{caught === 1 ? "" : "s"} caught so far</> : <>None caught yet. This one's a starter, so it can't spar or enter the Cup.</>)}
         </PageTitle>
 
         {!waiting && <div className="mb-10 empty:hidden"><TrophyShelf userId={userId} trophies={trophies.data ?? []} /></div>}

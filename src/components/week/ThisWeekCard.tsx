@@ -9,16 +9,18 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoom } from "@/hooks/useRoom";
 import { useCountdown, type MySpider, type useThisWeek } from "@/hooks/useThisWeek";
+import { lockWords } from "@/lib/cupTime";
+import { smallPhoto } from "@/lib/smallPhoto";
 import { TOURNAMENT, logEvent, weekLabel, type Participant } from "@/lib/tournament";
 import { useAuth } from "@/auth/AuthProvider";
 import { CreateAccountButton } from "@/components/demo/LeaveDemo";
 import { cn } from "@/lib/utils";
 import ShareButton from "@/components/share/ShareButton";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import SpeciesName from "@/components/visual/SpeciesName";
 import { isRecentTournament } from "@/lib/homeTournament.js";
 import stage from "@/assets/arena-ice-1000.webp";
 
-const LOCKS = "Sunday at 5 pm Pacific";
 const FRAME = "overflow-hidden rounded-2xl bg-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]";
 const PHOTO = "relative aspect-[16/11] bg-secondary md:aspect-auto md:min-h-[27rem]";
 
@@ -36,7 +38,8 @@ function LeadPhoto({ src, alt = "", className }: { src: string; alt?: string; cl
   const img = useRef<HTMLImageElement>(null);
   const [shown, setShown] = useState<string | null>(null);
   useLayoutEffect(() => { if (img.current?.complete) setShown(src); }, [src]);
-  return <img ref={img} src={src} alt={alt} fetchPriority="high" onLoad={() => setShown(src)} className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none", shown !== src && "opacity-0", className)} />;
+  // The small copy is there almost at once, and the full photo fades in over it.
+  return <><img src={smallPhoto(src)} alt="" aria-hidden onError={(e) => { e.currentTarget.hidden = true; }} className={cn("absolute inset-0 h-full w-full object-cover", smallPhoto(src) === src && "hidden", className)} /><img ref={img} src={src} alt={alt} fetchPriority="high" onLoad={() => setShown(src)} className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none", shown !== src && "opacity-0", className)} /></>;
 }
 
 /** Holds the card's shape until the player's own week is known. No stock spider here: it would only be swapped out. */
@@ -97,7 +100,7 @@ function Field({ weekId, data, failed }: { weekId: string; data: { participants:
     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
       {list.length > 0 && (
         <div className="flex -space-x-2" aria-hidden>
-          {list.slice(0, 5).map((p) => p.image_url && <img key={p.id} src={p.image_url} alt="" className="h-9 w-9 rounded-full border-2 border-card object-cover" />)}
+          {list.slice(0, 5).map((p) => p.image_url && <SmallPhoto key={p.id} src={p.image_url} alt="" className="h-9 w-9 rounded-full border-2 border-card object-cover" />)}
         </div>
       )}
       <span className="text-muted-foreground">
@@ -111,7 +114,7 @@ function Field({ weekId, data, failed }: { weekId: string; data: { participants:
 function PickTile({ s, selected, onClick }: { s: MySpider; selected: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={selected} className={cn("flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors", selected ? "border-primary bg-primary/10" : "border-border hover:bg-accent")}>
-      <img src={s.image_url} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" loading="lazy" />
+      <SmallPhoto src={s.image_url} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" loading="lazy" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{s.nickname}</span>
         <SpeciesName species={s.species} scientific={false} className="block truncate text-sm" />
@@ -154,9 +157,10 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
   if (tw.failed) return <LoadFailed what="Your week" onRetry={onRetry} />;
   if (!tw.ready || asking) return <Loading photo={lastLead(user?.id)} room={room} />;
 
+  const locks = lockWords(week?.locks_at);
   const title = locked ? "Lineups are locked" : lead ? (isDemo ? "Your demo lineup" : "You're in this week's Cup") : stand ? `${stand.name} is in for you` : tw.totalSpiders === 0 ? "Catch your first spider" : "Catch a spider to get in";
   const body = locked
-    ? "Results come out shortly after 5 pm Pacific on Sunday."
+    ? `Results come out shortly after ${locks.time} on ${locks.day}.`
     : isDemo
       ? "Photograph a real spider to see what it is and spar with it. To get one into Sunday's Cup, create an account."
     : lead
@@ -206,7 +210,7 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
           {!locked && tw.week && (
             <div>
               <Countdown locksAt={tw.week.locks_at} />
-              <p className="mt-2 text-sm text-muted-foreground">until entries lock, {LOCKS}</p>
+              <p className="mt-2 text-sm text-muted-foreground">until entries lock, {locks.when}</p>
             </div>
           )}
 
@@ -219,7 +223,7 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
               {entries.map((s) => (
                 <li key={s.id} className="min-w-0">
                   <Link to={`/spiders/${s.id}`} className="group block">
-                    <img src={s.image_url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                    <SmallPhoto src={s.image_url} alt="" className="aspect-square w-full rounded-lg object-cover" />
                     <span className="mt-2 block truncate text-sm font-semibold group-hover:underline">{s.nickname}</span>
                     <span className="text-sm text-muted-foreground"><span className="font-score text-base font-semibold text-foreground">{s.power_score}</span> Power</span>
                   </Link>
@@ -228,7 +232,7 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
               {stand && (
                 <li className="min-w-0">
                   <Link to={`/spiders/${stand.id}`} className="group block">
-                    <img src={stand.image_url ?? ""} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                    <SmallPhoto src={stand.image_url ?? ""} alt="" className="aspect-square w-full rounded-lg object-cover" />
                     <span className="mt-2 block truncate text-sm font-semibold group-hover:underline">{stand.name}</span>
                     <span className="text-sm text-muted-foreground"><span className="font-score text-base font-semibold text-foreground">{stand.power}</span> Power, at {AT}</span>
                   </Link>
@@ -248,6 +252,7 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
           <div className="mt-auto space-y-4">
             <div className="flex flex-col gap-3 empty:hidden sm:flex-row sm:flex-wrap">
               {!locked && <Button asChild size="lg"><Link to="/upload"><Camera /> Upload a spider</Link></Button>}
+              {!locked && !lead && <Button asChild size="lg" variant="outline"><Link to="/upload#where">Where to find one</Link></Button>}
               <CreateAccountButton from="this_week" size="lg" variant="outline" />
               {week && lead && <ShareButton size="lg" label="Share lineup" moment={{ kind: "lineup", spiders: entries, cupId: week.id, locksAt: week.locks_at, locked }} />}
             </div>
@@ -260,7 +265,7 @@ export default function ThisWeekCard({ tw, onRetry }: { tw: ReturnType<typeof us
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Choose your lineup</DialogTitle>
-            <DialogDescription>Pick up to {max} of the spiders you caught this week. You can change this until {LOCKS}.</DialogDescription>
+            <DialogDescription>Pick up to {max} of the spiders you caught this week. You can change this until {locks.when}.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             {tw.fresh.map((s) => (

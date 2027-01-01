@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import SectionHeading from "@/components/ui/section-heading";
 import BracketRounds, { Waiting } from "@/components/week/BracketRounds";
 import { supabase } from "@/integrations/supabase/client";
+import { lockWords } from "@/lib/cupTime";
 import { roundLabels, TOURNAMENT, type Participant } from "@/lib/tournament";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
 /** Older spiders fight at a share of their strength, so this week's catches keep the edge. */
@@ -26,7 +28,7 @@ function Fighter({ spider, mine, className }: { spider: Participant | null; mine
   return (
     <Link to={spider.spider_id ? `/spiders/${spider.spider_id}` : "/collection"} className={cn("flex h-16 min-w-0 items-center gap-3 px-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", own && "bg-primary/10", className)}>
       <span className="font-score w-5 shrink-0 text-center text-base font-semibold text-muted-foreground">{spider.seed}</span>
-      {spider.image_url && <img src={spider.image_url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
+      {spider.image_url && <SmallPhoto src={spider.image_url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{spider.name}</span>
         <span className={cn("block truncate text-sm", own ? "text-primary" : "text-muted-foreground")}>{own ? "Yours" : spider.owner_name}{spider.is_veteran && `, at ${AT}`}</span>
@@ -72,7 +74,7 @@ export default function LiveBracketPreview({ weekId, myUserId, title, compact = 
 
   if (isPending) return <div role="status" aria-label="Loading the bracket" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-32 animate-pulse rounded-xl bg-card" />)}</div>;
   if (isError || !data) return <LoadFailed what="This week's bracket" onRetry={refetch} />;
-  if (data.closed) return <p className="text-muted-foreground">Entries have locked. Results come out shortly after 5 pm Pacific on Sunday.</p>;
+  if (data.closed) return <p className="text-muted-foreground">Entries have locked. Results come out shortly after {lockWords().time} on {lockWords().day}.</p>;
   if (!data.week) return <p className="text-muted-foreground">Next week opens shortly.</p>;
 
   const upload = <Button asChild variant="outline"><Link to="/upload"><Camera />Upload a spider</Link></Button>;

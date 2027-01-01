@@ -127,6 +127,15 @@ Deno.test("the relaunch skips active players even while the Sunday email is off"
   const { db } = world({ weekly_email: false });
   assertEquals((await capture([], () => sendRelaunch(db, SUNDAY))).sent.map((m) => m.to[0]), ["p3@example.com", "p1@example.com", "p2@example.com"]);
 });
+Deno.test("the relaunch link says how each person joined, and nothing else about them", async () => {
+  const { db } = world(), users = (await db.auth.admin.listUsers()).data.users as any[];
+  users.find((u) => u.id === "p1").app_metadata = { providers: ["email", "google"] };
+  users.find((u) => u.id === "p2").app_metadata = { providers: ["email"] };
+  const { sent } = await capture([], () => sendRelaunch(db, SUNDAY));
+  const links = Object.fromEntries(sent.map((m) => [m.to[0].slice(0, 2), m.html.match(/<a href="([^"]+)">spiderleague\.app\/new<\/a>/)[1]]));
+  assertEquals(links, { p1: "https://spiderleague.app/new?with=google", p2: "https://spiderleague.app/new?with=email", p3: "https://spiderleague.app/new" });
+  assert(sent.every((m) => m.text.includes("\nhttps://spiderleague.app/new\n")));
+});
 Deno.test("the count of emails left stays right as people come back or turn email off", async () => {
   const { db, t } = world({}, 64), count = async () => { const s = await emailStatus(db); return [s.relaunch_audience, s.relaunch_sent, s.relaunch_left]; };
   assertEquals(await count(), [62, 0, 62]);

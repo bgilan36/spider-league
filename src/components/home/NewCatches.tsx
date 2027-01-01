@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import SectionHeading from "@/components/ui/section-heading";
 import { ScrollArrows, ScrollRow, useScrollRow } from "@/components/ui/scroll-row";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { STARTER_IMAGE_PATTERN } from "@/lib/tournament";
@@ -34,7 +35,7 @@ export default function NewCatches() {
       <ScrollRow row={row} label="Just caught">
         {data ? data.map((s) => (
           <Link key={s.id} to={`/spiders/${s.id}`} className={`group ${ITEM}`}>
-            <img src={s.image_url} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-secondary object-cover" />
+            <SmallPhoto src={s.image_url} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-secondary object-cover" />
             <p className="mt-2.5 truncate text-sm font-semibold group-hover:underline">{s.nickname}</p>
             <p className="truncate text-sm text-muted-foreground">{splitSpecies(s.species).common}</p>
             <p className="text-sm text-muted-foreground"><time dateTime={s.created_at}>{catchDate(s.created_at)}</time></p>

@@ -11,6 +11,7 @@ import LiveBracketPreview from "@/components/week/LiveBracketPreview";
 import ChampionReveal from "@/components/week/ChampionReveal";
 import CupWaiting from "@/components/week/CupWaiting";
 import SiteFooter from "@/components/SiteFooter";
+import { lockWords } from "@/lib/cupTime";
 import { cupResult } from "@/lib/cupAward";
 import ShareButton from "@/components/share/ShareButton";
 import { championMoment } from "@/lib/share/champion";
@@ -115,7 +116,7 @@ function Results({ weekId }: { weekId: string }) {
       <>
         <Page>
           <Helmet><title>{`Spider Cup, ${label} | Spider League`}</title></Helmet>
-          <PageTitle title="Spider Cup">{label}. Entries lock Sunday at 5 pm Pacific.</PageTitle>
+          <PageTitle title="Spider Cup">{label}. Entries lock {lockWords(week.locks_at).when}.</PageTitle>
           <LiveBracketPreview weekId={weekId} myUserId={user?.id} />
         </Page>
         <SiteFooter />
@@ -123,7 +124,7 @@ function Results({ weekId }: { weekId: string }) {
     );
   }
 
-  if (week.status !== "published") return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Back to this week</Link></Button>}>They come out shortly after 5 pm Pacific on Sunday.</StatusPage>;
+  if (week.status !== "published") return <StatusPage title="Results aren't out yet" action={<Button asChild><Link to="/">Back to this week</Link></Button>}>They come out shortly after {lockWords(week.locks_at).time} on {lockWords(week.locks_at).day}.</StatusPage>;
 
   return (
     <>

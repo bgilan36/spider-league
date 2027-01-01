@@ -10,6 +10,7 @@ import Growth from "@/components/admin/Growth";
 import NewSpiderEmails from "@/components/admin/NewSpiderEmails";
 import WeeklyCupAdmin from "@/components/admin/WeeklyCupAdmin";
 import PhotoPrivacy from "@/components/admin/PhotoPrivacy";
+import SmallPhotos from "@/components/admin/SmallPhotos";
 import PlayerData from "@/components/admin/PlayerData";
 import SpeciesIdSettings from "@/components/SpeciesIdSettings";
 import SpiderLogoLoader from "@/components/SpiderLogoLoader";
@@ -47,7 +48,7 @@ export default function AdminDashboard() {
         <TabsContent value="emails"><Emails /></TabsContent>
         <TabsContent value="species"><SpeciesIdSettings /></TabsContent>
         <TabsContent value="feedback"><FeedbackInbox /></TabsContent>
-        <TabsContent value="data" className="space-y-6"><PlayerData /><PhotoPrivacy /></TabsContent>
+        <TabsContent value="data" className="space-y-6"><PlayerData /><SmallPhotos /><PhotoPrivacy /></TabsContent>
       </Tabs>
     </Page>
   );

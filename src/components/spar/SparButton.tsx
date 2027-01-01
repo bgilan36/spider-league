@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { difficultyOf, earnsPoints } from "../../../supabase/functions/_shared/matchup.ts";
 import type { LiveFight } from "./fight";
 import SparFight from "./SparFight";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { callSpar, SparError, untilReset, useSparring, type SparringSpider } from "./useSparring";
 
 export interface SparTarget { id: string; owner_id?: string; nickname: string; species: string; image_url: string; power_score: number; is_approved?: boolean }
@@ -81,7 +82,7 @@ function ChooseMine({ foe, userId, onClose, onStart, onNavigate }: { foe: SparTa
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[92dvh] w-[95vw] max-w-md flex-col gap-4">
         <div className="flex items-center gap-4 pr-8">
-          <img src={foe.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+          <SmallPhoto src={foe.image_url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
           <div className="min-w-0">
             <DialogTitle className="font-display break-words text-xl font-bold leading-tight">Spar against {foe.nickname}</DialogTitle>
             <DialogDescription className="mt-1 text-sm text-muted-foreground"><span className="font-score text-base font-bold text-foreground">{foe.power_score}</span> Power</DialogDescription>
@@ -110,7 +111,7 @@ function ChooseMine({ foe, userId, onClose, onStart, onNavigate }: { foe: SparTa
                     const on = s.id === choice.id;
                     return (
                       <button key={s.id} type="button" aria-pressed={on} onClick={() => setPicked(s.id)} className={cn("flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/10" : "border-border hover:bg-accent")}>
-                        <img src={s.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                        <SmallPhoto src={s.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{s.nickname}</span>
                           <span className="block text-sm text-muted-foreground">{odds(s, foe)}</span>

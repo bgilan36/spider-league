@@ -16,6 +16,7 @@ import { useLeagueCatches, useMyCatches } from "@/lib/spiderDex/useCatches";
 import { useSpeciesLibrary, type SpeciesReference } from "@/lib/spiderDex/useSpeciesReference";
 import { kindName } from "@/lib/species.js";
 import NotFound from "@/pages/NotFound";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { familyGroup } from "../../supabase/functions/_shared/family-names.ts";
 
 const inches = (mm: number) => (mm / 25.4).toFixed(mm < 12 ? 2 : 1);
@@ -100,7 +101,7 @@ export default function SpeciesPage() {
               <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                 {found.slice(0, 8).map((c) => (
                   <Link key={c.id} to={`/spiders/${c.id}`} className="group block min-w-0">
-                    <img src={c.image_url} alt={`${name} photographed by a player`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                    <SmallPhoto src={c.image_url} alt={`${name} photographed by a player`} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
                     <span className="mt-2 block truncate text-sm font-semibold group-hover:underline">{c.nickname}</span>
                     {c.created_at && <span className="block text-sm text-muted-foreground">{catchDate(c.created_at)}</span>}
                   </Link>

@@ -7,6 +7,7 @@ import ShareButton from "@/components/share/ShareButton";
 import { useAuth } from "@/auth/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { trophyResult } from "@/lib/cupAward";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cupWeekLabel, weekLabel } from "@/lib/tournament";
 
 const db = supabase as any;
@@ -44,7 +45,7 @@ export default function TrophyShelf({ userId, trophies: rows }: { userId: string
       <ScrollRow row={row} label="Trophies">
         {rows.map((t) => (
           <div key={t.id} className="flex w-[20rem] max-w-[86vw] shrink-0 snap-start items-center gap-3 rounded-xl bg-card p-2.5">
-            {t.spiders?.image_url ? <img src={t.spiders.image_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="h-14 w-14 rounded-lg bg-secondary" />}
+            {t.spiders?.image_url ? <SmallPhoto src={t.spiders.image_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="h-14 w-14 rounded-lg bg-secondary" />}
             <Link to={`/week/${t.week_id}`} className="min-w-0 flex-1 hover:underline">
               <span className="flex items-center gap-2 font-semibold"><span className="truncate">{t.spiders?.nickname ?? "Spider"}</span><CupCrown result={t.result} width={30} /></span>
               {t.result ? <CupTitle result={t.result} className="mt-0.5" /> : <span className="mt-0.5 block text-sm text-muted-foreground">Won {t.private_leagues?.name ?? "a pod"}, {weekLabel(t.game_weeks).replace(/^W/, "w")}</span>}

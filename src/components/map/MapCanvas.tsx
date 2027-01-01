@@ -1,3 +1,4 @@
+import { noSmall, smallPhoto } from "@/lib/smallPhoto";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { AttributionControl, LngLatBounds, Map as MapLibre, Marker, type GeoJSONSource } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
@@ -31,7 +32,9 @@ function spotButton(spot: Spot, photos: boolean) {
   const face = document.createElement("span");
   if (photos) {
     face.className = "map-photo";
-    face.style.backgroundImage = `url(${JSON.stringify(spot.top.image_url)})`;
+    const show = (url: string) => { face.style.backgroundImage = `url(${JSON.stringify(url)})`; }, small = smallPhoto(spot.top.image_url);
+    if (small === spot.top.image_url) show(small);
+    else { const copy = new Image(); copy.onload = () => show(small); copy.onerror = () => { noSmall(spot.top.image_url); show(spot.top.image_url); }; copy.src = small; }
     if (n > 1) { const b = document.createElement("b"); b.textContent = String(n); face.append(b); }
   } else if (n > 1) {
     face.className = "map-count";

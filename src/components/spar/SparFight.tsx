@@ -11,6 +11,7 @@ import D20 from "./D20";
 import SilkBurst from "./SilkBurst";
 import TimingBar from "./TimingBar";
 import { callSpar, SparError } from "./useSparring";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import { FIGHT, followUp, guardsFor, GUARD_NAME, GUARD_STAT, movesFor, MOVE_NAME, MOVE_STAT, oddsToLand, oddsToStop, STAT_NAME, strengthOf, tell, type FightEvent, type FightState, type Guard, type LiveFight, type Move, type Roll, type Side, type SparCorner, type Timing, type TurnResult } from "./fight";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +28,7 @@ function Corner({ who, look, max, side, lost }: { who: SparCorner; look: Look; m
   return (
     <div className={cn("min-w-0 transition-opacity duration-500", lost && "opacity-45")}>
       <div key={look.float?.id ?? "still"} className={cn("relative aspect-[4/3] overflow-hidden rounded-xl bg-secondary sm:aspect-square max-sm:[@media(min-height:740px)]:aspect-square", look.float && look.burst !== "block" && "spar-hit")}>
-        <img src={who.image_url} alt="" className="h-full w-full object-cover" />
+        <SmallPhoto src={who.image_url} alt="" className="h-full w-full object-cover" />
         {look.poison && <span className="absolute inset-0 bg-stat-venom/25 shadow-[inset_0_0_0_3px_hsl(var(--stat-venom))]" />}
         {look.tangled && <SpinningWeb done={false} quick />}
         {look.burst === "block" && <span className="spar-shield absolute inset-0 rounded-xl" />}

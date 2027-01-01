@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import SmallPhoto from "@/components/visual/SmallPhoto";
 import RarityBadge from "@/components/visual/RarityBadge";
 import SpeciesName from "@/components/visual/SpeciesName";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export default function SpiderTile({ spider, tag, footer, muted }: { spider: Til
     <article className="min-w-0">
       <Link to={`/spiders/${spider.id}`} className="group block">
         <div className="relative overflow-hidden rounded-xl bg-secondary">
-          <img src={spider.image_url} alt="" loading="lazy" className={cn("aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none", muted && "grayscale")} />
+          <SmallPhoto src={spider.image_url} alt="" loading="lazy" className={cn("aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none", muted && "grayscale")} />
           {tag && <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium">{tag}</span>}
         </div>
         {/* The name has the full width, so it's rarely cut short. */}

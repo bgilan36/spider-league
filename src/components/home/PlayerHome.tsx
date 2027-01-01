@@ -58,7 +58,7 @@ export default function PlayerHome({ userId }: { userId: string }) {
         <FeedbackForm />
       </div>
       <SiteFooter />
-      <OnboardingModal open={showOnboarding} onComplete={() => setShowOnboarding(false)} />
+      <OnboardingModal open={showOnboarding && (tw.ready || tw.failed)} caught={tw.totalSpiders} onComplete={() => setShowOnboarding(false)} />
     </div>
   );
 }

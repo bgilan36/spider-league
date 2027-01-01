@@ -97,6 +97,8 @@ ${c.image_url ? `<tr><td>${photo(c.image_url, c.name)}</td></tr>` : ""}`;
 export interface RelaunchFacts {
   /** "Sunday, January 10" */
   nextCup: string;
+  /** "google" or "email". Only the link's address says it, so the page it opens can offer the right way back in. */
+  joined?: string;
 }
 
 /** One short note to everyone who has tried it. It's set the way a person would type it: one picture, one link besides the
@@ -113,7 +115,7 @@ export function relaunchEmail(f: RelaunchFacts, footer: Footer): Mail {
     "It's more fun with a rival, so bring a friend. And if you give it a try, reply and tell us what you think.",
     "Spider League",
   ];
-  const lines = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}">${link.replace("https://", "")}</a>` : esc(line)}</p>`);
+  const lines = note.map((line) => `<p style="margin:0 0 16px">${line === link ? `<a href="${link}${f.joined ? `?with=${f.joined}` : ""}">${link.replace("https://", "")}</a>` : esc(line)}</p>`);
   // The spider that meets them on the home page, once they know what this is about.
   lines.splice(2, 0, `<p style="margin:0 0 16px"><img src="${ART}/spider.jpg" width="560" alt="A jumping spider with blue-green fangs" style="display:block;width:100%;max-width:560px;height:auto;border:0"></p>`);
   return {
