@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 type Which = "weekly" | "relaunch";
 interface Status {
-  weekly_email: boolean; relaunch_email: boolean; postal_address: string; weekly_audience: number; relaunch_audience: number; relaunch_sent: number; relaunch_failed: number;
+  weekly_email: boolean; relaunch_email: boolean; postal_address: string; weekly_audience: number; relaunch_audience: number; relaunch_left: number; relaunch_sent: number; relaunch_failed: number;
   weekly_starts: string; starts: string; daily: number; room: number; next_cup: string; last_stop: { created_at: string; detail: { stopped?: string } } | null;
 }
 const KINDS: { which: Which; label: string }[] = [
@@ -58,7 +58,7 @@ export default function Emails() {
 
   if (failed) return <p className="py-10 text-muted-foreground">The email settings didn't load. <button type="button" className="font-medium text-primary hover:underline" onClick={() => void load()}>Try again</button></p>;
   if (!status) return <p className="py-10 text-muted-foreground">Loading…</p>;
-  const ready = !!status.postal_address, left = Math.max(0, status.relaunch_audience - status.relaunch_sent - status.relaunch_failed);
+  const ready = !!status.postal_address;
   const started = new Date(status.starts).getTime() < Date.now();
   const day = (at: string, o: Intl.DateTimeFormatOptions) => new Date(at).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", ...o }), starts = day(status.starts, { weekday: "long" });
   const weeklyFrom = new Date(status.weekly_starts) > new Date() ? ` from ${day(status.weekly_starts, {})}` : "";
@@ -90,7 +90,7 @@ export default function Emails() {
                 <p className="mt-0.5 max-w-[60ch] text-sm text-muted-foreground">
                   Once, to the {status.relaunch_audience} other players. {started ? "Sent" : `Starts ${starts}, after the Cup, and is sent`} in the evenings, up to {status.daily} emails a day in all, so it takes about four days.
                 </p>
-                {(status.relaunch_sent > 0 || status.relaunch_failed > 0) && <p className="mt-2 text-sm font-medium">{status.relaunch_sent} sent, {left} to go{status.relaunch_failed > 0 && `, ${status.relaunch_failed} refused`}.</p>}
+                {(status.relaunch_sent > 0 || status.relaunch_failed > 0) && <p className="mt-2 text-sm font-medium">{status.relaunch_sent} sent, {status.relaunch_left} to go{status.relaunch_failed > 0 && `, ${status.relaunch_failed} refused`}.</p>}
               </div>
               <Switch id="relaunch-on" checked={status.relaunch_email} disabled={!ready && !status.relaunch_email} onCheckedChange={(on) => void save({ relaunch_email: on })} />
             </div>
