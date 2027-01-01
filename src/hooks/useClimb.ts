@@ -21,10 +21,11 @@ async function league(limit: number): Promise<ClimbSpider[]> {
     .map(({ profiles, ...s }) => ({ ...s, owner_name: profiles?.display_name || undefined }));
 }
 
-/** Three spiders anyone can borrow today. */
+/** Three spiders to borrow today. None of them are the player's own, which they can climb with anyway. */
 export function useLenders() {
+  const me = useAuth().user?.id;
   const q = useQuery({ queryKey: ["climb", "latest"], queryFn: () => league(LATEST), staleTime: 30 * 60_000, retry: 1 });
-  const lenders = useMemo(() => (q.data ? lendersFor(q.data, new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })) : undefined), [q.data]);
+  const lenders = useMemo(() => (q.data ? lendersFor(q.data.filter((s) => s.owner_id !== me), new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })) : undefined), [q.data, me]);
   return { ...q, lenders };
 }
 
