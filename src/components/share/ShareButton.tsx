@@ -6,7 +6,7 @@ import type { ShareMoment } from "@/lib/share/moments";
 import ShareSheet from "./ShareSheet";
 
 /** Demo players' spiders are private to the demo, so only a real Cup can be shared from there. */
-const PUBLIC = new Set<ShareMoment["kind"]>(["match", "champion"]);
+const PUBLIC = new Set<ShareMoment["kind"]>(["match", "champion", "climb"]);
 
 export default function ShareButton({ moment, label = "Share", iconOnly, ...button }: { moment: ShareMoment | null; label?: string; iconOnly?: boolean } & Omit<ButtonProps, "onClick" | "asChild" | "children">) {
   const { isDemo } = useAuth();

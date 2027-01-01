@@ -14,7 +14,7 @@ import { logEvent } from "@/lib/tournament";
 import { cn } from "@/lib/utils";
 
 const TITLE: Record<ShareMoment["kind"], string> = {
-  catch: "Share your catch", spider: "Share this spider", spar: "Share the win", lineup: "Share your lineup", match: "Share this match",
+  catch: "Share your catch", spider: "Share this spider", spar: "Share the win", climb: "Share your climb", lineup: "Share your lineup", match: "Share this match",
   champion: "Share the champion", dex: "Share your finds", rank: "Share your rank", invite: "Invite a friend",
 };
 

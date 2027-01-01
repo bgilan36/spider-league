@@ -11,6 +11,7 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="max-sm:order-last">© {new Date().getFullYear()} Spider League. Real spiders, never harmed.</p>
         <nav aria-label="More" className="grid grid-cols-2 gap-x-6 gap-y-1 sm:flex">
+          <Link to="/climb" className={LINK}>The Climb</Link>
           <Link to="/identify" className={LINK}>Identify a spider</Link>
           <Link to="/species" className={LINK}>Field guide</Link>
           <Link to="/privacy" className={LINK}>Privacy</Link>

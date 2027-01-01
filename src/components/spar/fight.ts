@@ -10,7 +10,7 @@ export const STAT_NAME: Record<StatKey, string> = { hit_points: "HP", damage: "D
 export interface SparCorner { id: string; nickname: string; species: string; image_url: string; power_score: number; owner_name?: string }
 export interface FightResult { won: boolean; gains: Partial<Record<StatKey, number>>; rounds: number; power_before: number; power_after: number; room: number; no_points?: boolean }
 export interface LiveFight { fight_id: string; turn: number; fight: FightState; mine: SparCorner; opponent: SparCorner; difficulty: "easier" | "even" | "tougher"; no_points?: boolean; result?: FightResult | null }
-export interface TurnResult extends LiveFight { events: FightEvent[] }
+export interface TurnResult extends LiveFight { events: FightEvent[]; /** Said after the dice, when something outside the fight stepped in. */ note?: string }
 
 /** One plain sentence for what just happened. */
 export function tell(e: FightEvent, names: Record<Side, string>): string {

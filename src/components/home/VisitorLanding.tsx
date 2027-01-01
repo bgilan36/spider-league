@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import PastChampions from "@/components/week/PastChampions";
 import LiveBracketPreview from "@/components/week/LiveBracketPreview";
+import { PlayNow } from "@/components/climb/ClimbTeaser";
 import NewCatches from "@/components/home/NewCatches";
 import SiteFooter from "@/components/SiteFooter";
 import LeagueBrand from "@/components/brand/LeagueBrand";
@@ -40,6 +41,7 @@ const BACK: Record<Joined, string> = {
 };
 
 export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, onForgot, onGoogle, back, loading }: Props) {
+  const play = (className?: string) => <Button asChild size="lg" variant="outline" className={cn("bg-background/70", className)}><Link to="/climb">Play first, no login</Link></Button>;
   return (
     <div className="dark relative min-h-screen bg-background text-foreground">
       <header className="absolute inset-x-0 top-0 z-10">
@@ -60,20 +62,21 @@ export default function VisitorLanding({ onCreateAccount, onLogIn, onDemo, onFor
             <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-foreground/85">{back ? BACK[back] : "Photograph a real spider, find out what it is, and enter it in the Spider Cup. A new tournament every Sunday."}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {back === "google" ? (
-                <Button size="lg" variant="outline" className="google-account-button w-full sm:w-auto" onClick={onGoogle} disabled={loading}><ProviderMark id="google" />Continue with Google</Button>
+                <><Button size="lg" variant="outline" className="google-account-button w-full sm:w-auto" onClick={onGoogle} disabled={loading}><ProviderMark id="google" />Continue with Google</Button>{play("w-full sm:w-auto")}</>
               ) : back ? (
-                <><Button size="lg" onClick={onLogIn}>Log in</Button>{back === "email" && <Button size="lg" variant="outline" className="bg-background/70" onClick={onForgot}>Forgot your password?</Button>}</>
+                <><Button size="lg" onClick={onLogIn}>Log in</Button>{play()}</>
               ) : (
-                <><Button size="lg" onClick={onCreateAccount}>Create an account</Button><Button size="lg" variant="outline" className="bg-background/70" onClick={onDemo} disabled={loading}>Try the demo</Button></>
+                <><Button asChild size="lg"><Link to="/climb">Play now</Link></Button><Button size="lg" variant="outline" className="bg-background/70" onClick={onCreateAccount}>Create an account</Button></>
               )}
             </div>
-            {back === "google" && <p className="mt-4 text-sm text-foreground/70">Or <button type="button" onClick={onLogIn} className={LINK}>log in another way</button></p>}
-            <p className={cn("text-sm text-foreground/70", back === "google" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : "Free to play. No catching or handling, just a photo."}</p>
+            {back && back !== "unknown" && <p className="mt-4 text-sm text-foreground/70">{back === "google" ? <>Or <button type="button" onClick={onLogIn} className={LINK}>log in another way</button></> : <button type="button" onClick={onForgot} className={LINK}>Forgot your password?</button>}</p>}
+            <p className={cn("text-sm text-foreground/70", back && back !== "unknown" ? "mt-2" : "mt-5")}>{back ? <>Someone sent you here? <button type="button" onClick={onCreateAccount} className={LINK}>Create an account</button></> : <>Free, with no account or spider needed to play. Or <button type="button" onClick={onDemo} disabled={loading} className={LINK}>look around in the demo</button>.</>}</p>
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:space-y-24 sm:px-6 sm:py-20">
+        <PlayNow />
         <section aria-labelledby="how-title" className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
           <h2 id="how-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">How a week works</h2>
           <ol className="divide-y divide-border border-y border-border">
