@@ -14,7 +14,7 @@ export default function SiteFooter() {
           <Link to="/identify" className={LINK}>Identify a spider</Link>
           <Link to="/species" className={LINK}>Field guide</Link>
           <Link to="/privacy" className={LINK}>Privacy</Link>
-          <button type="button" className={LINK} onClick={() => setTip(true)}>Tip the makers</button>
+          <button type="button" className={LINK} onClick={() => setTip(true)}>Tip the team</button>
         </nav>
       </div>
       <TipDialog open={tip} onOpenChange={setTip} />
