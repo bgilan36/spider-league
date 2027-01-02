@@ -12,6 +12,7 @@ import { useCountdown, type MySpider, type useThisWeek } from "@/hooks/useThisWe
 import { lockWords } from "@/lib/cupTime";
 import { smallPhoto } from "@/lib/smallPhoto";
 import { TOURNAMENT, logEvent, weekLabel, type Participant } from "@/lib/tournament";
+import { whosIn } from "@/lib/whosIn";
 import { useAuth } from "@/auth/AuthProvider";
 import { CreateAccountButton } from "@/components/demo/LeaveDemo";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,7 @@ function Field({ weekId, data, failed }: { weekId: string; data: { participants:
         </div>
       )}
       <span className="text-muted-foreground">
-        {!data ? (failed ? "We couldn't check who's in." : "Checking who's in…") : list.length === 0 ? "Nobody has entered yet. Be the first." : list.length === 1 ? "One spider is in. The Cup needs at least two." : `${list.length} spiders are in so far.`}
+        {!data ? (failed ? "We couldn't check who's in." : "Checking who's in…") : list.length === 0 ? "Nobody has entered yet. Be the first." : list.length === 1 ? "One spider is in. The Cup needs at least two." : whosIn(list)}
       </span>
       <Link to={`/week/${weekId}`} className="font-medium text-primary hover:underline">See the bracket</Link>
     </div>

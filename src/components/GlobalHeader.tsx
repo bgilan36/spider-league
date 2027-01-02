@@ -27,8 +27,8 @@ const GlobalHeader: React.FC = () => {
       {/* Four buttons and the wordmark only just fit on a phone, so the spaces between them go first and the buttons stay full size. */}
       <div className="mx-auto flex h-[4.5rem] min-w-0 max-w-6xl items-center gap-3 px-4 max-[389px]:gap-1 max-[389px]:px-3 sm:px-6 lg:h-16">
         <Link to="/" aria-label="Spider League home" className="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-lg">
-          <LeagueBrand layout="wordmark" width={112} decorative className={cn('h-auto max-[374px]:w-24 max-[359px]:hidden', wide === 'lg' ? 'md:hidden' : 'sm:hidden')} />
           <LeagueBrand layout="symbol" width={48} decorative className={wide === 'lg' ? 'lg:hidden' : 'sm:hidden'} />
+          <LeagueBrand layout="wordmark" width={112} decorative className={cn('h-auto max-[374px]:w-24 max-[359px]:hidden', wide === 'lg' ? 'md:hidden' : 'sm:hidden')} />
           <LeagueBrand width={220} decorative className={cn('hidden', wide === 'lg' ? 'lg:block' : 'sm:block')} />
         </Link>
 

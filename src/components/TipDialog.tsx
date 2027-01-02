@@ -1,16 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Coffee, Coins } from "lucide-react";
+import Burrito from "@/components/Burrito";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { payPalLink, TIP_TO, tipAmount, venmoLinks } from "@/lib/tip";
-
-/** Lucide has no burrito, so this one is drawn to match. */
-const Burrito = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-    <g transform="rotate(35 12 12)"><path d="M7.5 10V6.5a4.5 4.5 0 0 1 9 0V10" /><path d="m7 10.5 1.7 1.5 1.6-1.5L12 12l1.7-1.5 1.6 1.5 1.7-1.5V19a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 7 19z" /><path d="M10.3 6.6h.01M13.2 5.6h.01M12.4 8.6h.01" /></g>
-  </svg>
-);
 
 const ROW = "flex min-h-14 cursor-pointer items-center gap-3.5 rounded-lg border border-border px-4 transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[input[type=radio]:focus-visible]:ring-2 has-[input[type=radio]:focus-visible]:ring-ring";
 const ICON = "h-5 w-5 shrink-0 text-primary";
