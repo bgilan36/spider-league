@@ -23,6 +23,9 @@ interface AuthContextValue {
 
 export const isDemoEmail = (email?: string | null) => !!email && /^demo\+.*@spiderleague\.com$/i.test(email);
 
+/** Logging out is for the device in your hand. Left to itself, Supabase ends the login on every device they use. */
+const signOutHere = () => supabase.auth.signOut({ scope: "local" });
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -69,7 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           localStorage.removeItem('rememberMe');
           sessionStorage.removeItem('tempSession');
           // Use async/await properly to ensure state is set after sign out completes
-          supabase.auth.signOut().finally(() => {
+          signOutHere().finally(() => {
             setSession(null);
             setUser(null);
             setLoading(false);
@@ -86,7 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           if (now - loginTime > thirtyDaysInMs) {
             localStorage.removeItem('rememberMe');
             sessionStorage.removeItem('tempSession');
-            supabase.auth.signOut().finally(() => {
+            signOutHere().finally(() => {
               setSession(null);
               setUser(null);
               setLoading(false);
@@ -232,14 +235,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Clear remember me flags and timestamp
     localStorage.removeItem('rememberMe');
     sessionStorage.removeItem('tempSession');
-    await supabase.auth.signOut();
+    await signOutHere();
   };
 
   const leaveDemo = async () => {
     setLeaving(true);
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) return { error };
+      const { error } = await signOutHere();
+      // This device lets go before the server is told, so no answer doesn't mean they're still in it.
+      if (error && (await supabase.auth.getSession()).data.session) return { error };
       localStorage.removeItem('rememberMe');
       sessionStorage.removeItem('tempSession');
       return { error: null };
