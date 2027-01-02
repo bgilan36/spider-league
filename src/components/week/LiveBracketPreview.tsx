@@ -8,6 +8,7 @@ import BracketRounds, { Waiting } from "@/components/week/BracketRounds";
 import { supabase } from "@/integrations/supabase/client";
 import { lockWords } from "@/lib/cupTime";
 import { roundLabels, TOURNAMENT, type Participant } from "@/lib/tournament";
+import { standIns, whosIn } from "@/lib/whosIn";
 import SmallPhoto from "@/components/visual/SmallPhoto";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ function Fighter({ spider, mine, className }: { spider: Participant | null; mine
   );
 }
 
-const count = (n: number) => (n === 1 ? "One spider is in. The Cup needs at least two." : `${n} spiders are in so far.`);
+const count = (field: Participant[]) => (field.length === 1 ? "One spider is in. The Cup needs at least two." : whosIn(field));
 
 /** This week's Cup as it would look if entries locked now. It keeps itself up to date. */
 export default function LiveBracketPreview({ weekId, myUserId, title, compact = false }: { weekId?: string; myUserId?: string; title?: string; compact?: boolean }) {
@@ -60,7 +61,7 @@ export default function LiveBracketPreview({ weekId, myUserId, title, compact = 
         <SectionHeading
           id="field-title"
           title={title ?? "This week's field"}
-          hint={isPending ? " " : isError ? "The list didn't load." : data?.closed ? "Entries have locked. Results come out Sunday evening." : !data?.week ? "Next week opens shortly." : n === 0 ? "Nobody has entered yet." : n > 3 ? `${n} spiders are in so far. These are the three strongest.` : count(n)}
+          hint={isPending ? " " : isError ? "The list didn't load." : data?.closed ? "Entries have locked. Results come out Sunday evening." : !data?.week ? "Next week opens shortly." : n === 0 ? "Nobody has entered yet." : `${count(data.participants)}${n > 3 ? " These are the three strongest." : ""}`}
           action={isError ? <Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button> : data?.week ? <Button asChild variant="outline" size="sm"><Link to={`/week/${data.week.id}`}>See the bracket</Link></Button> : undefined}
         />
         {isPending ? <div className="grid gap-3 sm:grid-cols-3" role="status" aria-label="Loading who's in">{[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-card" />)}</div> : n > 0 && (
@@ -98,7 +99,7 @@ export default function LiveBracketPreview({ weekId, myUserId, title, compact = 
   return (
     <section aria-label="Spider Cup bracket">
       <h2 className="font-display text-xl font-bold sm:text-2xl">Bracket so far</h2>
-      <p className="mb-6 mt-1 text-sm text-muted-foreground">{n} spiders are in. Matchups can still change until entries lock.</p>
+      <p className="mb-6 mt-1 max-w-2xl text-sm text-muted-foreground">{[whosIn(data.participants), standIns(data.participants, AT), "Matchups can still change until entries lock."].filter(Boolean).join(" ")}</p>
       <BracketRounds rounds={rounds} current={1} picked={1} tail={<div className="flex w-40 shrink-0 flex-col"><h3 className="mb-3 text-sm font-semibold">Champion</h3><div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground"><Trophy className="h-10 w-10" aria-hidden /><span className="text-sm">Decided Sunday</span></div></div>} />
       <p className="mt-4 text-sm text-muted-foreground sm:hidden">The winners meet again, round by round, until one is left.</p>
     </section>
